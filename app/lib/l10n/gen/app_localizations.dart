@@ -5100,6 +5100,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Orbit Media uses Trakt but is not endorsed or certified by Trakt.'**
   String get traktAttribution;
+
+  /// No description provided for @mdblistIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'MDBList keeps your watched list and adds ratings from IMDb, Rotten Tomatoes and others to title pages. Copy your free API key from Preferences, then API, at mdblist.com and paste it here.'**
+  String get mdblistIntro;
+
+  /// No description provided for @mdblistKey.
+  ///
+  /// In en, this message translates to:
+  /// **'API key'**
+  String get mdblistKey;
+
+  /// No description provided for @mdblistConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected to MDBList'**
+  String get mdblistConnected;
+
+  /// No description provided for @mdblistHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Marks you make here are sent to MDBList, and what you watched elsewhere is marked here each time Media refreshes. Removing a mark at MDBList does not remove it here. Title pages show ratings from other sites.'**
+  String get mdblistHow;
+
+  /// No description provided for @mdblistFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach MDBList. Try again.'**
+  String get mdblistFailed;
+
+  /// No description provided for @mdblistBadKey.
+  ///
+  /// In en, this message translates to:
+  /// **'MDBList did not accept that API key. Check it and try again.'**
+  String get mdblistBadKey;
+
+  /// No description provided for @mdblistAttribution.
+  ///
+  /// In en, this message translates to:
+  /// **'Data via MDBList'**
+  String get mdblistAttribution;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

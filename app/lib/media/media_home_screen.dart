@@ -11,6 +11,7 @@ import 'media_channels_screen.dart';
 import 'media_detail_screen.dart';
 import 'media_review_screen.dart';
 import 'media_search_screen.dart';
+import 'media_mdblist_screen.dart';
 import 'media_simkl_screen.dart';
 import 'media_trakt_screen.dart';
 import 'media_library.dart';
@@ -126,6 +127,10 @@ class _MediaHomeScreenState extends ConsumerState<MediaHomeScreen> {
                       PopupMenuItem(
                         value: MediaTraktScreen(),
                         child: Text('Trakt'),
+                      ),
+                      PopupMenuItem(
+                        value: MediaMdbListScreen(),
+                        child: Text('MDBList'),
                       ),
                     ],
                   ),

@@ -833,5 +833,12 @@
   "traktHow": "Lo que marcas aquí se envía a Trakt, y lo que viste en otro lugar se marca aquí cada vez que Multimedia se actualiza. Quitar una marca en Trakt no la quita aquí.",
   "traktFailed": "No se pudo conectar con Trakt. Inténtalo de nuevo.",
   "traktBadClient": "Trakt no aceptó esos datos de la app. Revisa el ID de cliente y añade el secreto de cliente si lo omitiste.",
-  "traktAttribution": "Orbit Media usa Trakt, pero no está respaldado ni certificado por Trakt."
+  "traktAttribution": "Orbit Media usa Trakt, pero no está respaldado ni certificado por Trakt.",
+  "mdblistIntro": "MDBList guarda tu lista de vistos y añade valoraciones de IMDb, Rotten Tomatoes y otros a las páginas de títulos. Copia tu clave de API gratuita desde Preferencias, luego API, en mdblist.com y pégala aquí.",
+  "mdblistKey": "Clave de API",
+  "mdblistConnected": "Conectado a MDBList",
+  "mdblistHow": "Lo que marcas aquí se envía a MDBList, y lo que viste en otro lugar se marca aquí cada vez que Multimedia se actualiza. Quitar una marca en MDBList no la quita aquí. Las páginas de títulos muestran valoraciones de otros sitios.",
+  "mdblistFailed": "No se pudo conectar con MDBList. Inténtalo de nuevo.",
+  "mdblistBadKey": "MDBList no aceptó esa clave de API. Revísala e inténtalo de nuevo.",
+  "mdblistAttribution": "Datos de MDBList"
 }

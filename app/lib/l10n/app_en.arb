@@ -1570,5 +1570,12 @@
   "traktHow": "Marks you make here are sent to Trakt, and what you watched elsewhere is marked here each time Media refreshes. Removing a mark at Trakt does not remove it here.",
   "traktFailed": "Could not reach Trakt. Try again.",
   "traktBadClient": "Trakt did not accept those app details. Check the client ID, and add the client secret if you left it out.",
-  "traktAttribution": "Orbit Media uses Trakt but is not endorsed or certified by Trakt."
+  "traktAttribution": "Orbit Media uses Trakt but is not endorsed or certified by Trakt.",
+  "mdblistIntro": "MDBList keeps your watched list and adds ratings from IMDb, Rotten Tomatoes and others to title pages. Copy your free API key from Preferences, then API, at mdblist.com and paste it here.",
+  "mdblistKey": "API key",
+  "mdblistConnected": "Connected to MDBList",
+  "mdblistHow": "Marks you make here are sent to MDBList, and what you watched elsewhere is marked here each time Media refreshes. Removing a mark at MDBList does not remove it here. Title pages show ratings from other sites.",
+  "mdblistFailed": "Could not reach MDBList. Try again.",
+  "mdblistBadKey": "MDBList did not accept that API key. Check it and try again.",
+  "mdblistAttribution": "Data via MDBList"
 }

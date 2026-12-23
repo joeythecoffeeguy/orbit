@@ -2759,4 +2759,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get traktAttribution => 'Orbit Media uses Trakt but is not endorsed or certified by Trakt.';
+
+  @override
+  String get mdblistIntro => 'MDBList keeps your watched list and adds ratings from IMDb, Rotten Tomatoes and others to title pages. Copy your free API key from Preferences, then API, at mdblist.com and paste it here.';
+
+  @override
+  String get mdblistKey => 'API key';
+
+  @override
+  String get mdblistConnected => 'Connected to MDBList';
+
+  @override
+  String get mdblistHow => 'Marks you make here are sent to MDBList, and what you watched elsewhere is marked here each time Media refreshes. Removing a mark at MDBList does not remove it here. Title pages show ratings from other sites.';
+
+  @override
+  String get mdblistFailed => 'Could not reach MDBList. Try again.';
+
+  @override
+  String get mdblistBadKey => 'MDBList did not accept that API key. Check it and try again.';
+
+  @override
+  String get mdblistAttribution => 'Data via MDBList';
 }

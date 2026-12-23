@@ -47,3 +47,6 @@ change.
 - Trakt sync works the same way as Simkl. Trakt's device flow may ask for
   the app's client secret, so the person can enter their own; it is stored
   with the tokens in the encrypted settings table and never ships in the app.
+- MDBList is connected with the person's own API key, as its usage rules
+  ask for apps without a backend. It syncs watched marks like the other two
+  and adds outside ratings to title pages, fetched when a page is opened.

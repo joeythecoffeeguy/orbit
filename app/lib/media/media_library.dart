@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../db/database.dart';
 import 'channel_source.dart';
+import 'mdblist.dart';
 import 'media_extras.dart';
 import 'media_models.dart';
 import 'simkl.dart';
@@ -39,7 +40,9 @@ class MediaLibrary extends ChangeNotifier {
     TmdbClient Function(String token)? tmdb,
     SimklSync? simkl,
     TraktSync? trakt,
+    MdbListSync? mdblist,
   })  : _db = db,
+        mdblist = mdblist ?? MdbListSync(db: db),
         simkl = simkl ?? SimklSync(db: db),
         trakt = trakt ?? TraktSync(db: db),
         _tmdbFactory = tmdb ?? ((token) => TmdbClient(token: token));
@@ -48,6 +51,7 @@ class MediaLibrary extends ChangeNotifier {
   final MediaChannelSource source;
   final SimklSync simkl;
   final TraktSync trakt;
+  final MdbListSync mdblist;
   final TmdbClient Function(String token) _tmdbFactory;
 
   final List<MediaChannel> channels = [];
@@ -145,6 +149,7 @@ class MediaLibrary extends ChangeNotifier {
       await _matchAndDiscover();
       await syncWith(simkl);
       await syncWith(trakt);
+      await syncWith(mdblist);
     } finally {
       busy = false;
       await _save();
@@ -306,7 +311,7 @@ class MediaLibrary extends ChangeNotifier {
     }
     await _save();
     await reloadPositions();
-    for (final account in <WatchSync>[simkl, trakt]) {
+    for (final account in <WatchSync>[simkl, trakt, mdblist]) {
       await account.queue(key, watched: watched);
       // Sent in the background; it stays queued when the service is down.
       unawaited(account.push().catchError((Object _) {}));

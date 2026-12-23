@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/l10n.dart';
 import '../ui/format.dart';
 import '../ui/tokens.dart';
+import 'mdblist.dart';
 import 'media_extras.dart';
 import 'media_fix_screen.dart';
 import 'media_library.dart';
@@ -46,6 +47,7 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
   int? _season;
   final Map<int, List<EpisodeInfo>> _episodes = {};
   TitleDetails? _details;
+  List<MdbRating> _ratings = const [];
 
   @override
   void initState() {
@@ -53,6 +55,13 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
     final library = ref.read(mediaLibraryProvider);
     final title = library.titles[widget.titleKey];
     if (title?.kind == MediaKind.tv) unawaited(_loadSeasons(title!.tmdbId));
+    if (title != null) {
+      unawaited(
+        library.mdblist.ratings(title.kind, title.tmdbId).then((ratings) {
+          if (mounted && ratings.isNotEmpty) setState(() => _ratings = ratings);
+        }),
+      );
+    }
     unawaited(
       library.detailsFor(widget.titleKey).then((details) {
         if (mounted && details != null) setState(() => _details = details);
@@ -130,6 +139,25 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
                   style: text.bodySmall
                       ?.copyWith(color: OrbitColors.textSecondary),
                 ),
+                if (_ratings.isNotEmpty) ...[
+                  const SizedBox(height: OrbitSpacing.two),
+                  Wrap(
+                    key: const ValueKey('media-ratings'),
+                    spacing: OrbitSpacing.three,
+                    children: [
+                      for (final rating in _ratings)
+                        Text(
+                          '${rating.source} ${rating.value}',
+                          style: text.labelMedium,
+                        ),
+                    ],
+                  ),
+                  Text(
+                    l10n.mdblistAttribution,
+                    style: text.bodySmall
+                        ?.copyWith(color: OrbitColors.textSecondary),
+                  ),
+                ],
                 const SizedBox(height: OrbitSpacing.three),
                 Text(
                   title.overview,
