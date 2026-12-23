@@ -780,11 +780,21 @@
   "mediaPopularMovies": "Películas populares",
   "mediaPopularSeries": "Series populares",
   "mediaRecentlyAdded": "Añadido recientemente",
-  "mediaNeedMatch": "{count} archivos sin identificar",
   "mediaFixMatch": "Corregir coincidencia",
   "mediaSearchTitle": "Buscar por título",
   "mediaNoResults": "No se encontró nada. Prueba con menos palabras.",
   "mediaNeedEpisode": "Introduce primero la temporada y el episodio.",
   "mediaSeasonField": "Temporada",
-  "mediaEpisodeField": "Episodio"
+  "mediaEpisodeField": "Episodio",
+  "mediaNextEpisode": "Siguiente episodio",
+  "mediaNextIn": "Siguiente episodio en {seconds} s",
+  "mediaUpNext": "A continuación",
+  "mediaWatched": "Visto",
+  "mediaMarkWatched": "Marcar como visto",
+  "mediaMarkUnwatched": "Marcar como no visto",
+  "mediaSearch": "Buscar películas y series",
+  "mediaSearchPublic": "Buscar canales públicos",
+  "mediaYourFiles": "Tus archivos",
+  "mediaInChannels": "En tus canales",
+  "mediaForReview": "Para revisar"
 }

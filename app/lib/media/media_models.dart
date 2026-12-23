@@ -10,19 +10,28 @@ class MediaChannel {
     required this.chatId,
     required this.title,
     required this.kind,
+    this.username,
   });
 
   final int chatId;
   final String title;
   final MediaKind kind;
 
-  Map<String, Object?> toJson() =>
-      {'chat': chatId, 'title': title, 'kind': kind.name};
+  /// Set for a public channel, so it can be found again without joining.
+  final String? username;
+
+  Map<String, Object?> toJson() => {
+        'chat': chatId,
+        'title': title,
+        'kind': kind.name,
+        if (username != null) 'username': username,
+      };
 
   static MediaChannel fromJson(Map<String, dynamic> json) => MediaChannel(
         chatId: json['chat'] as int,
         title: json['title'] as String,
         kind: MediaKind.values.byName(json['kind'] as String),
+        username: json['username'] as String?,
       );
 }
 

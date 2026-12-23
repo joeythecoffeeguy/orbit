@@ -9,7 +9,8 @@ import '../ui/orbit_icons.dart';
 import '../ui/tokens.dart';
 import 'media_channels_screen.dart';
 import 'media_detail_screen.dart';
-import 'media_fix_screen.dart';
+import 'media_review_screen.dart';
+import 'media_search_screen.dart';
 import 'media_library.dart';
 import 'media_providers.dart';
 import 'media_models.dart';
@@ -100,6 +101,12 @@ class _MediaHomeScreenState extends ConsumerState<MediaHomeScreen> {
                     child: Text(l10n.tabMedia, style: text.headlineMedium),
                   ),
                   IconButton(
+                    key: const ValueKey('media-search'),
+                    tooltip: l10n.mediaSearch,
+                    icon: const Icon(Icons.search_rounded),
+                    onPressed: () => _open(const MediaSearchScreen()),
+                  ),
+                  IconButton(
                     tooltip: l10n.mediaTokenTitle,
                     icon: const Icon(Icons.key_rounded),
                     onPressed: _editToken,
@@ -132,6 +139,15 @@ class _MediaHomeScreenState extends ConsumerState<MediaHomeScreen> {
               ),
             if (library.continueWatching.isNotEmpty)
               _ContinueRow(library: library),
+            if (unmatched.isNotEmpty)
+              ListTile(
+                key: const ValueKey('media-review'),
+                leading: const Icon(Icons.folder_rounded),
+                title: Text(l10n.mediaForReview),
+                subtitle: Text(l10n.mediaFileCount(unmatched.length)),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => _open(const MediaReviewScreen()),
+              ),
             for (final (label, titles) in rows)
               if (titles.isNotEmpty) ...[
                 Padding(
@@ -156,6 +172,7 @@ class _MediaHomeScreenState extends ConsumerState<MediaHomeScreen> {
                     itemBuilder: (_, index) => PosterCard(
                       title: titles[index],
                       owned: library.owns(titles[index].key),
+                      watched: library.isTitleWatched(titles[index].key),
                       onTap: () => _open(
                         MediaDetailScreen(titleKey: titles[index].key),
                       ),
@@ -163,25 +180,6 @@ class _MediaHomeScreenState extends ConsumerState<MediaHomeScreen> {
                   ),
                 ),
               ],
-            if (unmatched.isNotEmpty)
-              ExpansionTile(
-                title: Text(l10n.mediaNeedMatch(unmatched.length)),
-                children: [
-                  for (final item in unmatched.take(100))
-                    ListTile(
-                      title: Text(item.fileName),
-                      subtitle: item.caption.trim().isEmpty
-                          ? null
-                          : Text(
-                              item.caption.trim(),
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                      trailing: FixMatchButton(item: item),
-                      onTap: () => playMediaItem(context, ref, item),
-                    ),
-                ],
-              ),
             Padding(
               padding: const EdgeInsets.all(OrbitSpacing.page),
               child: Text(
@@ -255,7 +253,12 @@ class _ContinueRow extends ConsumerWidget {
                             overflow: TextOverflow.ellipsis,
                             style: text.titleMedium?.copyWith(color: white),
                           ),
-                          if (total > 0) ...[
+                          if (positionMs == 0)
+                            Text(
+                              context.l10n.mediaUpNext,
+                              style: text.labelSmall?.copyWith(color: white),
+                            )
+                          else if (total > 0) ...[
                             Text(
                               formatRemaining(context.l10n, total - positionMs),
                               style: text.labelSmall?.copyWith(color: white),

@@ -35,3 +35,5 @@ change.
 - TMDB use is limited to non-commercial purposes without a license.
 - Streaming channel files has not been checked against live Telegram.
 - Music and offline saving are not built. A match can be fixed by hand.
+- Public channels are read by username without joining them. Watched marks
+  stay on the device, in the same settings entry as the library.

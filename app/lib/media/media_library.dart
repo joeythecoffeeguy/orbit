@@ -20,6 +20,9 @@ enum MediaProblem { noToken, badToken, offline, telegram }
 /// A saved position in one item.
 typedef Resume = ({MediaItem item, int positionMs, int updatedAt});
 
+/// The share of a video after which it counts as watched.
+const watchedAt = 0.9;
+
 const _libraryKey = 'media.library';
 const _tokenKey = 'media.tmdbToken';
 const _buildToken = String.fromEnvironment('TMDB_TOKEN');
@@ -41,7 +44,12 @@ class MediaLibrary extends ChangeNotifier {
   List<MediaItem> items = [];
   final Map<String, TitleInfo> titles = {};
   final Map<DiscoverRow, List<String>> rows = {};
+
+  /// A position of zero is the next episode of a show, not yet started.
   List<Resume> continueWatching = [];
+
+  /// [watchKey] of everything watched, with when.
+  final Map<String, int> _watched = {};
   String _token = _buildToken;
   MediaProblem? problem;
   bool busy = false;
@@ -75,6 +83,9 @@ class MediaLibrary extends ChangeNotifier {
       (json['rows'] as Map<String, dynamic>).forEach((name, keys) {
         rows[DiscoverRow.values.byName(name)] = (keys as List).cast<String>();
       });
+      _watched.addAll(
+        (json['watched'] as Map<String, dynamic>? ?? const {}).cast(),
+      );
     }
     await reloadPositions();
   }
@@ -86,6 +97,7 @@ class MediaLibrary extends ChangeNotifier {
           'items': [for (final i in items) i.toJson()],
           'titles': [for (final t in titles.values) t.toJson()],
           'rows': {for (final e in rows.entries) e.key.name: e.value},
+          'watched': _watched,
         }),
       );
 
@@ -131,7 +143,10 @@ class MediaLibrary extends ChangeNotifier {
   Future<void> _syncChannels() async {
     for (final channel in [...channels]) {
       try {
-        final fresh = await source.fetchMedia(channel.chatId);
+        final fresh = await source.fetchMedia(
+          channel.chatId,
+          username: channel.username,
+        );
         final known = {for (final i in items) i.id: i};
         items = [
           ...items.where((i) => i.chatId != channel.chatId),
@@ -215,6 +230,9 @@ class MediaLibrary extends ChangeNotifier {
   Future<List<TitleInfo>?> searchTitles(MediaKind kind, String query) async =>
       tmdb?.find(kind, query);
 
+  /// Keeps a search result so its page can be opened.
+  void remember(TitleInfo title) => titles.putIfAbsent(title.key, () => title);
+
   /// Files [item] under [title], replacing any earlier match.
   Future<void> fixMatch(
     MediaItem item,
@@ -235,16 +253,78 @@ class MediaLibrary extends ChangeNotifier {
     await reloadPositions();
   }
 
+  /// One mark per movie or episode, whichever copy was played.
+  static String watchKey(MediaItem item) {
+    final title = item.titleKey;
+    if (title == null) return item.id;
+    if (item.season == null) return title;
+    return '$title:s${item.season}e${item.episode}';
+  }
+
+  bool isWatched(MediaItem item) => _watched.containsKey(watchKey(item));
+
+  /// Whether a movie has been watched. Shows are marked per episode.
+  bool isTitleWatched(String titleKey) => _watched.containsKey(titleKey);
+
+  Future<void> setWatched(MediaItem item, bool watched) async {
+    final key = watchKey(item);
+    if (watched) {
+      _watched[key] = DateTime.now().millisecondsSinceEpoch;
+    } else {
+      _watched.remove(key);
+    }
+    await _save();
+    await reloadPositions();
+  }
+
+  /// The episode after [item] that is in the channels, from the same channel
+  /// when it has one.
+  MediaItem? nextEpisode(MediaItem item) {
+    final season = item.season;
+    final episode = item.episode;
+    if (item.titleKey == null || season == null || episode == null) return null;
+    int order(MediaItem i) => i.season! * 10000 + i.episode!;
+    final later = [
+      for (final other in versionsOf(item.titleKey!))
+        if (other.season != null &&
+            other.episode != null &&
+            order(other) > season * 10000 + episode)
+          other,
+    ];
+    if (later.isEmpty) return null;
+    final first = later.map(order).reduce((a, b) => a < b ? a : b);
+    final copies = later.where((i) => order(i) == first);
+    return copies.where((i) => i.chatId == item.chatId).firstOrNull ??
+        copies.first;
+  }
+
   Future<void> reloadPositions() async {
     final found = <Resume>[];
     for (final item in items) {
       final row = await _db.playbackPositionFor(item.id);
       if (row == null || row.positionMs <= 5000) continue;
       final total = item.durationSeconds * 1000;
-      if (total > 0 && row.positionMs >= total - 30000) continue;
+      if (total > 0 && row.positionMs >= total * watchedAt) continue;
       found.add(
         (item: item, positionMs: row.positionMs, updatedAt: row.updatedAt),
       );
+    }
+    final started = {for (final r in found) r.item.titleKey};
+    // The last episode watched of each show points at the one to play next.
+    final last = <String, ({MediaItem item, int at})>{};
+    for (final item in items) {
+      final key = item.titleKey;
+      final at = _watched[watchKey(item)];
+      if (key == null || item.season == null || at == null) continue;
+      if (last[key] == null || at > last[key]!.at) {
+        last[key] = (item: item, at: at);
+      }
+    }
+    for (final entry in last.entries) {
+      if (started.contains(entry.key)) continue;
+      final next = nextEpisode(entry.value.item);
+      if (next == null || isWatched(next)) continue;
+      found.add((item: next, positionMs: 0, updatedAt: entry.value.at));
     }
     found.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
     continueWatching = found.take(12).toList();

@@ -4777,12 +4777,6 @@ abstract class AppLocalizations {
   /// **'Recently Added'**
   String get mediaRecentlyAdded;
 
-  /// No description provided for @mediaNeedMatch.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} files need a match'**
-  String mediaNeedMatch(int count);
-
   /// No description provided for @mediaFixMatch.
   ///
   /// In en, this message translates to:
@@ -4818,6 +4812,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Episode'**
   String get mediaEpisodeField;
+
+  /// No description provided for @mediaNextEpisode.
+  ///
+  /// In en, this message translates to:
+  /// **'Next episode'**
+  String get mediaNextEpisode;
+
+  /// No description provided for @mediaNextIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Next episode in {seconds}s'**
+  String mediaNextIn(int seconds);
+
+  /// No description provided for @mediaUpNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Up next'**
+  String get mediaUpNext;
+
+  /// No description provided for @mediaWatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Watched'**
+  String get mediaWatched;
+
+  /// No description provided for @mediaMarkWatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as watched'**
+  String get mediaMarkWatched;
+
+  /// No description provided for @mediaMarkUnwatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as not watched'**
+  String get mediaMarkUnwatched;
+
+  /// No description provided for @mediaSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search movies and shows'**
+  String get mediaSearch;
+
+  /// No description provided for @mediaSearchPublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Search public channels'**
+  String get mediaSearchPublic;
+
+  /// No description provided for @mediaYourFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Your files'**
+  String get mediaYourFiles;
+
+  /// No description provided for @mediaInChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'In your channels'**
+  String get mediaInChannels;
+
+  /// No description provided for @mediaForReview.
+  ///
+  /// In en, this message translates to:
+  /// **'For review'**
+  String get mediaForReview;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

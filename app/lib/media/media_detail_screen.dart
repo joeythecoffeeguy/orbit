@@ -6,10 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/l10n.dart';
 import '../ui/format.dart';
 import '../ui/tokens.dart';
-import '../viewer/media_view.dart';
 import 'media_fix_screen.dart';
 import 'media_library.dart';
 import 'media_models.dart';
+import 'media_player_screen.dart';
 import 'media_providers.dart';
 import 'media_widgets.dart';
 import 'title_parser.dart';
@@ -21,18 +21,8 @@ Future<void> playMediaItem(
   MediaItem item,
 ) async {
   final library = ref.read(mediaLibraryProvider);
-  final source = library.source;
   await Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => Scaffold(
-        backgroundColor: Colors.black,
-        body: MediaView(
-          nodeId: item.id,
-          name: item.fileName,
-          openStream: () => source.openStream(item),
-        ),
-      ),
-    ),
+    MaterialPageRoute<void>(builder: (_) => MediaPlayerScreen(item: item)),
   );
   // The player saves its position while closing, so read on the next turn.
   await Future<void>.delayed(const Duration(milliseconds: 200));
@@ -147,7 +137,13 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
                         overflow: TextOverflow.ellipsis,
                       ),
                       subtitle: Text(_sourceLine(library, item)),
-                      trailing: FixMatchButton(item: item),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          WatchedButton(item: item),
+                          FixMatchButton(item: item),
+                        ],
+                      ),
                       onTap: () => playMediaItem(context, ref, item),
                     ),
                 ],
@@ -217,7 +213,13 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
                 : l10n.mediaNotInChannels,
           ),
           trailing: files.containsKey(number)
-              ? FixMatchButton(item: files[number]!)
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    WatchedButton(item: files[number]!),
+                    FixMatchButton(item: files[number]!),
+                  ],
+                )
               : null,
           onTap: files.containsKey(number)
               ? () => playMediaItem(context, ref, files[number]!)

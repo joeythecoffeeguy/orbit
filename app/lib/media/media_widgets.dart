@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/l10n.dart';
 import '../ui/orbit_icons.dart';
 import '../ui/tokens.dart';
 import 'media_models.dart';
+import 'media_providers.dart';
 import 'tmdb_client.dart';
 
 /// Artwork from TMDB, or a calm block while it is missing.
@@ -38,12 +40,14 @@ class PosterCard extends StatelessWidget {
     required this.title,
     required this.owned,
     required this.onTap,
+    this.watched = false,
   });
 
   static const width = 128.0;
 
   final TitleInfo title;
   final bool owned;
+  final bool watched;
   final VoidCallback onTap;
 
   @override
@@ -75,6 +79,16 @@ class PosterCard extends StatelessWidget {
                         opacity: owned ? 1 : 0.32,
                         child: MediaArtwork(path: title.posterPath),
                       ),
+                      if (watched)
+                        Positioned(
+                          right: OrbitSpacing.two,
+                          top: OrbitSpacing.two,
+                          child: Icon(
+                            Icons.check_circle_rounded,
+                            color: OrbitColors.success,
+                            semanticLabel: l10n.mediaWatched,
+                          ),
+                        ),
                       if (!owned)
                         Positioned(
                           left: OrbitSpacing.two,
@@ -123,6 +137,30 @@ class PosterCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Ticks or unticks one movie or episode.
+class WatchedButton extends ConsumerWidget {
+  const WatchedButton({super.key, required this.item});
+
+  final MediaItem item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final library = ref.watch(mediaLibraryProvider);
+    final watched = library.isWatched(item);
+    final l10n = context.l10n;
+    return IconButton(
+      tooltip: watched ? l10n.mediaMarkUnwatched : l10n.mediaMarkWatched,
+      icon: Icon(
+        watched
+            ? Icons.check_circle_rounded
+            : Icons.check_circle_outline_rounded,
+        color: watched ? OrbitColors.success : null,
+      ),
+      onPressed: () => library.setWatched(item, !watched),
     );
   }
 }

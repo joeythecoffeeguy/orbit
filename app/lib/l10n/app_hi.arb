@@ -780,11 +780,21 @@
   "mediaPopularMovies": "लोकप्रिय फ़िल्में",
   "mediaPopularSeries": "लोकप्रिय सीरीज़",
   "mediaRecentlyAdded": "हाल ही में जोड़े गए",
-  "mediaNeedMatch": "{count} फ़ाइलों का मिलान बाकी",
   "mediaFixMatch": "मिलान ठीक करें",
   "mediaSearchTitle": "शीर्षक से खोजें",
   "mediaNoResults": "कुछ नहीं मिला। कम शब्द आज़माएँ।",
   "mediaNeedEpisode": "पहले सीज़न और एपिसोड भरें।",
   "mediaSeasonField": "सीज़न",
-  "mediaEpisodeField": "एपिसोड"
+  "mediaEpisodeField": "एपिसोड",
+  "mediaNextEpisode": "अगला एपिसोड",
+  "mediaNextIn": "अगला एपिसोड {seconds} सेकंड में",
+  "mediaUpNext": "अगला",
+  "mediaWatched": "देखा हुआ",
+  "mediaMarkWatched": "देखा हुआ चिह्नित करें",
+  "mediaMarkUnwatched": "न देखा हुआ चिह्नित करें",
+  "mediaSearch": "फ़िल्में और सीरीज़ खोजें",
+  "mediaSearchPublic": "सार्वजनिक चैनल खोजें",
+  "mediaYourFiles": "आपकी फ़ाइलें",
+  "mediaInChannels": "आपके चैनलों में",
+  "mediaForReview": "समीक्षा के लिए"
 }

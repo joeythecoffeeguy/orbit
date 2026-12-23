@@ -2589,11 +2589,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mediaRecentlyAdded => 'Recently Added';
 
   @override
-  String mediaNeedMatch(int count) {
-    return '$count files need a match';
-  }
-
-  @override
   String get mediaFixMatch => 'Fix match';
 
   @override
@@ -2610,4 +2605,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mediaEpisodeField => 'Episode';
+
+  @override
+  String get mediaNextEpisode => 'Next episode';
+
+  @override
+  String mediaNextIn(int seconds) {
+    return 'Next episode in ${seconds}s';
+  }
+
+  @override
+  String get mediaUpNext => 'Up next';
+
+  @override
+  String get mediaWatched => 'Watched';
+
+  @override
+  String get mediaMarkWatched => 'Mark as watched';
+
+  @override
+  String get mediaMarkUnwatched => 'Mark as not watched';
+
+  @override
+  String get mediaSearch => 'Search movies and shows';
+
+  @override
+  String get mediaSearchPublic => 'Search public channels';
+
+  @override
+  String get mediaYourFiles => 'Your files';
+
+  @override
+  String get mediaInChannels => 'In your channels';
+
+  @override
+  String get mediaForReview => 'For review';
 }

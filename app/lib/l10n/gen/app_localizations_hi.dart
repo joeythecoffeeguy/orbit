@@ -2589,11 +2589,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get mediaRecentlyAdded => 'हाल ही में जोड़े गए';
 
   @override
-  String mediaNeedMatch(int count) {
-    return '$count फ़ाइलों का मिलान बाकी';
-  }
-
-  @override
   String get mediaFixMatch => 'मिलान ठीक करें';
 
   @override
@@ -2610,4 +2605,39 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get mediaEpisodeField => 'एपिसोड';
+
+  @override
+  String get mediaNextEpisode => 'अगला एपिसोड';
+
+  @override
+  String mediaNextIn(int seconds) {
+    return 'अगला एपिसोड $seconds सेकंड में';
+  }
+
+  @override
+  String get mediaUpNext => 'अगला';
+
+  @override
+  String get mediaWatched => 'देखा हुआ';
+
+  @override
+  String get mediaMarkWatched => 'देखा हुआ चिह्नित करें';
+
+  @override
+  String get mediaMarkUnwatched => 'न देखा हुआ चिह्नित करें';
+
+  @override
+  String get mediaSearch => 'फ़िल्में और सीरीज़ खोजें';
+
+  @override
+  String get mediaSearchPublic => 'सार्वजनिक चैनल खोजें';
+
+  @override
+  String get mediaYourFiles => 'आपकी फ़ाइलें';
+
+  @override
+  String get mediaInChannels => 'आपके चैनलों में';
+
+  @override
+  String get mediaForReview => 'समीक्षा के लिए';
 }

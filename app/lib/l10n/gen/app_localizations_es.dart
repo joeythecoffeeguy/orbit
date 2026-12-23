@@ -2589,11 +2589,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get mediaRecentlyAdded => 'Añadido recientemente';
 
   @override
-  String mediaNeedMatch(int count) {
-    return '$count archivos sin identificar';
-  }
-
-  @override
   String get mediaFixMatch => 'Corregir coincidencia';
 
   @override
@@ -2610,4 +2605,39 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get mediaEpisodeField => 'Episodio';
+
+  @override
+  String get mediaNextEpisode => 'Siguiente episodio';
+
+  @override
+  String mediaNextIn(int seconds) {
+    return 'Siguiente episodio en $seconds s';
+  }
+
+  @override
+  String get mediaUpNext => 'A continuación';
+
+  @override
+  String get mediaWatched => 'Visto';
+
+  @override
+  String get mediaMarkWatched => 'Marcar como visto';
+
+  @override
+  String get mediaMarkUnwatched => 'Marcar como no visto';
+
+  @override
+  String get mediaSearch => 'Buscar películas y series';
+
+  @override
+  String get mediaSearchPublic => 'Buscar canales públicos';
+
+  @override
+  String get mediaYourFiles => 'Tus archivos';
+
+  @override
+  String get mediaInChannels => 'En tus canales';
+
+  @override
+  String get mediaForReview => 'Para revisar';
 }

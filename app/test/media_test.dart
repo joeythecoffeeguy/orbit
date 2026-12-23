@@ -21,7 +21,12 @@ class _FakeSource implements MediaChannelSource {
   Future<List<MediaChat>> listChats() async => [(id: 1, title: 'Film Club')];
 
   @override
-  Future<List<MediaItem>> fetchMedia(int chatId) async => videos;
+  Future<List<PublicChat>> searchPublic(String query) async =>
+      [(id: 2, title: 'Open Reels', username: 'openreels')];
+
+  @override
+  Future<List<MediaItem>> fetchMedia(int chatId, {String? username}) async =>
+      videos;
 
   @override
   Future<MediaStreamHandle> openStream(MediaItem item) =>
@@ -245,6 +250,60 @@ void main() {
     expect(name('und', '@moviechannel'), 'Track 1');
   });
 
+  test('watching an episode offers the next one', () async {
+    final db = OrbitDatabase.memory();
+    addTearDown(db.close);
+    MediaItem episode(int id, String name) => MediaItem(
+          chatId: 1,
+          messageId: id,
+          fileName: name,
+          size: 1,
+          durationSeconds: 1000,
+        );
+    MediaLibrary open() => MediaLibrary(
+          db: db,
+          source: _FakeSource([
+            episode(2, 'Salt.Road.S01E02.mkv'),
+            episode(1, 'Salt.Road.S01E01.mkv'),
+            episode(3, 'Salt.Road.S02E01.mkv'),
+          ]),
+          tmdb: (token) => TmdbClient(token: token, fetch: _fakeTmdb),
+        );
+    final library = open();
+    await library.setToken('token');
+    await library.addChannel(
+      const MediaChannel(chatId: 1, title: 'Shows', kind: MediaKind.tv),
+    );
+    MediaItem at(int id) => library.items.firstWhere((i) => i.messageId == id);
+
+    expect(library.nextEpisode(at(1))?.messageId, 2);
+    expect(library.nextEpisode(at(2))?.messageId, 3);
+    expect(library.nextEpisode(at(3)), isNull);
+    expect(library.continueWatching, isEmpty);
+
+    await library.setWatched(at(1), true);
+    final up = library.continueWatching.single;
+    expect((up.item.messageId, up.positionMs), (2, 0));
+
+    final reopened = open();
+    await reopened.load();
+    expect(reopened.isWatched(at(1)), isTrue);
+    await reopened.setWatched(at(1), false);
+    expect(reopened.continueWatching, isEmpty);
+  });
+
+  test('public usernames come from names, handles and links', () {
+    for (final input in [
+      'openreels',
+      '@openreels',
+      't.me/openreels',
+      'https://t.me/openreels/',
+    ]) {
+      expect(publicUsername(input), 'openreels', reason: input);
+    }
+    expect(publicUsername('open reels'), isNull);
+  });
+
   testWidgets('a local vault has no Media tab', (tester) async {
     await startUi(tester, width: 400);
     expect(find.byKey(const ValueKey('tab-media')), findsNothing);
@@ -262,6 +321,30 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('tab-media')));
     await tester.pumpAndSettle();
     expect(find.text('No channels yet'), findsOneWidget);
+    await stopUi(tester);
+  });
+
+  testWidgets('public channels can be searched from the channel screen',
+      (tester) async {
+    await startUi(
+      tester,
+      width: 400,
+      overrides: [
+        mediaChannelSourceProvider.overrideWithValue(_FakeSource(const [])),
+      ],
+    );
+    await tester.tap(find.byKey(const ValueKey('tab-media')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('media-channels')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('media-public-query')),
+      'reels',
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(find.text('Open Reels'), findsOneWidget);
+    expect(find.text('@openreels'), findsOneWidget);
     await stopUi(tester);
   });
 }

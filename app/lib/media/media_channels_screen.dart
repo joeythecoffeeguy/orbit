@@ -21,6 +21,22 @@ class MediaChannelsScreen extends ConsumerStatefulWidget {
 
 class _MediaChannelsScreenState extends ConsumerState<MediaChannelsScreen> {
   Future<List<MediaChat>>? _chats;
+  Future<List<PublicChat>>? _found;
+  final _query = TextEditingController();
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  void _search() {
+    final query = _query.text.trim();
+    if (query.isEmpty) return;
+    setState(() {
+      _found = ref.read(mediaLibraryProvider).source.searchPublic(query);
+    });
+  }
 
   @override
   void initState() {
@@ -28,7 +44,7 @@ class _MediaChannelsScreenState extends ConsumerState<MediaChannelsScreen> {
     _chats = ref.read(mediaLibraryProvider).source.listChats();
   }
 
-  Future<void> _add(MediaChat chat) async {
+  Future<void> _add(MediaChat chat, {String? username}) async {
     final l10n = context.l10n;
     final kind = await showModalBottomSheet<MediaKind>(
       context: context,
@@ -52,7 +68,12 @@ class _MediaChannelsScreenState extends ConsumerState<MediaChannelsScreen> {
     if (kind == null || !mounted) return;
     unawaited(
       ref.read(mediaLibraryProvider).addChannel(
-            MediaChannel(chatId: chat.id, title: chat.title, kind: kind),
+            MediaChannel(
+              chatId: chat.id,
+              title: chat.title,
+              kind: kind,
+              username: username,
+            ),
           ),
     );
   }
@@ -95,6 +116,59 @@ class _MediaChannelsScreenState extends ConsumerState<MediaChannelsScreen> {
                   icon: const Icon(Icons.close_rounded),
                   onPressed: () => _remove(channel),
                 ),
+              ),
+            Padding(
+              padding: const EdgeInsets.all(OrbitSpacing.page),
+              child: TextField(
+                key: const ValueKey('media-public-query'),
+                controller: _query,
+                textInputAction: TextInputAction.search,
+                onSubmitted: (_) => _search(),
+                decoration: InputDecoration(
+                  labelText: l10n.mediaSearchPublic,
+                  suffixIcon: IconButton(
+                    tooltip: l10n.mediaSearchPublic,
+                    icon: const Icon(Icons.search_rounded),
+                    onPressed: _search,
+                  ),
+                ),
+              ),
+            ),
+            if (_found != null)
+              FutureBuilder<List<PublicChat>>(
+                future: _found,
+                builder: (context, found) {
+                  if (found.connectionState != ConnectionState.done) {
+                    return const LinearProgressIndicator();
+                  }
+                  if (found.hasError) {
+                    return ListTile(title: Text(l10n.mediaTelegramProblem));
+                  }
+                  final results = found.data!;
+                  if (results.isEmpty) {
+                    return ListTile(title: Text(l10n.mediaNoResults));
+                  }
+                  return Column(
+                    children: [
+                      for (final chat in results)
+                        ListTile(
+                          title: Text(chat.title),
+                          subtitle: Text('@${chat.username}'),
+                          trailing: Icon(
+                            added.contains(chat.id)
+                                ? Icons.check_rounded
+                                : Icons.add_rounded,
+                          ),
+                          onTap: library.busy || added.contains(chat.id)
+                              ? null
+                              : () => _add(
+                                    (id: chat.id, title: chat.title),
+                                    username: chat.username,
+                                  ),
+                        ),
+                    ],
+                  );
+                },
               ),
             Padding(
               padding: const EdgeInsets.all(OrbitSpacing.page),

@@ -12,12 +12,23 @@ import 'media_models.dart';
 /// A joined channel or group the user can add.
 typedef MediaChat = ({int id, String title});
 
-/// Reads videos out of channels and groups the account already belongs to.
+/// A public channel or group found by name, joined or not.
+typedef PublicChat = ({int id, String title, String username});
+
+/// The username in `name`, `@name` or a `t.me/name` link, or null.
+String? publicUsername(String input) => RegExp(
+      r'^(?:(?:https?://)?t\.me/|@)?([a-zA-Z]\w{3,31})/?$',
+    ).firstMatch(input.trim())?.group(1);
+
+/// Reads videos out of the account's channels and groups, and public ones.
 abstract class MediaChannelSource {
   Future<List<MediaChat>> listChats();
 
+  /// Public channels and groups matching [query].
+  Future<List<PublicChat>> searchPublic(String query);
+
   /// Videos in [chatId], newest first and unmatched.
-  Future<List<MediaItem>> fetchMedia(int chatId);
+  Future<List<MediaItem>> fetchMedia(int chatId, {String? username});
 
   Future<MediaStreamHandle> openStream(MediaItem item);
 }
@@ -74,6 +85,7 @@ class TdlibMediaSource implements MediaChannelSource {
 
   final UpdateRouter _router;
   final Map<int, int> _activeDownloads = {};
+  final Map<int, String> _usernames = {};
 
   @override
   Future<List<MediaChat>> listChats() async {
@@ -110,8 +122,72 @@ class TdlibMediaSource implements MediaChannelSource {
   }
 
   @override
-  Future<List<MediaItem>> fetchMedia(int chatId) async {
-    await _router.sendRequest({'@type': 'getChat', 'chat_id': chatId});
+  Future<List<PublicChat>> searchPublic(String query) async {
+    final ids = <int>{};
+    // An exact username or link is not always among the search results.
+    final exact = publicUsername(query);
+    if (exact != null) {
+      try {
+        final chat = await _router.sendRequest(
+          {'@type': 'searchPublicChat', 'username': exact},
+        );
+        ids.add(tdlibAsInt(chat['id']));
+      } on FloodWaitException {
+        rethrow;
+      } on Object {
+        // Nobody holds that username.
+      }
+    }
+    final response = await _router.sendRequest(
+      {'@type': 'searchPublicChats', 'query': query.trim()},
+    );
+    for (final id in (response['chat_ids'] as List? ?? const [])) {
+      ids.add(tdlibAsInt(id));
+    }
+    final found = <PublicChat>[];
+    for (final id in ids) {
+      final chat =
+          await _router.sendRequest({'@type': 'getChat', 'chat_id': id});
+      final type = tdlibAsMap(chat['type']);
+      // People and bots are not sources.
+      if (type?['@type'] != 'chatTypeSupergroup') continue;
+      final group = await _router.sendRequest({
+        '@type': 'getSupergroup',
+        'supergroup_id': tdlibAsInt(type?['supergroup_id']),
+      });
+      final active = tdlibAsMap(group['usernames'])?['active_usernames'];
+      final username = active is List && active.isNotEmpty
+          ? tdlibAsString(active.first)
+          : tdlibAsString(group['username']);
+      final title = tdlibAsString(chat['title']);
+      if (username.isEmpty || title.startsWith(orbitVaultChannelTitle)) {
+        continue;
+      }
+      found.add((id: id, title: title, username: username));
+    }
+    return found;
+  }
+
+  /// Makes TDLib know [chatId] before it is read.
+  Future<void> _openChat(int chatId) async {
+    try {
+      await _router.sendRequest({'@type': 'getChat', 'chat_id': chatId});
+    } on FloodWaitException {
+      rethrow;
+    } on Object {
+      final username = _usernames[chatId];
+      if (username == null) rethrow;
+      // A channel that was never joined can drop out of TDLib's cache.
+      await _router.sendRequest(
+        {'@type': 'searchPublicChat', 'username': username},
+      );
+    }
+  }
+
+  @override
+  Future<List<MediaItem>> fetchMedia(int chatId, {String? username}) async {
+    if (username != null) _usernames[chatId] = username;
+    await _openChat(chatId);
     final items = <MediaItem>[];
     var fromMessageId = 0;
     var read = 0;
@@ -145,7 +221,7 @@ class TdlibMediaSource implements MediaChannelSource {
   @override
   Future<MediaStreamHandle> openStream(MediaItem item) async {
     // Local file ids do not survive restarts, so ask for the message again.
-    await _router.sendRequest({'@type': 'getChat', 'chat_id': item.chatId});
+    await _openChat(item.chatId);
     final message = await _router.sendRequest({
       '@type': 'getMessage',
       'chat_id': item.chatId,

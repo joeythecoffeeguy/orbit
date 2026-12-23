@@ -155,6 +155,7 @@ class MediaView extends ConsumerStatefulWidget {
     this.autoPlay = true,
     this.loopVideo = false,
     this.openStream,
+    this.onProgress,
   });
 
   final String nodeId;
@@ -163,6 +164,10 @@ class MediaView extends ConsumerStatefulWidget {
   /// Replaces the vault as the stream source, for media that lives elsewhere.
   /// [nodeId] then only keys the saved playback position.
   final Future<MediaStreamHandle> Function()? openStream;
+
+  /// Told where playback is each time the player reports.
+  final void Function(Duration position, Duration duration, bool completed)?
+      onProgress;
 
   /// Whether a video starts playing as soon as it is ready.
   final bool autoPlay;
@@ -580,6 +585,7 @@ class _MediaViewState extends ConsumerState<MediaView>
     final nearEnd = state.duration > Duration.zero &&
         state.position >= state.duration - const Duration(milliseconds: 500);
     final completed = state.ended || (!playing && nearEnd);
+    widget.onProgress?.call(state.position, state.duration, completed);
     if (completed && !_completed) {
       _completed = true;
       changed = true;
