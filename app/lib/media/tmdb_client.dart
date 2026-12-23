@@ -56,8 +56,14 @@ class TmdbClient {
   Future<List<TitleInfo>> popular(MediaKind kind) async =>
       _titles(await _get('${kind.name}/popular'), kind);
 
-  /// Best match for a parsed filename, preferring an exact name.
-  Future<TitleInfo?> search(MediaKind kind, String title, {int? year}) async {
+  /// Best match for a parsed filename, preferring an exact name. With
+  /// [exact], anything else counts as no match.
+  Future<TitleInfo?> search(
+    MediaKind kind,
+    String title, {
+    int? year,
+    bool exact = false,
+  }) async {
     Future<List<TitleInfo>> run(int? year) async => _titles(
           await _get('search/${kind.name}', {
             'query': title,
@@ -71,10 +77,10 @@ class TmdbClient {
     if (results.isEmpty) return null;
     String plain(String s) =>
         s.toLowerCase().replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '');
-    return results.firstWhere(
-      (r) => plain(r.name) == plain(title),
-      orElse: () => results.first,
-    );
+    for (final result in results) {
+      if (plain(result.name) == plain(title)) return result;
+    }
+    return exact ? null : results.first;
   }
 
   /// Season numbers of a show, without the specials season.

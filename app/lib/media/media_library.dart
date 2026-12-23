@@ -162,20 +162,20 @@ class MediaLibrary extends ChangeNotifier {
         final parsed = parseMedia(item.fileName, item.caption);
         if (parsed.title.isEmpty) continue;
         // Channels often mix both, so the name decides before the tag does.
-        // In a TV channel a file needs a year to be taken for a movie.
-        final MediaKind kind;
-        if (parsed.isEpisode) {
-          kind = MediaKind.tv;
-        } else if (kinds[item.chatId] == MediaKind.movie ||
-            parsed.year != null) {
-          kind = MediaKind.movie;
-        } else {
-          continue;
-        }
-        final query = '${kind.name}|${parsed.title}|${parsed.year}';
+        final kind = parsed.isEpisode ? MediaKind.tv : MediaKind.movie;
+        // With no year in a TV channel, only an exact name is safe to take
+        // for a movie.
+        final exact = !parsed.isEpisode &&
+            parsed.year == null &&
+            kinds[item.chatId] == MediaKind.tv;
+        final query = '${kind.name}|${parsed.title}|${parsed.year}|$exact';
         if (!searched.containsKey(query)) {
-          searched[query] =
-              await client.search(kind, parsed.title, year: parsed.year);
+          searched[query] = await client.search(
+            kind,
+            parsed.title,
+            year: parsed.year,
+            exact: exact,
+          );
         }
         final title = searched[query];
         if (title == null) continue;

@@ -169,6 +169,13 @@ class _MediaHomeScreenState extends ConsumerState<MediaHomeScreen> {
                   for (final item in unmatched.take(100))
                     ListTile(
                       title: Text(item.fileName),
+                      subtitle: item.caption.trim().isEmpty
+                          ? null
+                          : Text(
+                              item.caption.trim(),
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                       onTap: () => playMediaItem(context, ref, item),
                     ),
                 ],

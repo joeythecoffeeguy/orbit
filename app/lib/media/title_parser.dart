@@ -89,10 +89,15 @@ ParsedTitle parseTitle(String fileName) {
 /// filename carries no title (`video.mp4`, `VID_2024`).
 ParsedTitle parseMedia(String fileName, String caption) {
   final fromName = parseTitle(fileName);
-  final generic =
-      RegExp(r'^(video|vid|movie|file)?[ \d\-]*$', caseSensitive: false)
-          .hasMatch(fromName.title);
+  // Placeholder names and hashes say nothing about what the file is.
+  final generic = RegExp(
+    r'^((video|vid|movie|file)?[ \d\-]*|[0-9a-f]{24,})$',
+    caseSensitive: false,
+  ).hasMatch(fromName.title);
   final firstLine = caption.trim().split('\n').first;
-  if (!generic || firstLine.isEmpty) return fromName;
-  return parseTitle(firstLine);
+  if (!generic) return fromName;
+  if (firstLine.isNotEmpty) return parseTitle(firstLine);
+  // A year makes a bare number a title ("1917 (2019)"). Otherwise there is
+  // nothing to search for.
+  return fromName.year != null ? fromName : const ParsedTitle(title: '');
 }

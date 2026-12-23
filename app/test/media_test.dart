@@ -157,6 +157,8 @@ void main() {
         file(1, 'Catch.Me.If.You.Can.2002.1080p.BluRay.x264.YIFY.mp4'),
         file(2, 'the.bricklayer.2023.1080p.web.dl.dd5.1.hevc.x265.rmteam.mkv'),
         file(3, 'Season Finale.mkv'),
+        file(4, 'The Salt Road.avi'),
+        file(5, 'e0880c9232061e58c0ae70e630ab9e8e'),
       ]),
       tmdb: (token) => TmdbClient(
         token: token,
@@ -174,9 +176,13 @@ void main() {
       const MediaChannel(chatId: 1, title: 'Mixed', kind: MediaKind.tv),
     );
 
-    expect(searched, hasLength(2));
     expect(searched, everyElement(startsWith('movie:')));
-    expect(library.unmatched.map((i) => i.fileName), ['Season Finale.mkv']);
+    // No year: taken only on an exact name. The hash is never searched.
+    expect(searched, isNot(contains(contains('e0880c'))));
+    expect(
+      library.unmatched.map((i) => i.messageId),
+      unorderedEquals([3, 5]),
+    );
   });
 
   testWidgets('a local vault has no Media tab', (tester) async {
