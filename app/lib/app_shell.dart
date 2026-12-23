@@ -9,6 +9,8 @@ import 'library/recent_screen.dart';
 import 'library/search_screen.dart';
 import 'library/transfers_screen.dart';
 import 'main.dart';
+import 'media/media_home_screen.dart';
+import 'media/media_providers.dart';
 import 'settings/settings_screen.dart';
 import 'transfers/transfer_ui.dart';
 import 'ui/components.dart';
@@ -65,6 +67,8 @@ class _AppShellState extends ConsumerState<AppShell> {
       updateControllerProvider.select((state) => state.showBanner),
     );
     final wide = MediaQuery.sizeOf(context).width >= 720;
+    // Media reads Telegram channels, so a local vault does not offer it.
+    final hasMedia = ref.watch(mediaChannelSourceProvider) != null;
     final tabStack = IndexedStack(
       index: index,
       children: [
@@ -77,6 +81,11 @@ class _AppShellState extends ConsumerState<AppShell> {
           const SettingsScreen()
         else
           const SizedBox.shrink(),
+        if (hasMedia)
+          if (_visitedTabs.contains(3))
+            const MediaHomeScreen()
+          else
+            const SizedBox.shrink(),
       ],
     );
     // Keep the tab stack mounted under Transfers so opening it and coming
@@ -108,6 +117,12 @@ class _AppShellState extends ConsumerState<AppShell> {
         glyph: OrbitGlyph.settings,
         label: l10n.tabSettings,
       ),
+      if (hasMedia)
+        (
+          key: 'media',
+          glyph: OrbitGlyph.play,
+          label: l10n.tabMedia,
+        ),
     ];
     final rimOpacity = OrbitColors.isDark ? 0.65 : 0.75;
     final railGlass = Container(
@@ -173,6 +188,20 @@ class _AppShellState extends ConsumerState<AppShell> {
             ),
             label: Text(l10n.tabSettings),
           ),
+          if (hasMedia)
+            NavigationRailDestination(
+              icon: const OrbitIcon(
+                OrbitGlyph.play,
+                key: ValueKey('rail-media'),
+                size: 22,
+              ),
+              selectedIcon: const OrbitIcon(
+                OrbitGlyph.play,
+                size: 22,
+                filled: true,
+              ),
+              label: Text(l10n.tabMedia),
+            ),
         ],
       ),
     );

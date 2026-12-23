@@ -100,6 +100,10 @@ class TdlibGateway implements TelegramGateway, PartDeletionGateway {
   }
 
   final UpdateRouter _router;
+
+  /// The signed-in session, shared with the Media area's channel reader.
+  UpdateRouter get router => _router;
+
   final String _vaultId;
   final Uint8List _metadataKey;
   final Directory _tempDirectory;

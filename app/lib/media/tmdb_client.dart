@@ -1,0 +1,149 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'media_models.dart';
+
+/// Fetches one URL and returns the decoded JSON object.
+typedef TmdbFetch = Future<Map<String, dynamic>> Function(
+  Uri url,
+  Map<String, String> headers,
+);
+
+class TmdbException implements Exception {
+  const TmdbException(this.status);
+
+  /// HTTP status, or 0 when the request never got an answer.
+  final int status;
+
+  bool get badToken => status == 401;
+
+  @override
+  String toString() => 'TmdbException: $status';
+}
+
+const tmdbAttribution =
+    'This product uses the TMDB API but is not endorsed or certified by TMDB.';
+
+String? tmdbImageUrl(String? path, {String size = 'w342'}) =>
+    path == null ? null : 'https://image.tmdb.org/t/p/$size$path';
+
+class TmdbClient {
+  TmdbClient({required String token, TmdbFetch? fetch})
+      : _token = token.trim(),
+        _fetch = fetch ?? _httpFetch;
+
+  final String _token;
+  final TmdbFetch _fetch;
+
+  /// A 32 character value is a v3 API key, anything longer a read token.
+  bool get _isKey => _token.length == 32;
+
+  Future<Map<String, dynamic>> _get(
+    String path, [
+    Map<String, String> query = const {},
+  ]) =>
+      _fetch(
+        Uri.https('api.themoviedb.org', '/3/$path', {
+          ...query,
+          if (_isKey) 'api_key': _token,
+        }),
+        {if (!_isKey) 'authorization': 'Bearer $_token'},
+      );
+
+  Future<List<TitleInfo>> trending(MediaKind kind) async =>
+      _titles(await _get('trending/${kind.name}/week'), kind);
+
+  Future<List<TitleInfo>> popular(MediaKind kind) async =>
+      _titles(await _get('${kind.name}/popular'), kind);
+
+  /// Best match for a parsed filename, preferring an exact name.
+  Future<TitleInfo?> search(MediaKind kind, String title, {int? year}) async {
+    Future<List<TitleInfo>> run(int? year) async => _titles(
+          await _get('search/${kind.name}', {
+            'query': title,
+            if (year != null)
+              kind == MediaKind.movie ? 'year' : 'first_air_date_year': '$year',
+          }),
+          kind,
+        );
+    var results = await run(year);
+    if (results.isEmpty && year != null) results = await run(null);
+    if (results.isEmpty) return null;
+    String plain(String s) =>
+        s.toLowerCase().replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '');
+    return results.firstWhere(
+      (r) => plain(r.name) == plain(title),
+      orElse: () => results.first,
+    );
+  }
+
+  /// Season numbers of a show, without the specials season.
+  Future<List<int>> seasons(int showId) async {
+    final json = await _get('tv/$showId');
+    return [
+      for (final season in (json['seasons'] as List? ?? const []))
+        if (season is Map && (season['season_number'] as int? ?? 0) > 0)
+          season['season_number'] as int,
+    ];
+  }
+
+  Future<List<EpisodeInfo>> episodes(int showId, int season) async {
+    final json = await _get('tv/$showId/season/$season');
+    return [
+      for (final episode in (json['episodes'] as List? ?? const []))
+        if (episode is Map)
+          EpisodeInfo(
+            number: episode['episode_number'] as int,
+            name: episode['name'] as String? ?? '',
+          ),
+    ];
+  }
+
+  List<TitleInfo> _titles(Map<String, dynamic> json, MediaKind kind) {
+    final movie = kind == MediaKind.movie;
+    return [
+      for (final raw in (json['results'] as List? ?? const []))
+        if (raw is Map)
+          TitleInfo(
+            tmdbId: raw['id'] as int,
+            kind: kind,
+            name: (raw[movie ? 'title' : 'name'] as String?) ?? '',
+            year: int.tryParse(
+              ((raw[movie ? 'release_date' : 'first_air_date'] as String?) ??
+                      '')
+                  .split('-')
+                  .first,
+            ),
+            posterPath: raw['poster_path'] as String?,
+            backdropPath: raw['backdrop_path'] as String?,
+            overview: raw['overview'] as String? ?? '',
+            rating: (raw['vote_average'] as num?)?.toDouble() ?? 0,
+          ),
+    ];
+  }
+
+  static Future<Map<String, dynamic>> _httpFetch(
+    Uri url,
+    Map<String, String> headers,
+  ) async {
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 15);
+    try {
+      final request = await client.getUrl(url);
+      headers.forEach(request.headers.set);
+      final response = await request.close();
+      final body = await response.transform(utf8.decoder).join();
+      if (response.statusCode != HttpStatus.ok) {
+        throw TmdbException(response.statusCode);
+      }
+      return Map<String, dynamic>.from(jsonDecode(body) as Map);
+    } on TmdbException {
+      rethrow;
+    } on Object {
+      // The URL can carry the key, so the original error is dropped.
+      throw const TmdbException(0);
+    } finally {
+      client.close(force: true);
+    }
+  }
+}

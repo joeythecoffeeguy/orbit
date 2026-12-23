@@ -4602,6 +4602,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Deleted {date}'**
   String trashDeletedOn(String date);
+
+  /// No description provided for @tabMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Media'**
+  String get tabMedia;
+
+  /// No description provided for @mediaNotAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Not added'**
+  String get mediaNotAdded;
+
+  /// No description provided for @mediaTimeLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} left'**
+  String mediaTimeLeft(String time);
+
+  /// No description provided for @mediaNotInChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in your channels'**
+  String get mediaNotInChannels;
+
+  /// No description provided for @mediaVersions.
+  ///
+  /// In en, this message translates to:
+  /// **'Versions'**
+  String get mediaVersions;
+
+  /// No description provided for @mediaSeason.
+  ///
+  /// In en, this message translates to:
+  /// **'Season {number}'**
+  String mediaSeason(int number);
+
+  /// No description provided for @mediaChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'Channels'**
+  String get mediaChannels;
+
+  /// No description provided for @mediaKindMovies.
+  ///
+  /// In en, this message translates to:
+  /// **'Movies'**
+  String get mediaKindMovies;
+
+  /// No description provided for @mediaKindTv.
+  ///
+  /// In en, this message translates to:
+  /// **'TV shows'**
+  String get mediaKindTv;
+
+  /// No description provided for @mediaAddChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Add channel or group'**
+  String get mediaAddChannel;
+
+  /// No description provided for @mediaRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get mediaRemove;
+
+  /// No description provided for @mediaRemoveChannelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this channel?'**
+  String get mediaRemoveChannelTitle;
+
+  /// No description provided for @mediaRemoveChannelBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its titles leave your Media library. Nothing changes in Telegram.'**
+  String get mediaRemoveChannelBody;
+
+  /// No description provided for @mediaFileCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} videos'**
+  String mediaFileCount(int count);
+
+  /// No description provided for @mediaTelegramProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read from Telegram. Showing what was saved. Pull down to try again.'**
+  String get mediaTelegramProblem;
+
+  /// No description provided for @mediaNeedToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Posters and titles need a TMDB key. Tap the key icon to add yours.'**
+  String get mediaNeedToken;
+
+  /// No description provided for @mediaBadToken.
+  ///
+  /// In en, this message translates to:
+  /// **'TMDB rejected the key. Tap the key icon to enter it again.'**
+  String get mediaBadToken;
+
+  /// No description provided for @mediaOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach TMDB. Showing what was saved. Pull down to try again.'**
+  String get mediaOffline;
+
+  /// No description provided for @mediaTokenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'TMDB key'**
+  String get mediaTokenTitle;
+
+  /// No description provided for @mediaTokenLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'API key or read access token'**
+  String get mediaTokenLabel;
+
+  /// No description provided for @mediaCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get mediaCancel;
+
+  /// No description provided for @mediaSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get mediaSave;
+
+  /// No description provided for @mediaEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No channels yet'**
+  String get mediaEmptyTitle;
+
+  /// No description provided for @mediaEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a channel or group you have joined to build your library.'**
+  String get mediaEmptyBody;
+
+  /// No description provided for @mediaTrendingMovies.
+  ///
+  /// In en, this message translates to:
+  /// **'Trending Movies'**
+  String get mediaTrendingMovies;
+
+  /// No description provided for @mediaTrendingSeries.
+  ///
+  /// In en, this message translates to:
+  /// **'Trending Series'**
+  String get mediaTrendingSeries;
+
+  /// No description provided for @mediaPopularMovies.
+  ///
+  /// In en, this message translates to:
+  /// **'Popular Movies'**
+  String get mediaPopularMovies;
+
+  /// No description provided for @mediaPopularSeries.
+  ///
+  /// In en, this message translates to:
+  /// **'Popular Series'**
+  String get mediaPopularSeries;
+
+  /// No description provided for @mediaRecentlyAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently Added'**
+  String get mediaRecentlyAdded;
+
+  /// No description provided for @mediaNeedMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} files need a match'**
+  String mediaNeedMatch(int count);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

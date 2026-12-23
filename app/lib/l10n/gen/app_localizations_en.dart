@@ -2494,4 +2494,102 @@ class AppLocalizationsEn extends AppLocalizations {
   String trashDeletedOn(String date) {
     return 'Deleted $date';
   }
+
+  @override
+  String get tabMedia => 'Media';
+
+  @override
+  String get mediaNotAdded => 'Not added';
+
+  @override
+  String mediaTimeLeft(String time) {
+    return '$time left';
+  }
+
+  @override
+  String get mediaNotInChannels => 'Not in your channels';
+
+  @override
+  String get mediaVersions => 'Versions';
+
+  @override
+  String mediaSeason(int number) {
+    return 'Season $number';
+  }
+
+  @override
+  String get mediaChannels => 'Channels';
+
+  @override
+  String get mediaKindMovies => 'Movies';
+
+  @override
+  String get mediaKindTv => 'TV shows';
+
+  @override
+  String get mediaAddChannel => 'Add channel or group';
+
+  @override
+  String get mediaRemove => 'Remove';
+
+  @override
+  String get mediaRemoveChannelTitle => 'Remove this channel?';
+
+  @override
+  String get mediaRemoveChannelBody => 'Its titles leave your Media library. Nothing changes in Telegram.';
+
+  @override
+  String mediaFileCount(int count) {
+    return '$count videos';
+  }
+
+  @override
+  String get mediaTelegramProblem => 'Could not read from Telegram. Showing what was saved. Pull down to try again.';
+
+  @override
+  String get mediaNeedToken => 'Posters and titles need a TMDB key. Tap the key icon to add yours.';
+
+  @override
+  String get mediaBadToken => 'TMDB rejected the key. Tap the key icon to enter it again.';
+
+  @override
+  String get mediaOffline => 'Could not reach TMDB. Showing what was saved. Pull down to try again.';
+
+  @override
+  String get mediaTokenTitle => 'TMDB key';
+
+  @override
+  String get mediaTokenLabel => 'API key or read access token';
+
+  @override
+  String get mediaCancel => 'Cancel';
+
+  @override
+  String get mediaSave => 'Save';
+
+  @override
+  String get mediaEmptyTitle => 'No channels yet';
+
+  @override
+  String get mediaEmptyBody => 'Pick a channel or group you have joined to build your library.';
+
+  @override
+  String get mediaTrendingMovies => 'Trending Movies';
+
+  @override
+  String get mediaTrendingSeries => 'Trending Series';
+
+  @override
+  String get mediaPopularMovies => 'Popular Movies';
+
+  @override
+  String get mediaPopularSeries => 'Popular Series';
+
+  @override
+  String get mediaRecentlyAdded => 'Recently Added';
+
+  @override
+  String mediaNeedMatch(int count) {
+    return '$count files need a match';
+  }
 }

@@ -2494,4 +2494,102 @@ class AppLocalizationsEs extends AppLocalizations {
   String trashDeletedOn(String date) {
     return 'Eliminado el $date';
   }
+
+  @override
+  String get tabMedia => 'Multimedia';
+
+  @override
+  String get mediaNotAdded => 'No añadido';
+
+  @override
+  String mediaTimeLeft(String time) {
+    return 'Quedan $time';
+  }
+
+  @override
+  String get mediaNotInChannels => 'No está en tus canales';
+
+  @override
+  String get mediaVersions => 'Versiones';
+
+  @override
+  String mediaSeason(int number) {
+    return 'Temporada $number';
+  }
+
+  @override
+  String get mediaChannels => 'Canales';
+
+  @override
+  String get mediaKindMovies => 'Películas';
+
+  @override
+  String get mediaKindTv => 'Series';
+
+  @override
+  String get mediaAddChannel => 'Añadir canal o grupo';
+
+  @override
+  String get mediaRemove => 'Quitar';
+
+  @override
+  String get mediaRemoveChannelTitle => '¿Quitar este canal?';
+
+  @override
+  String get mediaRemoveChannelBody => 'Sus títulos salen de tu biblioteca multimedia. Nada cambia en Telegram.';
+
+  @override
+  String mediaFileCount(int count) {
+    return '$count vídeos';
+  }
+
+  @override
+  String get mediaTelegramProblem => 'No se pudo leer de Telegram. Se muestra lo guardado. Desliza hacia abajo para reintentar.';
+
+  @override
+  String get mediaNeedToken => 'Los carteles y títulos necesitan una clave de TMDB. Toca el icono de la llave para añadirla.';
+
+  @override
+  String get mediaBadToken => 'TMDB rechazó la clave. Toca el icono de la llave para introducirla de nuevo.';
+
+  @override
+  String get mediaOffline => 'No se pudo conectar con TMDB. Se muestra lo guardado. Desliza hacia abajo para reintentar.';
+
+  @override
+  String get mediaTokenTitle => 'Clave de TMDB';
+
+  @override
+  String get mediaTokenLabel => 'Clave de API o token de lectura';
+
+  @override
+  String get mediaCancel => 'Cancelar';
+
+  @override
+  String get mediaSave => 'Guardar';
+
+  @override
+  String get mediaEmptyTitle => 'Aún no hay canales';
+
+  @override
+  String get mediaEmptyBody => 'Elige un canal o grupo al que te hayas unido para crear tu biblioteca.';
+
+  @override
+  String get mediaTrendingMovies => 'Películas en tendencia';
+
+  @override
+  String get mediaTrendingSeries => 'Series en tendencia';
+
+  @override
+  String get mediaPopularMovies => 'Películas populares';
+
+  @override
+  String get mediaPopularSeries => 'Series populares';
+
+  @override
+  String get mediaRecentlyAdded => 'Añadido recientemente';
+
+  @override
+  String mediaNeedMatch(int count) {
+    return '$count archivos sin identificar';
+  }
 }

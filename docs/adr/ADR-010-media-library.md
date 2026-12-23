@@ -1,0 +1,37 @@
+# ADR-010 Media library from channels and groups
+
+Status. Accepted 2026-12-23 for personal use among friends. Terms items open.
+
+## Decision
+
+A Telegram vault gets a Media tab. The user picks joined channels or groups and
+tags each as movies or TV. Orbit reads their history, matches video filenames
+against TMDB and streams files through the loopback server without storing
+them in the vault. Code lives in `app/lib/media/`.
+
+## What changes for privacy
+
+- Cleaned titles parsed from filenames or captions are sent to
+  api.themoviedb.org. Artwork loads from image.tmdb.org. Vault files and their
+  names are never sent.
+- The user supplies their own TMDB key, kept in the encrypted settings table.
+  A build may pass `--dart-define=TMDB_TOKEN=...`; do not commit one.
+- No analytics or hosted backend is added.
+
+## Storage
+
+The library is one JSON value in the settings table. It is a cache that a
+refresh rebuilds, so it is not part of the metadata log and needs no schema
+change.
+
+## Open items
+
+- Official sponsored messages are not implemented. Clause 3.3 of the Telegram
+  API terms requires them in apps that give access to channel content. This
+  widens the risk recorded in ADR-005. Do not publish builds with the Media tab
+  until this is done.
+- TMDB requires its logo next to the attribution notice. Only the notice is
+  shown.
+- TMDB use is limited to non-commercial purposes without a license.
+- Streaming channel files has not been checked against live Telegram.
+- Music, fix match and offline saving are not built.

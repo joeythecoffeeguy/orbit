@@ -154,10 +154,15 @@ class MediaView extends ConsumerStatefulWidget {
     this.onControlsVisibilityChanged,
     this.autoPlay = true,
     this.loopVideo = false,
+    this.openStream,
   });
 
   final String nodeId;
   final String name;
+
+  /// Replaces the vault as the stream source, for media that lives elsewhere.
+  /// [nodeId] then only keys the saved playback position.
+  final Future<MediaStreamHandle> Function()? openStream;
 
   /// Whether a video starts playing as soon as it is ready.
   final bool autoPlay;
@@ -350,9 +355,12 @@ class _MediaViewState extends ConsumerState<MediaView>
     MediaStreamHandle? handle;
     OrbitMedia3Player? player;
     try {
-      handle = await ref.read(vaultServiceProvider).openMediaStream(
-            widget.nodeId,
-          );
+      final openStream = widget.openStream;
+      handle = openStream != null
+          ? await openStream()
+          : await ref.read(vaultServiceProvider).openMediaStream(
+                widget.nodeId,
+              );
       if (!mounted || attempt != _attempt) {
         await _stopQuietly(handle);
         return;

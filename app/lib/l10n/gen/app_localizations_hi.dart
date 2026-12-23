@@ -2494,4 +2494,102 @@ class AppLocalizationsHi extends AppLocalizations {
   String trashDeletedOn(String date) {
     return 'हटाया गया $date';
   }
+
+  @override
+  String get tabMedia => 'मीडिया';
+
+  @override
+  String get mediaNotAdded => 'जोड़ा नहीं गया';
+
+  @override
+  String mediaTimeLeft(String time) {
+    return '$time बाकी';
+  }
+
+  @override
+  String get mediaNotInChannels => 'आपके चैनलों में नहीं है';
+
+  @override
+  String get mediaVersions => 'संस्करण';
+
+  @override
+  String mediaSeason(int number) {
+    return 'सीज़न $number';
+  }
+
+  @override
+  String get mediaChannels => 'चैनल';
+
+  @override
+  String get mediaKindMovies => 'फ़िल्में';
+
+  @override
+  String get mediaKindTv => 'टीवी शो';
+
+  @override
+  String get mediaAddChannel => 'चैनल या समूह जोड़ें';
+
+  @override
+  String get mediaRemove => 'हटाएँ';
+
+  @override
+  String get mediaRemoveChannelTitle => 'यह चैनल हटाएँ?';
+
+  @override
+  String get mediaRemoveChannelBody => 'इसके शीर्षक आपकी मीडिया लाइब्रेरी से हट जाएँगे। Telegram में कुछ नहीं बदलेगा।';
+
+  @override
+  String mediaFileCount(int count) {
+    return '$count वीडियो';
+  }
+
+  @override
+  String get mediaTelegramProblem => 'Telegram से पढ़ा नहीं जा सका। सहेजी गई सूची दिखाई जा रही है। फिर कोशिश करने के लिए नीचे खींचें।';
+
+  @override
+  String get mediaNeedToken => 'पोस्टर और शीर्षक के लिए TMDB कुंजी चाहिए। अपनी कुंजी जोड़ने के लिए कुंजी आइकन पर टैप करें।';
+
+  @override
+  String get mediaBadToken => 'TMDB ने कुंजी अस्वीकार कर दी। दोबारा डालने के लिए कुंजी आइकन पर टैप करें।';
+
+  @override
+  String get mediaOffline => 'TMDB तक नहीं पहुँचा जा सका। सहेजी गई सूची दिखाई जा रही है। फिर कोशिश करने के लिए नीचे खींचें।';
+
+  @override
+  String get mediaTokenTitle => 'TMDB कुंजी';
+
+  @override
+  String get mediaTokenLabel => 'API कुंजी या रीड एक्सेस टोकन';
+
+  @override
+  String get mediaCancel => 'रद्द करें';
+
+  @override
+  String get mediaSave => 'सहेजें';
+
+  @override
+  String get mediaEmptyTitle => 'अभी कोई चैनल नहीं';
+
+  @override
+  String get mediaEmptyBody => 'अपनी लाइब्रेरी बनाने के लिए कोई चैनल या समूह चुनें जिसमें आप शामिल हैं।';
+
+  @override
+  String get mediaTrendingMovies => 'ट्रेंडिंग फ़िल्में';
+
+  @override
+  String get mediaTrendingSeries => 'ट्रेंडिंग सीरीज़';
+
+  @override
+  String get mediaPopularMovies => 'लोकप्रिय फ़िल्में';
+
+  @override
+  String get mediaPopularSeries => 'लोकप्रिय सीरीज़';
+
+  @override
+  String get mediaRecentlyAdded => 'हाल ही में जोड़े गए';
+
+  @override
+  String mediaNeedMatch(int count) {
+    return '$count फ़ाइलों का मिलान बाकी';
+  }
 }

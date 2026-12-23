@@ -1,0 +1,160 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:orbit/db/database.dart';
+import 'package:orbit/media/channel_source.dart';
+import 'package:orbit/media/media_library.dart';
+import 'package:orbit/media/media_models.dart';
+import 'package:orbit/media/media_providers.dart';
+import 'package:orbit/media/title_parser.dart';
+import 'package:orbit/media/tmdb_client.dart';
+import 'package:orbit/vault/vault_service.dart';
+
+import 'ui_harness.dart';
+
+class _FakeSource implements MediaChannelSource {
+  _FakeSource(this.videos);
+
+  final List<MediaItem> videos;
+
+  @override
+  Future<List<MediaChat>> listChats() async => [(id: 1, title: 'Film Club')];
+
+  @override
+  Future<List<MediaItem>> fetchMedia(int chatId) async => videos;
+
+  @override
+  Future<MediaStreamHandle> openStream(MediaItem item) =>
+      throw UnimplementedError();
+}
+
+const _video = MediaItem(
+  chatId: 1,
+  messageId: 10,
+  fileName: 'The.Salt.Road.2026.1080p.mkv',
+  size: 100,
+);
+
+Future<Map<String, dynamic>> _fakeTmdb(
+  Uri url,
+  Map<String, String> headers,
+) async {
+  final movie = url.path.contains('movie');
+  Map<String, Object?> title(int id, String name) => {
+        'id': id,
+        movie ? 'title' : 'name': name,
+        movie ? 'release_date' : 'first_air_date': '2026-01-01',
+      };
+  if (url.path.contains('search')) {
+    return {
+      'results': [title(1, 'The Salt Road')],
+    };
+  }
+  return {
+    'results': movie
+        ? [title(1, 'The Salt Road'), title(2, 'Northbound')]
+        : <Object>[],
+  };
+}
+
+void main() {
+  group('parseTitle', () {
+    test('reads a movie with year and quality', () {
+      final parsed = parseTitle('The.Salt.Road.2026.1080p.WEB-DL.x264.mkv');
+      expect(parsed.title, 'The Salt Road');
+      expect(parsed.year, 2026);
+      expect(parsed.quality, '1080p');
+      expect(parsed.isEpisode, isFalse);
+    });
+
+    test('reads season and episode in both spellings', () {
+      for (final name in [
+        'Quiet_Signal_S02E05_720p.mp4',
+        'Quiet Signal 2x05'
+      ]) {
+        final parsed = parseTitle(name);
+        expect(parsed.title, 'Quiet Signal');
+        expect((parsed.season, parsed.episode), (2, 5));
+      }
+    });
+
+    test('keeps a year that is the title', () {
+      final parsed = parseTitle('1917.2019.2160p.mkv');
+      expect(parsed.title, '1917');
+      expect(parsed.year, 2019);
+      expect(parsed.quality, '4K');
+    });
+
+    test('falls back to the caption for a generic filename', () {
+      expect(
+          parseMedia('video.mp4', 'Low Tide (2024)\nmore').title, 'Low Tide');
+    });
+  });
+
+  test('videoFromMessage takes videos and video files only', () {
+    Map<String, dynamic> document(String name, String mime) => {
+          'id': 5,
+          'content': {
+            '@type': 'messageDocument',
+            'document': {
+              'file_name': name,
+              'mime_type': mime,
+              'document': {'id': 3, 'size': 10},
+            },
+          },
+        };
+    expect(
+      videoFromMessage(1, document('a.mkv', ''))?.item.fileName,
+      'a.mkv',
+    );
+    expect(videoFromMessage(1, document('a.zip', 'application/zip')), isNull);
+  });
+
+  test('refresh matches videos, keeps missing trending titles and persists',
+      () async {
+    final db = OrbitDatabase.memory();
+    addTearDown(db.close);
+    MediaLibrary open() => MediaLibrary(
+          db: db,
+          source: _FakeSource([_video]),
+          tmdb: (token) => TmdbClient(token: token, fetch: _fakeTmdb),
+        );
+    final library = open();
+    await library.setToken('token');
+    await library.addChannel(
+      const MediaChannel(chatId: 1, title: 'Film Club', kind: MediaKind.movie),
+    );
+
+    expect(library.problem, isNull);
+    expect(library.owns('movie:1'), isTrue);
+    expect(library.owns('movie:2'), isFalse);
+    expect(
+      library.rowTitles(DiscoverRow.trendingMovies).map((t) => t.name),
+      ['The Salt Road', 'Northbound'],
+    );
+
+    final reopened = open();
+    await reopened.load();
+    expect(reopened.versionsOf('movie:1').single.messageId, 10);
+    expect(reopened.channels.single.title, 'Film Club');
+  });
+
+  testWidgets('a local vault has no Media tab', (tester) async {
+    await startUi(tester, width: 400);
+    expect(find.byKey(const ValueKey('tab-media')), findsNothing);
+    await stopUi(tester);
+  });
+
+  testWidgets('a Telegram source adds the Media tab', (tester) async {
+    await startUi(
+      tester,
+      width: 400,
+      overrides: [
+        mediaChannelSourceProvider.overrideWithValue(_FakeSource(const [])),
+      ],
+    );
+    await tester.tap(find.byKey(const ValueKey('tab-media')));
+    await tester.pumpAndSettle();
+    expect(find.text('No channels yet'), findsOneWidget);
+    await stopUi(tester);
+  });
+}
