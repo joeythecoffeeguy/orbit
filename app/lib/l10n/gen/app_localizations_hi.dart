@@ -2715,7 +2715,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String simklSynced(int count) {
-    return 'सिंक हो गया। Simkl से नए देखे गए निशान: $count';
+    return 'सिंक हो गया। नए देखे गए निशान: $count';
   }
 
   @override
@@ -2729,4 +2729,34 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get simklAttribution => 'देखी गई सूची Simkl के साथ सिंक होती है।';
+
+  @override
+  String get mediaSync => 'देखी गई सूची सिंक';
+
+  @override
+  String get traktIntro => 'Trakt आपकी देखी गई सूची एक जगह रखता है। app.trakt.tv/settings/apps पर एक मुफ़्त API ऐप बनाएँ और उसकी क्लाइंट आईडी यहाँ चिपकाएँ। अगर Trakt माँगे तो क्लाइंट सीक्रेट भी जोड़ें।';
+
+  @override
+  String get traktSecret => 'क्लाइंट सीक्रेट (वैकल्पिक)';
+
+  @override
+  String get traktEnterCode => 'यह कोड नीचे दिए Trakt पेज पर डालें। ऐसा करते ही यह पेज अपने आप पूरा हो जाएगा।';
+
+  @override
+  String get traktOpenPage => 'Trakt खोलें';
+
+  @override
+  String get traktConnected => 'Trakt से जुड़ा है';
+
+  @override
+  String get traktHow => 'यहाँ लगाए गए निशान Trakt को भेजे जाते हैं, और कहीं और देखी गई चीज़ें मीडिया के हर रीफ़्रेश पर यहाँ चिह्नित होती हैं। Trakt पर निशान हटाने से यहाँ नहीं हटता।';
+
+  @override
+  String get traktFailed => 'Trakt से संपर्क नहीं हो सका। फिर कोशिश करें।';
+
+  @override
+  String get traktBadClient => 'Trakt ने वे ऐप विवरण स्वीकार नहीं किए। क्लाइंट आईडी जाँचें, और अगर छोड़ दिया हो तो क्लाइंट सीक्रेट जोड़ें।';
+
+  @override
+  String get traktAttribution => 'Orbit Media Trakt का उपयोग करता है, लेकिन Trakt द्वारा समर्थित या प्रमाणित नहीं है।';
 }

@@ -1555,10 +1555,20 @@
   "simklHow": "Marks you make here are sent to Simkl, and what you watched elsewhere is marked here each time Media refreshes. Removing a mark at Simkl does not remove it here.",
   "simklSyncNow": "Sync now",
   "simklDisconnect": "Disconnect",
-  "simklSynced": "Synced. New watched marks from Simkl: {count}",
+  "simklSynced": "Synced. New watched marks: {count}",
   "simklFailed": "Could not reach Simkl. Try again.",
   "simklBadClient": "Simkl did not accept that client ID. Check it and that the app type is TV, devices and command line.",
   "simklCodeExpired": "That code ran out. Connect again for a new one.",
   "simklAttribution": "Watched history syncs with Simkl.",
-  "@simklSynced": {"placeholders": {"count": {"type": "int"}}}
+  "@simklSynced": {"placeholders": {"count": {"type": "int"}}},
+  "mediaSync": "Watched list sync",
+  "traktIntro": "Trakt keeps your watched list in one place. Create a free API app at app.trakt.tv/settings/apps and paste its client ID here. Add the client secret too if Trakt asks for it.",
+  "traktSecret": "Client secret (optional)",
+  "traktEnterCode": "Enter this code on the Trakt page below. This page finishes by itself once you do.",
+  "traktOpenPage": "Open Trakt",
+  "traktConnected": "Connected to Trakt",
+  "traktHow": "Marks you make here are sent to Trakt, and what you watched elsewhere is marked here each time Media refreshes. Removing a mark at Trakt does not remove it here.",
+  "traktFailed": "Could not reach Trakt. Try again.",
+  "traktBadClient": "Trakt did not accept those app details. Check the client ID, and add the client secret if you left it out.",
+  "traktAttribution": "Orbit Media uses Trakt but is not endorsed or certified by Trakt."
 }

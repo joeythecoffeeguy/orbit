@@ -5014,7 +5014,7 @@ abstract class AppLocalizations {
   /// No description provided for @simklSynced.
   ///
   /// In en, this message translates to:
-  /// **'Synced. New watched marks from Simkl: {count}'**
+  /// **'Synced. New watched marks: {count}'**
   String simklSynced(int count);
 
   /// No description provided for @simklFailed.
@@ -5040,6 +5040,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Watched history syncs with Simkl.'**
   String get simklAttribution;
+
+  /// No description provided for @mediaSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Watched list sync'**
+  String get mediaSync;
+
+  /// No description provided for @traktIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Trakt keeps your watched list in one place. Create a free API app at app.trakt.tv/settings/apps and paste its client ID here. Add the client secret too if Trakt asks for it.'**
+  String get traktIntro;
+
+  /// No description provided for @traktSecret.
+  ///
+  /// In en, this message translates to:
+  /// **'Client secret (optional)'**
+  String get traktSecret;
+
+  /// No description provided for @traktEnterCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter this code on the Trakt page below. This page finishes by itself once you do.'**
+  String get traktEnterCode;
+
+  /// No description provided for @traktOpenPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Trakt'**
+  String get traktOpenPage;
+
+  /// No description provided for @traktConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected to Trakt'**
+  String get traktConnected;
+
+  /// No description provided for @traktHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Marks you make here are sent to Trakt, and what you watched elsewhere is marked here each time Media refreshes. Removing a mark at Trakt does not remove it here.'**
+  String get traktHow;
+
+  /// No description provided for @traktFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach Trakt. Try again.'**
+  String get traktFailed;
+
+  /// No description provided for @traktBadClient.
+  ///
+  /// In en, this message translates to:
+  /// **'Trakt did not accept those app details. Check the client ID, and add the client secret if you left it out.'**
+  String get traktBadClient;
+
+  /// No description provided for @traktAttribution.
+  ///
+  /// In en, this message translates to:
+  /// **'Orbit Media uses Trakt but is not endorsed or certified by Trakt.'**
+  String get traktAttribution;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -12,6 +12,7 @@ import 'media_detail_screen.dart';
 import 'media_review_screen.dart';
 import 'media_search_screen.dart';
 import 'media_simkl_screen.dart';
+import 'media_trakt_screen.dart';
 import 'media_library.dart';
 import 'media_providers.dart';
 import 'media_models.dart';
@@ -112,11 +113,21 @@ class _MediaHomeScreenState extends ConsumerState<MediaHomeScreen> {
                     icon: const Icon(Icons.key_rounded),
                     onPressed: _editToken,
                   ),
-                  IconButton(
-                    key: const ValueKey('media-simkl'),
-                    tooltip: 'Simkl',
+                  PopupMenuButton<Widget>(
+                    key: const ValueKey('media-sync'),
+                    tooltip: l10n.mediaSync,
                     icon: const Icon(Icons.sync_rounded),
-                    onPressed: () => _open(const MediaSimklScreen()),
+                    onSelected: _open,
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(
+                        value: MediaSimklScreen(),
+                        child: Text('Simkl'),
+                      ),
+                      PopupMenuItem(
+                        value: MediaTraktScreen(),
+                        child: Text('Trakt'),
+                      ),
+                    ],
                   ),
                   IconButton(
                     key: const ValueKey('media-channels'),

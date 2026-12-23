@@ -94,7 +94,7 @@ class _MediaSimklScreenState extends ConsumerState<MediaSimklScreen> {
       _working = true;
       _message = null;
     });
-    final added = await ref.read(mediaLibraryProvider).syncSimkl();
+    final added = await ref.read(mediaLibraryProvider).syncWith(_simkl);
     if (!mounted) return;
     setState(() {
       _working = false;

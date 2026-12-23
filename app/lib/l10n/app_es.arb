@@ -819,9 +819,19 @@
   "simklHow": "Lo que marcas aquí se envía a Simkl, y lo que viste en otro lugar se marca aquí cada vez que Multimedia se actualiza. Quitar una marca en Simkl no la quita aquí.",
   "simklSyncNow": "Sincronizar ahora",
   "simklDisconnect": "Desconectar",
-  "simklSynced": "Sincronizado. Nuevas marcas de visto desde Simkl: {count}",
+  "simklSynced": "Sincronizado. Nuevas marcas de visto: {count}",
   "simklFailed": "No se pudo conectar con Simkl. Inténtalo de nuevo.",
   "simklBadClient": "Simkl no aceptó ese ID de cliente. Revísalo y que el tipo de app sea TV, dispositivos y línea de comandos.",
   "simklCodeExpired": "Ese código caducó. Conecta de nuevo para obtener otro.",
-  "simklAttribution": "El historial de vistos se sincroniza con Simkl."
+  "simklAttribution": "El historial de vistos se sincroniza con Simkl.",
+  "mediaSync": "Sincronizar lista de vistos",
+  "traktIntro": "Trakt guarda tu lista de vistos en un solo lugar. Crea una app de API gratuita en app.trakt.tv/settings/apps y pega aquí su ID de cliente. Añade también el secreto de cliente si Trakt lo pide.",
+  "traktSecret": "Secreto de cliente (opcional)",
+  "traktEnterCode": "Introduce este código en la página de Trakt de abajo. Esta página termina sola cuando lo hagas.",
+  "traktOpenPage": "Abrir Trakt",
+  "traktConnected": "Conectado a Trakt",
+  "traktHow": "Lo que marcas aquí se envía a Trakt, y lo que viste en otro lugar se marca aquí cada vez que Multimedia se actualiza. Quitar una marca en Trakt no la quita aquí.",
+  "traktFailed": "No se pudo conectar con Trakt. Inténtalo de nuevo.",
+  "traktBadClient": "Trakt no aceptó esos datos de la app. Revisa el ID de cliente y añade el secreto de cliente si lo omitiste.",
+  "traktAttribution": "Orbit Media usa Trakt, pero no está respaldado ni certificado por Trakt."
 }

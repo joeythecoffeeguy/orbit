@@ -2715,7 +2715,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String simklSynced(int count) {
-    return 'Synced. New watched marks from Simkl: $count';
+    return 'Synced. New watched marks: $count';
   }
 
   @override
@@ -2729,4 +2729,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get simklAttribution => 'Watched history syncs with Simkl.';
+
+  @override
+  String get mediaSync => 'Watched list sync';
+
+  @override
+  String get traktIntro => 'Trakt keeps your watched list in one place. Create a free API app at app.trakt.tv/settings/apps and paste its client ID here. Add the client secret too if Trakt asks for it.';
+
+  @override
+  String get traktSecret => 'Client secret (optional)';
+
+  @override
+  String get traktEnterCode => 'Enter this code on the Trakt page below. This page finishes by itself once you do.';
+
+  @override
+  String get traktOpenPage => 'Open Trakt';
+
+  @override
+  String get traktConnected => 'Connected to Trakt';
+
+  @override
+  String get traktHow => 'Marks you make here are sent to Trakt, and what you watched elsewhere is marked here each time Media refreshes. Removing a mark at Trakt does not remove it here.';
+
+  @override
+  String get traktFailed => 'Could not reach Trakt. Try again.';
+
+  @override
+  String get traktBadClient => 'Trakt did not accept those app details. Check the client ID, and add the client secret if you left it out.';
+
+  @override
+  String get traktAttribution => 'Orbit Media uses Trakt but is not endorsed or certified by Trakt.';
 }

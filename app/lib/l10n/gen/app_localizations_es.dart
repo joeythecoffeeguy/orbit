@@ -2715,7 +2715,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String simklSynced(int count) {
-    return 'Sincronizado. Nuevas marcas de visto desde Simkl: $count';
+    return 'Sincronizado. Nuevas marcas de visto: $count';
   }
 
   @override
@@ -2729,4 +2729,34 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get simklAttribution => 'El historial de vistos se sincroniza con Simkl.';
+
+  @override
+  String get mediaSync => 'Sincronizar lista de vistos';
+
+  @override
+  String get traktIntro => 'Trakt guarda tu lista de vistos en un solo lugar. Crea una app de API gratuita en app.trakt.tv/settings/apps y pega aquí su ID de cliente. Añade también el secreto de cliente si Trakt lo pide.';
+
+  @override
+  String get traktSecret => 'Secreto de cliente (opcional)';
+
+  @override
+  String get traktEnterCode => 'Introduce este código en la página de Trakt de abajo. Esta página termina sola cuando lo hagas.';
+
+  @override
+  String get traktOpenPage => 'Abrir Trakt';
+
+  @override
+  String get traktConnected => 'Conectado a Trakt';
+
+  @override
+  String get traktHow => 'Lo que marcas aquí se envía a Trakt, y lo que viste en otro lugar se marca aquí cada vez que Multimedia se actualiza. Quitar una marca en Trakt no la quita aquí.';
+
+  @override
+  String get traktFailed => 'No se pudo conectar con Trakt. Inténtalo de nuevo.';
+
+  @override
+  String get traktBadClient => 'Trakt no aceptó esos datos de la app. Revisa el ID de cliente y añade el secreto de cliente si lo omitiste.';
+
+  @override
+  String get traktAttribution => 'Orbit Media usa Trakt, pero no está respaldado ni certificado por Trakt.';
 }

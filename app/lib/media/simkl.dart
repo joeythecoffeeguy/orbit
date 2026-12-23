@@ -167,10 +167,29 @@ Map<String, int> parseSimklWatched(String body) {
   return found;
 }
 
+/// An account elsewhere that keeps a watched list.
+abstract class WatchSync {
+  Future<void> load();
+  bool get connected;
+
+  /// Marks not sent yet.
+  int get waiting;
+
+  /// Notes a mark to send. The newest mark for a key replaces older ones.
+  Future<void> queue(String key, {required bool watched});
+
+  /// Sends what is waiting. Marks stay queued when the service is down.
+  Future<void> push();
+
+  /// What the account has as watched. Empty when nothing changed there
+  /// since the last read. Removals there are not reported.
+  Future<Map<String, int>> pull();
+}
+
 const _settingKey = 'media.simkl';
 
 /// The Simkl account, its sign-in, and the marks waiting to be sent.
-class SimklSync {
+class SimklSync implements WatchSync {
   SimklSync(
       {required OrbitDatabase db, SimklSend? send, DateTime Function()? now})
       : _db = db,
@@ -192,9 +211,12 @@ class SimklSync {
   Future<void>? _loading;
 
   bool get hasClientId => _clientId.isNotEmpty;
+  @override
   bool get connected => _refresh != null;
+  @override
   int get waiting => _pending.length;
 
+  @override
   Future<void> load() => _loading ??= _load();
 
   Future<void> _load() async {
@@ -362,6 +384,7 @@ class SimklSync {
   }
 
   /// Notes a mark for Simkl. The newest mark for a key replaces older ones.
+  @override
   Future<void> queue(String key, {required bool watched}) async {
     await load();
     if (!connected) return;
@@ -372,6 +395,7 @@ class SimklSync {
   }
 
   /// Sends what is waiting. Marks stay queued when Simkl cannot be reached.
+  @override
   Future<void> push() async {
     await load();
     if (!connected || _pending.isEmpty) return;
@@ -391,6 +415,7 @@ class SimklSync {
 
   /// What Simkl has as watched and this app may not. Empty when nothing
   /// changed there since the last read. Removals at Simkl are not reported.
+  @override
   Future<Map<String, int>> pull() async {
     await load();
     if (!connected) return const {};

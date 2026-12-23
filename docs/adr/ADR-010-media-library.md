@@ -44,3 +44,6 @@ change.
   enters its client ID; sign-in is the OAuth device flow, so no secret ships.
   Tokens live in the encrypted settings table. Watched marks are queued and
   sent to Simkl; marks made elsewhere are read behind the activities check.
+- Trakt sync works the same way as Simkl. Trakt's device flow may ask for
+  the app's client secret, so the person can enter their own; it is stored
+  with the tokens in the encrypted settings table and never ships in the app.

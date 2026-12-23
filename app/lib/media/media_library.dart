@@ -8,6 +8,7 @@ import 'channel_source.dart';
 import 'media_extras.dart';
 import 'media_models.dart';
 import 'simkl.dart';
+import 'trakt.dart';
 import 'title_parser.dart';
 import 'tmdb_client.dart';
 
@@ -37,13 +38,16 @@ class MediaLibrary extends ChangeNotifier {
     required this.source,
     TmdbClient Function(String token)? tmdb,
     SimklSync? simkl,
+    TraktSync? trakt,
   })  : _db = db,
         simkl = simkl ?? SimklSync(db: db),
+        trakt = trakt ?? TraktSync(db: db),
         _tmdbFactory = tmdb ?? ((token) => TmdbClient(token: token));
 
   final OrbitDatabase _db;
   final MediaChannelSource source;
   final SimklSync simkl;
+  final TraktSync trakt;
   final TmdbClient Function(String token) _tmdbFactory;
 
   final List<MediaChannel> channels = [];
@@ -139,7 +143,8 @@ class MediaLibrary extends ChangeNotifier {
     try {
       await _syncChannels();
       await _matchAndDiscover();
-      await syncSimkl();
+      await syncWith(simkl);
+      await syncWith(trakt);
     } finally {
       busy = false;
       await _save();
@@ -301,19 +306,22 @@ class MediaLibrary extends ChangeNotifier {
     }
     await _save();
     await reloadPositions();
-    await simkl.queue(key, watched: watched);
-    // Sent in the background; it stays queued when Simkl cannot be reached.
-    unawaited(simkl.push().catchError((Object _) {}));
+    for (final account in <WatchSync>[simkl, trakt]) {
+      await account.queue(key, watched: watched);
+      // Sent in the background; it stays queued when the service is down.
+      unawaited(account.push().catchError((Object _) {}));
+    }
   }
 
-  /// Sends waiting marks to Simkl and takes in what was watched elsewhere.
-  /// Gives the number of new marks, or null when Simkl could not be reached.
-  Future<int?> syncSimkl() async {
-    await simkl.load();
-    if (!simkl.connected) return 0;
+  /// Sends waiting marks to [account] and takes in what was watched
+  /// elsewhere. Gives the number of new marks, or null when the service
+  /// could not be reached.
+  Future<int?> syncWith(WatchSync account) async {
+    await account.load();
+    if (!account.connected) return 0;
     try {
-      await simkl.push();
-      final theirs = await simkl.pull();
+      await account.push();
+      final theirs = await account.pull();
       var added = 0;
       theirs.forEach((key, at) {
         if (_watched.containsKey(key)) return;

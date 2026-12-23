@@ -378,7 +378,7 @@ void main() {
 
     // Simkl also has episode 2, watched somewhere else.
     expect(library.isWatched(at(2)), isFalse);
-    expect(await library.syncSimkl(), 1);
+    expect(await library.syncWith(account), 1);
     expect(library.isWatched(at(2)), isTrue);
   });
 
