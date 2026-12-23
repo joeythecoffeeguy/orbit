@@ -311,6 +311,14 @@ class OrbitMedia3Player extends ChangeNotifier {
     return ok ?? false;
   }
 
+  /// Shows subtitles later than the picture, or earlier when negative.
+  Future<bool> setSubtitleDelay(Duration delay) async {
+    final ok = await _invoke<bool>('setSubtitleDelay', <String, Object?>{
+      'ms': delay.inMilliseconds,
+    });
+    return ok ?? false;
+  }
+
   Future<bool> toggleSubtitles() async {
     if (_state.selectedText != null) {
       return selectSubtitleTrack(null);

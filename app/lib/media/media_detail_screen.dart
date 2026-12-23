@@ -136,7 +136,10 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      subtitle: Text(_sourceLine(library, item)),
+                      subtitle: Text(
+                        '${item.fileName}\n${_sourceLine(library, item)}',
+                      ),
+                      isThreeLine: true,
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [

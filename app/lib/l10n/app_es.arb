@@ -796,5 +796,10 @@
   "mediaSearchPublic": "Buscar canales públicos",
   "mediaYourFiles": "Tus archivos",
   "mediaInChannels": "En tus canales",
-  "mediaForReview": "Para revisar"
+  "mediaForReview": "Para revisar",
+  "mediaSubtitleDelay": "Retraso de subtítulos",
+  "mediaSubtitleSize": "Tamaño de subtítulos",
+  "mediaSubtitlePosition": "Altura de subtítulos",
+  "mediaStepLess": "Menos: {setting}",
+  "mediaStepMore": "Más: {setting}"
 }

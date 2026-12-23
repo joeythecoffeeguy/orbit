@@ -1529,5 +1529,12 @@
   "mediaYourFiles": "Your files",
   "mediaInChannels": "In your channels",
   "mediaForReview": "For review",
-  "@mediaNextIn": {"placeholders": {"seconds": {"type": "int"}}}
+  "@mediaNextIn": {"placeholders": {"seconds": {"type": "int"}}},
+  "mediaSubtitleDelay": "Subtitle delay",
+  "mediaSubtitleSize": "Subtitle size",
+  "mediaSubtitlePosition": "Subtitle height",
+  "mediaStepLess": "Less: {setting}",
+  "mediaStepMore": "More: {setting}",
+  "@mediaStepLess": {"placeholders": {"setting": {"type": "String"}}},
+  "@mediaStepMore": {"placeholders": {"setting": {"type": "String"}}}
 }

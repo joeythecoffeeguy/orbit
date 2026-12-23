@@ -4878,6 +4878,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'For review'**
   String get mediaForReview;
+
+  /// No description provided for @mediaSubtitleDelay.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle delay'**
+  String get mediaSubtitleDelay;
+
+  /// No description provided for @mediaSubtitleSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle size'**
+  String get mediaSubtitleSize;
+
+  /// No description provided for @mediaSubtitlePosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle height'**
+  String get mediaSubtitlePosition;
+
+  /// No description provided for @mediaStepLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Less: {setting}'**
+  String mediaStepLess(String setting);
+
+  /// No description provided for @mediaStepMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More: {setting}'**
+  String mediaStepMore(String setting);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

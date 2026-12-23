@@ -2640,4 +2640,23 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get mediaForReview => 'समीक्षा के लिए';
+
+  @override
+  String get mediaSubtitleDelay => 'सबटाइटल देरी';
+
+  @override
+  String get mediaSubtitleSize => 'सबटाइटल आकार';
+
+  @override
+  String get mediaSubtitlePosition => 'सबटाइटल ऊँचाई';
+
+  @override
+  String mediaStepLess(String setting) {
+    return 'कम: $setting';
+  }
+
+  @override
+  String mediaStepMore(String setting) {
+    return 'ज़्यादा: $setting';
+  }
 }

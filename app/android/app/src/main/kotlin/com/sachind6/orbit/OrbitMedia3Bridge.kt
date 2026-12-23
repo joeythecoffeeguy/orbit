@@ -11,6 +11,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Rational
 import android.view.WindowManager
+import java.util.concurrent.atomic.AtomicLong
 import androidx.annotation.OptIn
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
@@ -26,7 +27,11 @@ import androidx.media3.common.VideoSize
 import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.ForwardingRenderer
+import androidx.media3.exoplayer.Renderer
+import androidx.media3.exoplayer.text.TextOutput
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
@@ -61,6 +66,9 @@ class OrbitMedia3Bridge(
 
     private var disposed = false
     private var player: ExoPlayer? = null
+
+    /// How much later than the picture subtitles show, in microseconds.
+    private val subtitleDelayUs = AtomicLong(0)
     private var surfaceProducer: TextureRegistry.SurfaceProducer? = null
     private var textureId: Long? = null
     private var currentUrl: String? = null
@@ -198,6 +206,15 @@ class OrbitMedia3Bridge(
             "getTracks" -> getTracks(result)
             "selectTrack" -> selectTrack(call, result)
             "setTextEnabled" -> setTextEnabled(call, result)
+            "setSubtitleDelay" -> {
+                val ms = parseInt(call.argument<Any>("ms"))
+                if (ms == null) {
+                    result.error("bad_args", "Invalid subtitle delay.", null)
+                } else {
+                    subtitleDelayUs.set(ms.coerceIn(-60_000, 60_000) * 1000L)
+                    result.success(true)
+                }
+            }
             "enterPip" -> enterPip(result)
             "isInPip" -> result.success(isInPipNow())
             "startBackground" -> startBackground(result)
@@ -222,7 +239,8 @@ class OrbitMedia3Bridge(
                 .setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
                 .build()
-            val exo = ExoPlayer.Builder(appContext)
+            subtitleDelayUs.set(0)
+            val exo = ExoPlayer.Builder(appContext, DelayedTextRenderersFactory(appContext, subtitleDelayUs))
                 .setMediaSourceFactory(orbitStreamMediaSourceFactory())
                 .setAudioAttributes(attributes, true)
                 .setHandleAudioBecomingNoisy(true)
@@ -992,5 +1010,41 @@ class OrbitMedia3Bridge(
         private val LONG_TOKEN_REGEX = Regex(
             """\b[A-Za-z0-9_-]{24,}\b""",
         )
+    }
+}
+
+/// Shows subtitles earlier or later by telling the text renderer a shifted
+/// playback position. With no delay it behaves exactly as the stock one.
+@OptIn(UnstableApi::class)
+private class DelayedTextRenderer(
+    renderer: Renderer,
+    private val delayUs: AtomicLong,
+) : ForwardingRenderer(renderer) {
+    override fun render(positionUs: Long, elapsedRealtimeUs: Long) {
+        super.render(positionUs - delayUs.get(), elapsedRealtimeUs)
+    }
+
+    // Delayed subtitles must not hold back the end of playback.
+    override fun isEnded(): Boolean =
+        super.isEnded() || (delayUs.get() != 0L && hasReadStreamToEnd())
+}
+
+@OptIn(UnstableApi::class)
+private class DelayedTextRenderersFactory(
+    context: Context,
+    private val delayUs: AtomicLong,
+) : DefaultRenderersFactory(context) {
+    override fun buildTextRenderers(
+        context: Context,
+        output: TextOutput,
+        outputLooper: Looper,
+        extensionRendererMode: Int,
+        out: ArrayList<Renderer>,
+    ) {
+        val first = out.size
+        super.buildTextRenderers(context, output, outputLooper, extensionRendererMode, out)
+        for (index in first until out.size) {
+            out[index] = DelayedTextRenderer(out[index], delayUs)
+        }
     }
 }

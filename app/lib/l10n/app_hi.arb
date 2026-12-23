@@ -796,5 +796,10 @@
   "mediaSearchPublic": "सार्वजनिक चैनल खोजें",
   "mediaYourFiles": "आपकी फ़ाइलें",
   "mediaInChannels": "आपके चैनलों में",
-  "mediaForReview": "समीक्षा के लिए"
+  "mediaForReview": "समीक्षा के लिए",
+  "mediaSubtitleDelay": "सबटाइटल देरी",
+  "mediaSubtitleSize": "सबटाइटल आकार",
+  "mediaSubtitlePosition": "सबटाइटल ऊँचाई",
+  "mediaStepLess": "कम: {setting}",
+  "mediaStepMore": "ज़्यादा: {setting}"
 }

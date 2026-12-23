@@ -152,6 +152,7 @@ class _FakeMedia3Player extends OrbitMedia3Player {
   final List<double> volumeCalls = [];
   final List<MediaTrack> audioTrackSelections = [];
   final List<MediaTrack?> subtitleSelections = [];
+  final List<Duration> subtitleDelays = [];
   int createCalls = 0;
   int playCalls = 0;
   int pauseCalls = 0;
@@ -272,6 +273,12 @@ class _FakeMedia3Player extends OrbitMedia3Player {
       ),
     );
     notifyListeners();
+    return true;
+  }
+
+  @override
+  Future<bool> setSubtitleDelay(Duration delay) async {
+    subtitleDelays.add(delay);
     return true;
   }
 
@@ -1186,6 +1193,24 @@ void main() {
       const MediaTrackSelection(groupIndex: 5, trackIndex: 0),
     );
 
+    // Subtitles later by a quarter second, twice as big, and higher up.
+    Future<void> press(String key, {int times = 1}) async {
+      final button = find.byKey(ValueKey(key));
+      await tester.ensureVisible(button);
+      for (var i = 0; i < times; i++) {
+        await tester.tap(button);
+        await tester.pump();
+      }
+    }
+
+    await press('media-subtitle-delay-more');
+    expect(player.subtitleDelays, [const Duration(milliseconds: 250)]);
+    expect(find.text('0.25s'), findsOneWidget);
+    await press('media-subtitle-size-more', times: 10);
+    expect(find.text('200%'), findsOneWidget);
+    await press('media-subtitle-raise-more', times: 2);
+    expect(find.text('10%'), findsOneWidget);
+
     await tester.tap(find.byKey(const ValueKey('media-tracks-done')));
     await tester.pumpAndSettle();
 
@@ -1195,6 +1220,12 @@ void main() {
     await tester.pump();
     expect(find.byKey(const ValueKey('media-cue')), findsOneWidget);
     expect(find.text('Hello captions'), findsOneWidget);
+    final cue = tester.widget<Text>(find.text('Hello captions'));
+    final plain = Theme.of(tester.element(find.text('Hello captions')))
+        .textTheme
+        .bodyMedium!
+        .fontSize!;
+    expect(cue.style!.fontSize, plain * 2);
 
     await tester.tap(find.byKey(const ValueKey('media-tracks')));
     await tester.pumpAndSettle();

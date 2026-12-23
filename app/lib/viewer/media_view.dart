@@ -208,6 +208,10 @@ class _MediaViewState extends ConsumerState<MediaView>
   final ValueNotifier<({bool playing, bool buffering})> _transport =
       ValueNotifier((playing: false, buffering: false));
   final ValueNotifier<List<String>> _cues = ValueNotifier(const <String>[]);
+
+  /// Delay is per video. Size and raise are kept between videos.
+  final ValueNotifier<SubtitleLook> _subtitleLook =
+      ValueNotifier(const SubtitleLook());
   final ValueNotifier<Size> _videoDimensions = ValueNotifier(Size.zero);
   PlaybackPositionStore? _playbackStore;
   ScreenBrightnessService? _brightnessService;
@@ -261,6 +265,7 @@ class _MediaViewState extends ConsumerState<MediaView>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _playbackStore = widget.playbackStore ?? _resolvePlaybackStore();
+    unawaited(_loadSubtitleLook());
     _brightnessService =
         widget.brightnessService ?? createScreenBrightnessService();
     unawaited(_loadBrightness());
@@ -303,6 +308,37 @@ class _MediaViewState extends ConsumerState<MediaView>
     }
   }
 
+  Future<void> _loadSubtitleLook() async {
+    try {
+      final saved =
+          await ref.read(databaseProvider).getSetting(SubtitleLook.settingKey);
+      if (saved == null || !mounted) return;
+      _subtitleLook.value = SubtitleLook.parse(saved);
+    } on Object {
+      // The defaults are fine without a database.
+    }
+  }
+
+  void _setSubtitleLook(SubtitleLook look) {
+    final delayChanged = look.delayMs != _subtitleLook.value.delayMs;
+    _subtitleLook.value = look;
+    if (delayChanged) {
+      unawaited(
+        _player?.setSubtitleDelay(Duration(milliseconds: look.delayMs)),
+      );
+      return;
+    }
+    try {
+      unawaited(
+        ref
+            .read(databaseProvider)
+            .setSetting(SubtitleLook.settingKey, look.encode()),
+      );
+    } on Object {
+      // Kept for this video only.
+    }
+  }
+
   PlaybackPositionStore? _resolvePlaybackStore() {
     try {
       return PlaybackPositionStore(ref.read(databaseProvider));
@@ -335,6 +371,7 @@ class _MediaViewState extends ConsumerState<MediaView>
     _playerState.dispose();
     _transport.dispose();
     _cues.dispose();
+    _subtitleLook.dispose();
     _muted.dispose();
     _hud.dispose();
     super.dispose();
@@ -1123,6 +1160,43 @@ class _MediaViewState extends ConsumerState<MediaView>
                         ),
                         onTap: () => unawaited(
                           player.selectSubtitleTrack(subtitleTracks[i]),
+                        ),
+                      ),
+                    if (subtitleTracks.isNotEmpty)
+                      ValueListenableBuilder<SubtitleLook>(
+                        valueListenable: _subtitleLook,
+                        builder: (context, look, _) => Column(
+                          children: [
+                            _SubtitleStepper(
+                              id: 'delay',
+                              label: l10n.mediaSubtitleDelay,
+                              value:
+                                  '${(look.delayMs / 1000).toStringAsFixed(2)}s',
+                              onStep: (by) => _setSubtitleLook(
+                                look.copyWith(delayMs: look.delayMs + by * 250),
+                              ),
+                            ),
+                            _SubtitleStepper(
+                              id: 'size',
+                              label: l10n.mediaSubtitleSize,
+                              value: '${look.sizePercent}%',
+                              onStep: (by) => _setSubtitleLook(
+                                look.copyWith(
+                                  sizePercent: look.sizePercent + by * 10,
+                                ),
+                              ),
+                            ),
+                            _SubtitleStepper(
+                              id: 'raise',
+                              label: l10n.mediaSubtitlePosition,
+                              value: '${look.raisePercent}%',
+                              onStep: (by) => _setSubtitleLook(
+                                look.copyWith(
+                                  raisePercent: look.raisePercent + by * 5,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     if (audioTracks.isEmpty && subtitleTracks.isEmpty)
@@ -2128,13 +2202,17 @@ class _MediaViewState extends ConsumerState<MediaView>
           valueListenable: _cues,
           builder: (context, cues, _) {
             if (cues.isEmpty) return const SizedBox.shrink();
+            final look = _subtitleLook.value;
+            final raise =
+                MediaQuery.sizeOf(context).height * look.raisePercent / 100;
+            final base = Theme.of(context).textTheme.bodyMedium;
             return SafeArea(
               top: false,
               child: Padding(
                 padding: EdgeInsets.only(
                   left: OrbitSpacing.four,
                   right: OrbitSpacing.four,
-                  bottom: bottom,
+                  bottom: bottom + raise,
                 ),
                 child: Align(
                   alignment: Alignment.bottomCenter,
@@ -2152,8 +2230,10 @@ class _MediaViewState extends ConsumerState<MediaView>
                     child: Text(
                       cues.join('\n'),
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      style: base?.copyWith(
                         color: Colors.white,
+                        fontSize:
+                            (base.fontSize ?? 14) * look.sizePercent / 100,
                         fontWeight: FontWeight.w600,
                         height: 1.25,
                         shadows: const [
@@ -3128,4 +3208,49 @@ String _formatMediaTime(Duration duration) {
   return hours > 0
       ? '$hours:${two(minutes)}:${two(seconds)}'
       : '$minutes:${two(seconds)}';
+}
+
+/// One subtitle setting with a minus and a plus button.
+class _SubtitleStepper extends StatelessWidget {
+  const _SubtitleStepper({
+    required this.id,
+    required this.label,
+    required this.value,
+    required this.onStep,
+  });
+
+  final String id;
+  final String label;
+  final String value;
+  final void Function(int by) onStep;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Row(
+      children: [
+        Expanded(child: Text(label)),
+        IconButton(
+          key: ValueKey('media-subtitle-$id-less'),
+          tooltip: l10n.mediaStepLess(label),
+          icon: const Icon(Icons.remove_rounded),
+          onPressed: () => onStep(-1),
+        ),
+        SizedBox(
+          width: 64,
+          child: Text(
+            value,
+            key: ValueKey('media-subtitle-$id-value'),
+            textAlign: TextAlign.center,
+          ),
+        ),
+        IconButton(
+          key: ValueKey('media-subtitle-$id-more'),
+          tooltip: l10n.mediaStepMore(label),
+          icon: const Icon(Icons.add_rounded),
+          onPressed: () => onStep(1),
+        ),
+      ],
+    );
+  }
 }

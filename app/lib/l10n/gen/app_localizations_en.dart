@@ -2640,4 +2640,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mediaForReview => 'For review';
+
+  @override
+  String get mediaSubtitleDelay => 'Subtitle delay';
+
+  @override
+  String get mediaSubtitleSize => 'Subtitle size';
+
+  @override
+  String get mediaSubtitlePosition => 'Subtitle height';
+
+  @override
+  String mediaStepLess(String setting) {
+    return 'Less: $setting';
+  }
+
+  @override
+  String mediaStepMore(String setting) {
+    return 'More: $setting';
+  }
 }

@@ -224,3 +224,38 @@ String? _readString(Object? value) {
   final text = value.toString().trim();
   return text.isEmpty ? null : text;
 }
+
+/// When and how subtitles are drawn.
+class SubtitleLook {
+  const SubtitleLook({
+    this.delayMs = 0,
+    this.sizePercent = 100,
+    this.raisePercent = 0,
+  });
+
+  static const settingKey = 'viewer.subtitleLook';
+
+  /// Positive shows subtitles later than the picture.
+  final int delayMs;
+  final int sizePercent;
+
+  /// How far above the usual place, as a share of the screen height.
+  final int raisePercent;
+
+  SubtitleLook copyWith({int? delayMs, int? sizePercent, int? raisePercent}) =>
+      SubtitleLook(
+        delayMs: (delayMs ?? this.delayMs).clamp(-30000, 30000),
+        sizePercent: (sizePercent ?? this.sizePercent).clamp(50, 300),
+        raisePercent: (raisePercent ?? this.raisePercent).clamp(0, 60),
+      );
+
+  /// Size and raise only: a delay belongs to one video.
+  String encode() => '$sizePercent,$raisePercent';
+
+  static SubtitleLook parse(String saved) {
+    final parts = saved.split(',').map(int.tryParse).toList();
+    if (parts.length != 2 || parts.contains(null)) return const SubtitleLook();
+    return const SubtitleLook()
+        .copyWith(sizePercent: parts[0], raisePercent: parts[1]);
+  }
+}
