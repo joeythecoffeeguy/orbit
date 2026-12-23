@@ -15,6 +15,7 @@ import '../ui/orbit_icons.dart';
 import '../ui/tokens.dart';
 import '../vault/playback_store.dart';
 import '../vault/vault_service.dart';
+import 'external_subtitles.dart';
 import 'media_tracks.dart';
 import 'orbit_player.dart';
 import 'screen_brightness_service.dart';
@@ -143,6 +144,13 @@ String sanitizeMediaError(String raw) {
   return text.isEmpty ? 'No further details.' : text;
 }
 
+/// Lets the screen around a [MediaView] move playback.
+class MediaViewController {
+  Future<void> Function(Duration position)? _seek;
+
+  Future<void> seekTo(Duration position) async => _seek?.call(position);
+}
+
 class MediaView extends ConsumerStatefulWidget {
   const MediaView({
     super.key,
@@ -156,6 +164,8 @@ class MediaView extends ConsumerStatefulWidget {
     this.loopVideo = false,
     this.openStream,
     this.onProgress,
+    this.controller,
+    this.externalSubtitles,
   });
 
   final String nodeId;
@@ -168,6 +178,11 @@ class MediaView extends ConsumerStatefulWidget {
   /// Told where playback is each time the player reports.
   final void Function(Duration position, Duration duration, bool completed)?
       onProgress;
+
+  final MediaViewController? controller;
+
+  /// Where subtitles can be found when the file's own are missing or wrong.
+  final ExternalSubtitleProvider? externalSubtitles;
 
   /// Whether a video starts playing as soon as it is ready.
   final bool autoPlay;
@@ -212,6 +227,12 @@ class _MediaViewState extends ConsumerState<MediaView>
   /// Delay is per video. Size and raise are kept between videos.
   final ValueNotifier<SubtitleLook> _subtitleLook =
       ValueNotifier(const SubtitleLook());
+
+  /// Set while subtitles from outside the file are showing.
+  List<SubtitleCue>? _externalCues;
+  ExternalSubtitle? _externalSubtitle;
+  Timer? _externalCueTimer;
+  final Stopwatch _sinceState = Stopwatch()..start();
   final ValueNotifier<Size> _videoDimensions = ValueNotifier(Size.zero);
   PlaybackPositionStore? _playbackStore;
   ScreenBrightnessService? _brightnessService;
@@ -266,6 +287,8 @@ class _MediaViewState extends ConsumerState<MediaView>
     WidgetsBinding.instance.addObserver(this);
     _playbackStore = widget.playbackStore ?? _resolvePlaybackStore();
     unawaited(_loadSubtitleLook());
+    widget.controller?._seek =
+        (position) => _seekTo(position.inMilliseconds.toDouble());
     _brightnessService =
         widget.brightnessService ?? createScreenBrightnessService();
     unawaited(_loadBrightness());
@@ -308,6 +331,111 @@ class _MediaViewState extends ConsumerState<MediaView>
     }
   }
 
+  /// The player reports a few times a second; between reports the position
+  /// is carried forward so lines change on time.
+  void _showExternalCues() {
+    final cues = _externalCues;
+    if (cues == null) return;
+    final state = _playerState.value;
+    final drift = state.playing && !state.isBuffering
+        ? _sinceState.elapsed * state.speed
+        : Duration.zero;
+    final shown = cuesAt(
+      cues,
+      state.position +
+          drift -
+          Duration(milliseconds: _subtitleLook.value.delayMs),
+    );
+    if (!listEquals(_cues.value, shown)) _cues.value = shown;
+  }
+
+  void _clearExternalSubtitle() {
+    _externalCueTimer?.cancel();
+    _externalCueTimer = null;
+    _externalCues = null;
+    _externalSubtitle = null;
+  }
+
+  Future<void> _useExternalSubtitle(ExternalSubtitle subtitle) async {
+    final provider = widget.externalSubtitles;
+    final failed = context.l10n.mediaSubtitlesFailed;
+    if (provider == null) return;
+    var cues = const <SubtitleCue>[];
+    try {
+      cues = parseSubtitles(await provider.load(subtitle));
+    } on Object {
+      // Reported below, like a file with nothing in it.
+    }
+    if (!mounted) return;
+    if (cues.isEmpty) {
+      _showSnack(failed);
+      return;
+    }
+    // The file's own subtitles would draw over these.
+    unawaited(_player?.selectSubtitleTrack(null));
+    _externalCues = cues;
+    _externalSubtitle = subtitle;
+    _externalCueTimer ??= Timer.periodic(
+      const Duration(milliseconds: 100),
+      (_) => _showExternalCues(),
+    );
+    _showExternalCues();
+  }
+
+  /// Lists outside subtitles and gives back the one picked.
+  Future<ExternalSubtitle?> _pickExternalSubtitle(
+    ExternalSubtitleProvider provider,
+  ) {
+    final l10n = context.l10n;
+    final found = provider.list();
+    return showModalBottomSheet<ExternalSubtitle>(
+      context: context,
+      backgroundColor: OrbitColors.surfaceRaised,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        top: false,
+        child: FutureBuilder<List<ExternalSubtitle>>(
+          future: found,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const Padding(
+                padding: EdgeInsets.all(OrbitSpacing.six),
+                child: Center(child: CircularProgressIndicator()),
+              );
+            }
+            final list = snapshot.data ?? const <ExternalSubtitle>[];
+            if (list.isEmpty) {
+              return Padding(
+                padding: const EdgeInsets.all(OrbitSpacing.six),
+                child: Text(
+                  snapshot.hasError
+                      ? l10n.mediaSubtitlesFailed
+                      : l10n.mediaSubtitlesNone,
+                ),
+              );
+            }
+            return ListView.builder(
+              shrinkWrap: true,
+              itemCount: list.length,
+              itemBuilder: (context, index) => ListTile(
+                key: ValueKey('media-subtitle-found-$index'),
+                title: Text(list[index].language),
+                subtitle: list[index].release.isEmpty
+                    ? null
+                    : Text(
+                        list[index].release,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                onTap: () => Navigator.of(sheet).pop(list[index]),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   Future<void> _loadSubtitleLook() async {
     try {
       final saved =
@@ -323,6 +451,7 @@ class _MediaViewState extends ConsumerState<MediaView>
     final delayChanged = look.delayMs != _subtitleLook.value.delayMs;
     _subtitleLook.value = look;
     if (delayChanged) {
+      _showExternalCues();
       unawaited(
         _player?.setSubtitleDelay(Duration(milliseconds: look.delayMs)),
       );
@@ -370,6 +499,8 @@ class _MediaViewState extends ConsumerState<MediaView>
     _videoDimensions.dispose();
     _playerState.dispose();
     _transport.dispose();
+    _externalCueTimer?.cancel();
+    widget.controller?._seek = null;
     _cues.dispose();
     _subtitleLook.dispose();
     _muted.dispose();
@@ -503,7 +634,10 @@ class _MediaViewState extends ConsumerState<MediaView>
     _playerState.value = state;
     final transport = (playing: state.playing, buffering: state.isBuffering);
     if (_transport.value != transport) _transport.value = transport;
-    if (!listEquals(_cues.value, state.cues)) {
+    _sinceState.reset();
+    if (_externalCues != null) {
+      _showExternalCues();
+    } else if (!listEquals(_cues.value, state.cues)) {
       _cues.value = List<String>.unmodifiable(state.cues);
     }
     final dimensions = Size(
@@ -1062,6 +1196,8 @@ class _MediaViewState extends ConsumerState<MediaView>
           builder: (context, state, _) {
             final audioTracks = state.audioTracks;
             final subtitleTracks = state.subtitleTracks;
+            final external = _externalSubtitle;
+            final provider = widget.externalSubtitles;
             return SafeArea(
               top: false,
               child: SingleChildScrollView(
@@ -1132,13 +1268,18 @@ class _MediaViewState extends ConsumerState<MediaView>
                       contentPadding: EdgeInsets.zero,
                       title: Text(l10n.mediaTracksOff),
                       leading: OrbitIcon(
-                        state.selectedText == null
+                        state.selectedText == null && external == null
                             ? OrbitGlyph.radioSelected
                             : OrbitGlyph.radioUnselected,
                         size: 22,
                       ),
-                      selected: state.selectedText == null,
-                      onTap: () => unawaited(player.selectSubtitleTrack(null)),
+                      selected: state.selectedText == null && external == null,
+                      onTap: () {
+                        _clearExternalSubtitle();
+                        _cues.value = const <String>[];
+                        unawaited(player.selectSubtitleTrack(null));
+                        if (external != null) Navigator.of(sheetContext).pop();
+                      },
                     ),
                     for (var i = 0; i < subtitleTracks.length; i++)
                       ListTile(
@@ -1158,11 +1299,49 @@ class _MediaViewState extends ConsumerState<MediaView>
                           subtitleTracks[i],
                           state.selectedText,
                         ),
-                        onTap: () => unawaited(
-                          player.selectSubtitleTrack(subtitleTracks[i]),
-                        ),
+                        onTap: () {
+                          _clearExternalSubtitle();
+                          unawaited(
+                            player.selectSubtitleTrack(subtitleTracks[i]),
+                          );
+                          if (external != null) {
+                            Navigator.of(sheetContext).pop();
+                          }
+                        },
                       ),
-                    if (subtitleTracks.isNotEmpty)
+                    if (external != null)
+                      ListTile(
+                        key: const ValueKey('media-subtitle-external'),
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(external.language),
+                        subtitle: external.release.isEmpty
+                            ? null
+                            : Text(
+                                external.release,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                        leading: const OrbitIcon(
+                          OrbitGlyph.radioSelected,
+                          size: 22,
+                        ),
+                        selected: true,
+                      ),
+                    if (provider != null)
+                      ListTile(
+                        key: const ValueKey('media-subtitle-find'),
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.search_rounded, size: 22),
+                        title: Text(l10n.mediaFindSubtitles),
+                        onTap: () async {
+                          final navigator = Navigator.of(sheetContext);
+                          final picked = await _pickExternalSubtitle(provider);
+                          if (picked == null || !mounted) return;
+                          navigator.pop();
+                          await _useExternalSubtitle(picked);
+                        },
+                      ),
+                    if (subtitleTracks.isNotEmpty || external != null)
                       ValueListenableBuilder<SubtitleLook>(
                         valueListenable: _subtitleLook,
                         builder: (context, look, _) => Column(
@@ -1199,7 +1378,9 @@ class _MediaViewState extends ConsumerState<MediaView>
                           ],
                         ),
                       ),
-                    if (audioTracks.isEmpty && subtitleTracks.isEmpty)
+                    if (audioTracks.isEmpty &&
+                        subtitleTracks.isEmpty &&
+                        provider == null)
                       Padding(
                         padding: const EdgeInsets.only(top: OrbitSpacing.two),
                         child: Text(

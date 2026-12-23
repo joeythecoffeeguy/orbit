@@ -801,5 +801,13 @@
   "mediaSubtitleSize": "सबटाइटल आकार",
   "mediaSubtitlePosition": "सबटाइटल ऊँचाई",
   "mediaStepLess": "कम: {setting}",
-  "mediaStepMore": "ज़्यादा: {setting}"
+  "mediaStepMore": "ज़्यादा: {setting}",
+  "mediaFindSubtitles": "और सबटाइटल खोजें",
+  "mediaSubtitlesNone": "इस शीर्षक के लिए कोई सबटाइटल नहीं मिला।",
+  "mediaSubtitlesFailed": "वे सबटाइटल लोड नहीं हो सके।",
+  "mediaSkipIntro": "इंट्रो छोड़ें",
+  "mediaSkipRecap": "रीकैप छोड़ें",
+  "mediaCast": "कलाकार",
+  "mediaTrailers": "ट्रेलर",
+  "mediaMinutes": "{minutes} मिनट"
 }

@@ -20,8 +20,13 @@ void main() {
   test('MainActivity only opens allowlisted https URLs and sweeps cache', () {
     final source =
         _read('android/app/src/main/kotlin/com/sachind6/orbit/MainActivity.kt');
+    // Telegram sign-in help, and YouTube for trailers. Nothing else.
     expect(
-        source, contains('ALLOWED_OPEN_URL_HOSTS = setOf("my.telegram.org")'));
+      source,
+      contains(
+        'ALLOWED_OPEN_URL_HOSTS = setOf("my.telegram.org", "www.youtube.com")',
+      ),
+    );
     expect(source, contains('openAllowlistedUrl'));
     expect(source, contains('equals("https", ignoreCase = true)'));
     expect(source, contains('cleanupStaleCache'));

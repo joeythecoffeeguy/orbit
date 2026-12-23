@@ -12,6 +12,7 @@ import 'package:orbit/vault/metadata_sync.dart';
 import 'package:orbit/vault/playback_store.dart';
 import 'package:orbit/vault/secret_store.dart';
 import 'package:orbit/vault/vault_service.dart';
+import 'package:orbit/viewer/external_subtitles.dart';
 import 'package:orbit/viewer/media_tracks.dart';
 import 'package:orbit/viewer/media_view.dart';
 import 'package:orbit/viewer/orbit_player.dart';
@@ -410,12 +411,14 @@ Widget _videoApp(
   ScreenBrightnessService? brightnessService,
   bool autoPlay = true,
   bool loopVideo = false,
+  ExternalSubtitleProvider? externalSubtitles,
 }) {
   return _app(
     Scaffold(
       body: MediaView(
         nodeId: nodeId,
         name: name,
+        externalSubtitles: externalSubtitles,
         media3PlayerFactory: () => player,
         playbackStore: playbackStore,
         brightnessService: brightnessService,
@@ -1858,4 +1861,69 @@ void main() {
     await tester.pump();
     expect(player.disposed, isTrue);
   });
+
+  testWidgets('subtitles found outside the file follow playback',
+      (tester) async {
+    final service = _service();
+    final player = _FakeMedia3Player();
+    await tester.pumpWidget(
+      _videoApp(service, player, externalSubtitles: _FakeSubtitles()),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('media-tracks')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('media-subtitle-find')));
+    await tester.pumpAndSettle();
+    expect(find.text('Film.720p'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('media-subtitle-found-0')));
+    await tester.pumpAndSettle();
+    // The file's own subtitles are switched off so both never show.
+    expect(player.subtitleSelections.last, isNull);
+
+    player.emit(
+      _copyState(player.state, position: const Duration(seconds: 11)),
+    );
+    await tester.pump();
+    expect(find.text('From outside'), findsOneWidget);
+
+    player.emit(
+      _copyState(player.state, position: const Duration(seconds: 30)),
+    );
+    await tester.pump();
+    expect(find.byKey(const ValueKey('media-cue')), findsNothing);
+
+    // Turning subtitles off drops the outside ones too.
+    player.emit(
+      _copyState(player.state, position: const Duration(seconds: 11)),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('media-tracks')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('media-subtitle-external')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('media-subtitle-off')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('media-cue')), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+}
+
+class _FakeSubtitles implements ExternalSubtitleProvider {
+  @override
+  Future<List<ExternalSubtitle>> list() async => [
+        (
+          language: 'English',
+          release: 'Film.720p',
+          url: Uri.parse('https://subs.example/1'),
+        ),
+      ];
+
+  @override
+  Future<String> load(ExternalSubtitle subtitle) async =>
+      '1\n00:00:10,000 --> 00:00:12,000\nFrom outside\n';
 }

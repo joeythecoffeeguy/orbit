@@ -37,3 +37,6 @@ change.
 - Music and offline saving are not built. A match can be fixed by hand.
 - Public channels are read by username without joining them. Watched marks
   stay on the device, in the same settings entry as the library.
+- Playing a matched title sends its IMDb id, season and episode to IntroDB
+  for skip times. Looking for subtitles sends the same to the OpenSubtitles
+  v3 Stremio addon, whose terms of use for other apps are not published.

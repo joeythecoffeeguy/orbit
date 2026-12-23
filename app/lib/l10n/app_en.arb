@@ -1536,5 +1536,14 @@
   "mediaStepLess": "Less: {setting}",
   "mediaStepMore": "More: {setting}",
   "@mediaStepLess": {"placeholders": {"setting": {"type": "String"}}},
-  "@mediaStepMore": {"placeholders": {"setting": {"type": "String"}}}
+  "@mediaStepMore": {"placeholders": {"setting": {"type": "String"}}},
+  "mediaFindSubtitles": "Find more subtitles",
+  "mediaSubtitlesNone": "No subtitles were found for this title.",
+  "mediaSubtitlesFailed": "Could not load those subtitles.",
+  "mediaSkipIntro": "Skip intro",
+  "mediaSkipRecap": "Skip recap",
+  "mediaCast": "Cast",
+  "mediaTrailers": "Trailers",
+  "mediaMinutes": "{minutes} min",
+  "@mediaMinutes": {"placeholders": {"minutes": {"type": "int"}}}
 }

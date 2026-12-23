@@ -801,5 +801,13 @@
   "mediaSubtitleSize": "Tamaño de subtítulos",
   "mediaSubtitlePosition": "Altura de subtítulos",
   "mediaStepLess": "Menos: {setting}",
-  "mediaStepMore": "Más: {setting}"
+  "mediaStepMore": "Más: {setting}",
+  "mediaFindSubtitles": "Buscar más subtítulos",
+  "mediaSubtitlesNone": "No se encontraron subtítulos para este título.",
+  "mediaSubtitlesFailed": "No se pudieron cargar esos subtítulos.",
+  "mediaSkipIntro": "Saltar intro",
+  "mediaSkipRecap": "Saltar resumen",
+  "mediaCast": "Reparto",
+  "mediaTrailers": "Tráileres",
+  "mediaMinutes": "{minutes} min"
 }

@@ -4908,6 +4908,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More: {setting}'**
   String mediaStepMore(String setting);
+
+  /// No description provided for @mediaFindSubtitles.
+  ///
+  /// In en, this message translates to:
+  /// **'Find more subtitles'**
+  String get mediaFindSubtitles;
+
+  /// No description provided for @mediaSubtitlesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No subtitles were found for this title.'**
+  String get mediaSubtitlesNone;
+
+  /// No description provided for @mediaSubtitlesFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load those subtitles.'**
+  String get mediaSubtitlesFailed;
+
+  /// No description provided for @mediaSkipIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip intro'**
+  String get mediaSkipIntro;
+
+  /// No description provided for @mediaSkipRecap.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip recap'**
+  String get mediaSkipRecap;
+
+  /// No description provided for @mediaCast.
+  ///
+  /// In en, this message translates to:
+  /// **'Cast'**
+  String get mediaCast;
+
+  /// No description provided for @mediaTrailers.
+  ///
+  /// In en, this message translates to:
+  /// **'Trailers'**
+  String get mediaTrailers;
+
+  /// No description provided for @mediaMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String mediaMinutes(int minutes);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

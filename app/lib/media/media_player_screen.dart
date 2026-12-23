@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/l10n.dart';
 import '../ui/tokens.dart';
 import '../viewer/media_view.dart';
+import 'media_extras.dart';
 import 'media_library.dart';
 import 'media_models.dart';
 import 'media_providers.dart';
@@ -33,6 +34,39 @@ class _MediaPlayerScreenState extends ConsumerState<MediaPlayerScreen> {
   bool _stayed = false;
   int? _countdown;
   Timer? _timer;
+  final _controller = MediaViewController();
+  List<SkipSegment> _segments = const [];
+  SkipSegment? _skip;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadSegments(widget.item));
+  }
+
+  Future<String?> _imdbId(MediaItem item) async {
+    final key = item.titleKey;
+    if (key == null) return null;
+    return (await ref.read(mediaLibraryProvider).detailsFor(key))?.imdbId;
+  }
+
+  /// Intro, recap and credits times, where someone has timed them.
+  Future<void> _loadSegments(MediaItem item) async {
+    final fetch = ref.read(mediaTextFetchProvider);
+    var segments = const <SkipSegment>[];
+    try {
+      final imdb = await _imdbId(item);
+      if (imdb == null) return;
+      segments = parseSkipSegments(
+        await fetch(
+          introUrl(imdb, season: item.season, episode: item.episode),
+        ),
+      );
+    } on Object {
+      // Playback does not depend on it.
+    }
+    if (mounted && _item?.id == item.id) setState(() => _segments = segments);
+  }
 
   @override
   void dispose() {
@@ -51,12 +85,24 @@ class _MediaPlayerScreenState extends ConsumerState<MediaPlayerScreen> {
       unawaited(library.setWatched(item, true));
     }
     final next = library.nextEpisode(item);
-    final offer =
-        next != null && (completed || duration - position <= _offerBefore);
-    if (offer != _offer) {
+    SkipSegment? within;
+    for (final segment in _segments) {
+      if (segment.start <= position &&
+          position < segment.end - const Duration(seconds: 1)) {
+        within = segment;
+      }
+    }
+    // The credits are as good a moment as the last seconds.
+    final offer = next != null &&
+        (completed ||
+            duration - position <= _offerBefore ||
+            within?.kind == SkipKind.outro);
+    final skip = within?.kind == SkipKind.outro ? null : within;
+    if (offer != _offer || skip != _skip) {
       setState(() {
         _offer = offer;
         _next = next;
+        _skip = skip;
       });
     }
     if (completed && next != null && !_stayed && _timer == null) {
@@ -93,9 +139,13 @@ class _MediaPlayerScreenState extends ConsumerState<MediaPlayerScreen> {
       _marked = false;
       _stayed = false;
       _countdown = null;
+      _segments = const [];
+      _skip = null;
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() => _item = next);
+      if (!mounted) return;
+      setState(() => _item = next);
+      unawaited(_loadSegments(next));
     });
   }
 
@@ -105,6 +155,7 @@ class _MediaPlayerScreenState extends ConsumerState<MediaPlayerScreen> {
     final source = ref.watch(mediaLibraryProvider.select((l) => l.source));
     final l10n = context.l10n;
     final countdown = _countdown;
+    final skip = _skip;
     return Scaffold(
       backgroundColor: Colors.black,
       body: item == null
@@ -118,7 +169,32 @@ class _MediaPlayerScreenState extends ConsumerState<MediaPlayerScreen> {
                   name: item.fileName,
                   openStream: () => source.openStream(item),
                   onProgress: _onProgress,
+                  controller: _controller,
+                  externalSubtitles: item.titleKey == null
+                      ? null
+                      : AddonSubtitles(
+                          imdbId: () => _imdbId(item),
+                          fileName: item.fileName,
+                          season: item.season,
+                          episode: item.episode,
+                          fetch: ref.read(mediaTextFetchProvider),
+                        ),
                 ),
+                if (skip != null && !_offer)
+                  Positioned(
+                    right: OrbitSpacing.page,
+                    bottom: 140,
+                    child: FilledButton.icon(
+                      key: const ValueKey('media-skip'),
+                      onPressed: () => _controller.seekTo(skip.end),
+                      icon: const Icon(Icons.fast_forward_rounded),
+                      label: Text(
+                        skip.kind == SkipKind.recap
+                            ? l10n.mediaSkipRecap
+                            : l10n.mediaSkipIntro,
+                      ),
+                    ),
+                  ),
                 if (_offer)
                   Positioned(
                     right: OrbitSpacing.page,

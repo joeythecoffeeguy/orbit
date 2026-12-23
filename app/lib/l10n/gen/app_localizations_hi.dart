@@ -2659,4 +2659,30 @@ class AppLocalizationsHi extends AppLocalizations {
   String mediaStepMore(String setting) {
     return 'ज़्यादा: $setting';
   }
+
+  @override
+  String get mediaFindSubtitles => 'और सबटाइटल खोजें';
+
+  @override
+  String get mediaSubtitlesNone => 'इस शीर्षक के लिए कोई सबटाइटल नहीं मिला।';
+
+  @override
+  String get mediaSubtitlesFailed => 'वे सबटाइटल लोड नहीं हो सके।';
+
+  @override
+  String get mediaSkipIntro => 'इंट्रो छोड़ें';
+
+  @override
+  String get mediaSkipRecap => 'रीकैप छोड़ें';
+
+  @override
+  String get mediaCast => 'कलाकार';
+
+  @override
+  String get mediaTrailers => 'ट्रेलर';
+
+  @override
+  String mediaMinutes(int minutes) {
+    return '$minutes मिनट';
+  }
 }

@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
 import '../db/database.dart';
 import 'channel_source.dart';
+import 'media_extras.dart';
 import 'media_models.dart';
 import 'title_parser.dart';
 import 'tmdb_client.dart';
@@ -229,6 +231,25 @@ class MediaLibrary extends ChangeNotifier {
   /// Titles to choose from when matching by hand. Null without a TMDB key.
   Future<List<TitleInfo>?> searchTitles(MediaKind kind, String query) async =>
       tmdb?.find(kind, query);
+
+  final Map<String, Future<TitleDetails?>> _details = {};
+
+  /// Cast, trailers and ids for [titleKey]. Null offline or without a key.
+  Future<TitleDetails?> detailsFor(String titleKey) =>
+      _details[titleKey] ??= _loadDetails(titleKey);
+
+  Future<TitleDetails?> _loadDetails(String titleKey) async {
+    final title = titles[titleKey];
+    final client = tmdb;
+    if (title == null || client == null) return null;
+    try {
+      return await client.details(title.kind, title.tmdbId);
+    } on Object {
+      // Let a later visit try again.
+      unawaited(Future(() => _details.remove(titleKey)));
+      return null;
+    }
+  }
 
   /// Keeps a search result so its page can be opened.
   void remember(TitleInfo title) => titles.putIfAbsent(title.key, () => title);

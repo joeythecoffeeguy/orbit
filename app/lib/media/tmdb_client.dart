@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'media_extras.dart';
 import 'media_models.dart';
 
 /// Fetches one URL and returns the decoded JSON object.
@@ -86,6 +87,20 @@ class TmdbClient {
     }
     return exact ? null : results.first;
   }
+
+  /// Cast, trailers, runtime, genres and the IMDb id of one title.
+  Future<TitleDetails> details(MediaKind kind, int id) async =>
+      TitleDetails.parse(
+        await _get('${kind.name}/$id', {
+          'append_to_response': kind == MediaKind.movie
+              ? 'credits,videos'
+              : 'credits,videos,external_ids',
+        }),
+      );
+
+  /// The movies and shows a person appeared in.
+  Future<List<TitleInfo>> personTitles(int personId) async =>
+      parsePersonTitles(await _get('person/$personId/combined_credits'));
 
   /// Season numbers of a show, without the specials season.
   Future<List<int>> seasons(int showId) async {

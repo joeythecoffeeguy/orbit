@@ -2659,4 +2659,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String mediaStepMore(String setting) {
     return 'More: $setting';
   }
+
+  @override
+  String get mediaFindSubtitles => 'Find more subtitles';
+
+  @override
+  String get mediaSubtitlesNone => 'No subtitles were found for this title.';
+
+  @override
+  String get mediaSubtitlesFailed => 'Could not load those subtitles.';
+
+  @override
+  String get mediaSkipIntro => 'Skip intro';
+
+  @override
+  String get mediaSkipRecap => 'Skip recap';
+
+  @override
+  String get mediaCast => 'Cast';
+
+  @override
+  String get mediaTrailers => 'Trailers';
+
+  @override
+  String mediaMinutes(int minutes) {
+    return '$minutes min';
+  }
 }

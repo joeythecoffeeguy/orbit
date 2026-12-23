@@ -6,9 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/l10n.dart';
 import '../ui/format.dart';
 import '../ui/tokens.dart';
+import 'media_extras.dart';
 import 'media_fix_screen.dart';
 import 'media_library.dart';
 import 'media_models.dart';
+import 'media_person_screen.dart';
 import 'media_player_screen.dart';
 import 'media_providers.dart';
 import 'media_widgets.dart';
@@ -43,12 +45,19 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
   List<int> _seasons = const [];
   int? _season;
   final Map<int, List<EpisodeInfo>> _episodes = {};
+  TitleDetails? _details;
 
   @override
   void initState() {
     super.initState();
-    final title = ref.read(mediaLibraryProvider).titles[widget.titleKey];
+    final library = ref.read(mediaLibraryProvider);
+    final title = library.titles[widget.titleKey];
     if (title?.kind == MediaKind.tv) unawaited(_loadSeasons(title!.tmdbId));
+    unawaited(
+      library.detailsFor(widget.titleKey).then((details) {
+        if (mounted && details != null) setState(() => _details = details);
+      }),
+    );
   }
 
   Future<void> _loadSeasons(int showId) async {
@@ -95,7 +104,12 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
     final facts = [
       if (title.year != null) '${title.year}',
       if (title.rating > 0) '★ ${title.rating.toStringAsFixed(1)}',
+      if (_details?.runtimeMinutes != null)
+        l10n.mediaMinutes(_details!.runtimeMinutes!),
+      ...?_details?.genres.take(3),
     ].join(' · ');
+    final trailers = _details?.trailers ?? const <Trailer>[];
+    final cast = _details?.cast ?? const <CastMember>[];
     return Scaffold(
       appBar: AppBar(),
       body: ListView(
@@ -123,6 +137,47 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
                       ?.copyWith(color: OrbitColors.textSecondary),
                 ),
                 const SizedBox(height: OrbitSpacing.four),
+                if (trailers.isNotEmpty) ...[
+                  Text(l10n.mediaTrailers, style: text.titleSmall),
+                  const SizedBox(height: OrbitSpacing.two),
+                  Wrap(
+                    spacing: OrbitSpacing.two,
+                    children: [
+                      for (final trailer in trailers)
+                        ActionChip(
+                          avatar: const Icon(Icons.play_arrow_rounded),
+                          label: Text(
+                            trailer.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          onPressed: () => ref.read(mediaOpenUrlProvider)(
+                            Uri.https(
+                              'www.youtube.com',
+                              '/watch',
+                              {'v': trailer.youtubeKey},
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: OrbitSpacing.four),
+                ],
+                if (cast.isNotEmpty) ...[
+                  Text(l10n.mediaCast, style: text.titleSmall),
+                  const SizedBox(height: OrbitSpacing.two),
+                  SizedBox(
+                    height: 96 + MediaQuery.textScalerOf(context).scale(56),
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: cast.length,
+                      separatorBuilder: (_, __) =>
+                          const SizedBox(width: OrbitSpacing.three),
+                      itemBuilder: (_, index) => _CastCard(cast[index]),
+                    ),
+                  ),
+                  const SizedBox(height: OrbitSpacing.four),
+                ],
                 if (versions.isEmpty)
                   Text(l10n.mediaNotInChannels, style: text.titleSmall)
                 else if (title.kind == MediaKind.movie) ...[
@@ -229,5 +284,57 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
               : null,
         ),
     ];
+  }
+}
+
+/// A cast member's photo, name and role. Opens what else they were in.
+class _CastCard extends StatelessWidget {
+  const _CastCard(this.person);
+
+  final CastMember person;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Semantics(
+      button: true,
+      label: '${person.name}, ${person.character}',
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(OrbitRadii.medium),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => MediaPersonScreen(id: person.id, name: person.name),
+          ),
+        ),
+        child: SizedBox(
+          width: 96,
+          child: Column(
+            children: [
+              ClipOval(
+                child: SizedBox.square(
+                  dimension: 88,
+                  child: MediaArtwork(path: person.photoPath, size: 'w185'),
+                ),
+              ),
+              const SizedBox(height: OrbitSpacing.two),
+              Text(
+                person.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: text.labelMedium,
+              ),
+              Text(
+                person.character,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style:
+                    text.bodySmall?.copyWith(color: OrbitColors.textSecondary),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
