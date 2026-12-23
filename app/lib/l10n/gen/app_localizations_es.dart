@@ -99,12 +99,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get bootstrapUnlocking => 'Desbloqueando tu bóveda';
 
   @override
-  String get storageOpenFailureTitle =>
-      'Orbit no pudo abrir el almacenamiento de la app';
+  String get storageOpenFailureTitle => 'Orbit no pudo abrir el almacenamiento de la app';
 
   @override
-  String get storageOpenFailureBody =>
-      'Libera un poco de espacio o reinicia la aplicación y vuelve a intentarlo.';
+  String get storageOpenFailureBody => 'Libera un poco de espacio o reinicia la aplicación y vuelve a intentarlo.';
 
   @override
   String get shareAddFailed => 'No se pudo añadir ese archivo.';
@@ -119,54 +117,43 @@ class AppLocalizationsEs extends AppLocalizations {
   String get bootstrapRetrySemantics => 'Reintentar abrir la bóveda';
 
   @override
-  String get bootstrapStartOverSemantics =>
-      'Empezar de nuevo y quitar el acceso local';
+  String get bootstrapStartOverSemantics => 'Empezar de nuevo y quitar el acceso local';
 
   @override
-  String get bootstrapStartOverRemoveSemantics =>
-      'Quitar el acceso local y empezar de nuevo';
+  String get bootstrapStartOverRemoveSemantics => 'Quitar el acceso local y empezar de nuevo';
 
   @override
   String get startOverTitle => '¿Empezar de nuevo?';
 
   @override
-  String get startOverDetailNoSession =>
-      'Esto elimina la clave guardada y los datos de la sesión de Telegram en este dispositivo. Los archivos de la bóveda permanecen hasta que restaures una frase o borres el almacenamiento de la app.';
+  String get startOverDetailNoSession => 'Esto elimina la clave guardada y los datos de la sesión de Telegram en este dispositivo. Los archivos de la bóveda permanecen hasta que restaures una frase o borres el almacenamiento de la app.';
 
   @override
-  String get startOverDetailWithSession =>
-      'Esto borra los datos locales de esta bóveda, la clave guardada y los datos de la sesión de Telegram en este dispositivo. Puedes restaurarla más tarde con tu frase de recuperación.';
+  String get startOverDetailWithSession => 'Esto borra los datos locales de esta bóveda, la clave guardada y los datos de la sesión de Telegram en este dispositivo. Puedes restaurarla más tarde con tu frase de recuperación.';
 
   @override
-  String get bootstrapFailureKeyRead =>
-      'No se pudo leer la clave guardada de la bóveda.';
+  String get bootstrapFailureKeyRead => 'No se pudo leer la clave guardada de la bóveda.';
 
   @override
-  String get bootstrapFailureVaultRead =>
-      'No se pudieron leer los archivos de la bóveda. Inténtalo de nuevo.';
+  String get bootstrapFailureVaultRead => 'No se pudieron leer los archivos de la bóveda. Inténtalo de nuevo.';
 
   @override
-  String get bootstrapFailureTelegramNotReady =>
-      'Telegram no está listo. Inténtalo de nuevo.';
+  String get bootstrapFailureTelegramNotReady => 'Telegram no está listo. Inténtalo de nuevo.';
 
   @override
   String get bootstrapFailureGeneric => 'Algo salió mal al abrir la bóveda.';
 
   @override
-  String get bootstrapFailureVaultFolderMissing =>
-      'No se encontró la carpeta local de la bóveda.';
+  String get bootstrapFailureVaultFolderMissing => 'No se encontró la carpeta local de la bóveda.';
 
   @override
-  String get bootstrapFailureResetFailed =>
-      'No se pudo restablecer la bóveda local.';
+  String get bootstrapFailureResetFailed => 'No se pudo restablecer la bóveda local.';
 
   @override
-  String get bootstrapFailureVaultNotFoundTelegram =>
-      'No se encontró ninguna copia de seguridad para esta frase en tus canales de Telegram. Revisa la frase y la cuenta de Telegram y toca Reintentar. Empezar de nuevo crea una bóveda nueva.';
+  String get bootstrapFailureVaultNotFoundTelegram => 'No se encontró ninguna copia de seguridad para esta frase en tus canales de Telegram. Revisa la frase y la cuenta de Telegram y toca Reintentar. Empezar de nuevo crea una bóveda nueva.';
 
   @override
-  String get bootstrapFailureVaultNotFoundLocal =>
-      'No se encontraron datos de bóveda en este dispositivo para esta frase. Si esta bóveda tenía copia en Telegram, elige Empezar de nuevo, conecta Telegram primero y luego restaura.';
+  String get bootstrapFailureVaultNotFoundLocal => 'No se encontraron datos de bóveda en este dispositivo para esta frase. Si esta bóveda tenía copia en Telegram, elige Empezar de nuevo, conecta Telegram primero y luego restaura.';
 
   @override
   String get tabLibrary => 'Biblioteca';
@@ -212,8 +199,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get themeDark => 'Oscuro';
 
   @override
-  String get themeFollowingPhone =>
-      'Sigue a este teléfono. Elige Claro u Oscuro para cambiarlo.';
+  String get themeFollowingPhone => 'Sigue a este teléfono. Elige Claro u Oscuro para cambiarlo.';
 
   @override
   String get themeDarkOn => 'Los colores oscuros están activados en Orbit.';
@@ -228,12 +214,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsDynamicColorTitle => 'Color dinámico';
 
   @override
-  String get settingsDynamicColorSubtitle =>
-      'Adapta los colores al fondo de pantalla en Android 12 o superior.';
+  String get settingsDynamicColorSubtitle => 'Adapta los colores al fondo de pantalla en Android 12 o superior.';
 
   @override
-  String get settingsDynamicColorSemantics =>
-      'Color dinámico del fondo de pantalla';
+  String get settingsDynamicColorSemantics => 'Color dinámico del fondo de pantalla';
 
   @override
   String get settingsLanguageSection => 'Idioma';
@@ -260,15 +244,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get recoveryPhraseTitle => 'Frase de recuperación';
 
   @override
-  String get settingsRecoveryPhraseSubtitle =>
-      'Muestra o copia las 24 palabras que restauran esta bóveda.';
+  String get settingsRecoveryPhraseSubtitle => 'Muestra o copia las 24 palabras que restauran esta bóveda.';
 
   @override
   String get settingsLocalIndexTitle => 'Índice local';
 
   @override
-  String get settingsLocalIndexSubtitle =>
-      'Los nombres, tamaños y carpetas están en una base de datos SQLCipher cifrada en este teléfono. El contenido de los archivos permanece sellado.';
+  String get settingsLocalIndexSubtitle => 'Los nombres, tamaños y carpetas están en una base de datos SQLCipher cifrada en este teléfono. El contenido de los archivos permanece sellado.';
 
   @override
   String get settingsBackupSection => 'Copia de seguridad';
@@ -304,22 +286,19 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsTelegramBackupTitle => 'Copia de seguridad en Telegram';
 
   @override
-  String get settingsTelegramBackupSubtitle =>
-      'Guarda archivos cifrados en tu propio canal privado. La misma frase de recuperación.';
+  String get settingsTelegramBackupSubtitle => 'Guarda archivos cifrados en tu propio canal privado. La misma frase de recuperación.';
 
   @override
   String get settingsTelegramConnectedTitle => 'Copia en Telegram conectada';
 
   @override
-  String get settingsTelegramConnectedSubtitle =>
-      'Los archivos cifrados se guardan en tu propio canal privado de Telegram.';
+  String get settingsTelegramConnectedSubtitle => 'Los archivos cifrados se guardan en tu propio canal privado de Telegram.';
 
   @override
   String get settingsTelegramConfirmTitle => '¿Copia de seguridad en Telegram?';
 
   @override
-  String get settingsTelegramConfirmBody =>
-      'Iniciarás sesión con tu teléfono. Orbit creará un canal privado, subirá tus archivos cifrados y mantendrá la misma frase de recuperación.';
+  String get settingsTelegramConfirmBody => 'Iniciarás sesión con tu teléfono. Orbit creará un canal privado, subirá tus archivos cifrados y mantendrá la misma frase de recuperación.';
 
   @override
   String get settingsTelegramConfirmAction => 'Continuar';
@@ -328,8 +307,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsTelegramProgressTitle => 'Creando copia en Telegram';
 
   @override
-  String get settingsTelegramProgressBody =>
-      'Mantén la app abierta mientras se suben los archivos cifrados.';
+  String get settingsTelegramProgressBody => 'Mantén la app abierta mientras se suben los archivos cifrados.';
 
   @override
   String get settingsTelegramProgressPreparing => 'Preparando tu copia...';
@@ -340,8 +318,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get settingsTelegramMigrateFailed =>
-      'No se pudo crear la copia en Telegram. Tu bóveda sigue siendo local en este teléfono. Comprueba tu conexión e inténtalo de nuevo.';
+  String get settingsTelegramMigrateFailed => 'No se pudo crear la copia en Telegram. Tu bóveda sigue siendo local en este teléfono. Comprueba tu conexión e inténtalo de nuevo.';
 
   @override
   String get settingsDataSection => 'Datos';
@@ -350,26 +327,22 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsTrashTitle => 'Papelera';
 
   @override
-  String get settingsTrashSubtitle =>
-      'Restaura elementos o elimínalos de forma permanente.';
+  String get settingsTrashSubtitle => 'Restaura elementos o elimínalos de forma permanente.';
 
   @override
   String get transfersTitle => 'Transferencias';
 
   @override
-  String get settingsTransfersSubtitle =>
-      'Consulta las subidas, pausa o cancélalas y revisa los archivos completados.';
+  String get settingsTransfersSubtitle => 'Consulta las subidas, pausa o cancélalas y revisa los archivos completados.';
 
   @override
   String get settingsExportTitle => 'Exportar descifrado';
 
   @override
-  String get settingsExportSubtitleProgress =>
-      'Escribiendo archivos en la carpeta que elegiste...';
+  String get settingsExportSubtitleProgress => 'Escribiendo archivos en la carpeta que elegiste...';
 
   @override
-  String get settingsExportSubtitle =>
-      'Escribe cada archivo como texto sin cifrar en una carpeta que elijas.';
+  String get settingsExportSubtitle => 'Escribe cada archivo como texto sin cifrar en una carpeta que elijas.';
 
   @override
   String get settingsVaultSection => 'Bóveda';
@@ -378,8 +351,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsHealthTitle => 'Salud';
 
   @override
-  String get settingsHealthSubtitle =>
-      'Verifica que las partes almacenadas aún se descifren.';
+  String get settingsHealthSubtitle => 'Verifica que las partes almacenadas aún se descifren.';
 
   @override
   String get settingsAboutSection => 'Acerca de';
@@ -391,15 +363,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsWhereFilesTitle => 'Dónde viven los archivos';
 
   @override
-  String get settingsWhereFilesSubtitle =>
-      'Las bóvedas locales se quedan en este teléfono. Conecta Telegram al configurar o en Ajustes para guardar archivos cifrados en tu propio canal.';
+  String get settingsWhereFilesSubtitle => 'Las bóvedas locales se quedan en este teléfono. Conecta Telegram al configurar o en Ajustes para guardar archivos cifrados en tu propio canal.';
 
   @override
   String get settingsDesignGalleryTitle => 'Galería de diseño';
 
   @override
-  String get settingsDesignGallerySubtitle =>
-      'Color, tipografía, botones, chips, tarjetas y estados.';
+  String get settingsDesignGallerySubtitle => 'Color, tipografía, botones, chips, tarjetas y estados.';
 
   @override
   String get settingsSourceCodeTitle => 'Código fuente';
@@ -408,15 +378,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsMitTitle => 'Licencia MIT';
 
   @override
-  String get settingsMitSubtitle =>
-      'Orbit se publica bajo la licencia MIT. El texto completo está en el repositorio de código fuente.';
+  String get settingsMitSubtitle => 'Orbit se publica bajo la licencia MIT. El texto completo está en el repositorio de código fuente.';
 
   @override
   String get settingsTelegramApiTitle => 'API de Telegram';
 
   @override
-  String get settingsTelegramApiSubtitle =>
-      'El inicio de sesión con Telegram usa la API de Telegram. Orbit no está afiliado a Telegram ni cuenta con su respaldo.';
+  String get settingsTelegramApiSubtitle => 'El inicio de sesión con Telegram usa la API de Telegram. Orbit no está afiliado a Telegram ni cuenta con su respaldo.';
 
   @override
   String get settingsSourceCopied => 'Enlace del código fuente copiado.';
@@ -438,8 +406,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get exportVaultFailed => 'No se pudo exportar la bóveda.';
 
   @override
-  String get cameraFolderSaveFailed =>
-      'No se pudo guardar la carpeta de cámara.';
+  String get cameraFolderSaveFailed => 'No se pudo guardar la carpeta de cámara.';
 
   @override
   String get updateStatusCheck => 'Buscar actualizaciones';
@@ -465,15 +432,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get updateStatusDownloaded => 'Actualización descargada';
 
   @override
-  String get updateStatusAwaitingPermission =>
-      'Permite instalar apps para continuar';
+  String get updateStatusAwaitingPermission => 'Permite instalar apps para continuar';
 
   @override
   String get updateStatusInstalling => 'Abriendo el instalador...';
 
   @override
-  String get updateStatusError =>
-      'No se pudieron buscar actualizaciones. Toca para reintentar.';
+  String get updateStatusError => 'No se pudieron buscar actualizaciones. Toca para reintentar.';
 
   @override
   String get updateSheetTitle => 'Actualizar Orbit';
@@ -482,8 +447,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get updateWhatsNew => 'Novedades';
 
   @override
-  String get updateHighlightsFallback =>
-      'Correcciones de errores y mejoras de rendimiento.';
+  String get updateHighlightsFallback => 'Correcciones de errores y mejoras de rendimiento.';
 
   @override
   String updateVersionOnly(String version) {
@@ -508,15 +472,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get updateCheckPrompt => 'Busca la última versión de Orbit.';
 
   @override
-  String get updateReadyToInstall =>
-      'La actualización está lista para instalarse.';
+  String get updateReadyToInstall => 'La actualización está lista para instalarse.';
 
   @override
   String get updateInstall => 'Instalar';
 
   @override
-  String get updatePermissionMessage =>
-      'Permite que Orbit instale apps en la siguiente pantalla y luego vuelve aquí. La instalación continúa automáticamente.';
+  String get updatePermissionMessage => 'Permite que Orbit instale apps en la siguiente pantalla y luego vuelve aquí. La instalación continúa automáticamente.';
 
   @override
   String get updatePermissionSettings => 'Abrir ajustes de permisos';
@@ -538,12 +500,10 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get recoveryNoKey =>
-      'No hay ninguna clave de bóveda guardada en este dispositivo.';
+  String get recoveryNoKey => 'No hay ninguna clave de bóveda guardada en este dispositivo.';
 
   @override
-  String get recoveryReadFailed =>
-      'No se pudo leer la clave de la bóveda. Inténtalo de nuevo.';
+  String get recoveryReadFailed => 'No se pudo leer la clave de la bóveda. Inténtalo de nuevo.';
 
   @override
   String get recoveryReading => 'Leyendo...';
@@ -552,8 +512,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get recoveryShowButton => 'Mostrar frase de recuperación';
 
   @override
-  String get recoveryNeedWords =>
-      'Necesitas estas palabras para abrir la bóveda en otro teléfono. Orbit no puede restablecerlas por ti.';
+  String get recoveryNeedWords => 'Necesitas estas palabras para abrir la bóveda en otro teléfono. Orbit no puede restablecerlas por ti.';
 
   @override
   String get recoveryCopied => 'Frase de recuperación copiada';
@@ -565,36 +524,28 @@ class AppLocalizationsEs extends AppLocalizations {
   String get recoveryHide => 'Ocultar frase de recuperación';
 
   @override
-  String get recoveryWarning =>
-      'Cualquiera que tenga estas 24 palabras puede leer tu bóveda. Mantenlas en privado y nunca las compartas.';
+  String get recoveryWarning => 'Cualquiera que tenga estas 24 palabras puede leer tu bóveda. Mantenlas en privado y nunca las compartas.';
 
   @override
-  String get onboardingCreateFailed =>
-      'No se pudo crear la bóveda. Inténtalo de nuevo.';
+  String get onboardingCreateFailed => 'No se pudo crear la bóveda. Inténtalo de nuevo.';
 
   @override
-  String get onboardingPhraseReadFailed =>
-      'No se pudo leer esa frase. Inténtalo de nuevo.';
+  String get onboardingPhraseReadFailed => 'No se pudo leer esa frase. Inténtalo de nuevo.';
 
   @override
-  String get onboardingSaveKeyFailed =>
-      'No se pudo guardar la clave de la bóveda. Inténtalo de nuevo.';
+  String get onboardingSaveKeyFailed => 'No se pudo guardar la clave de la bóveda. Inténtalo de nuevo.';
 
   @override
-  String get restoreErrorWrongWordCount =>
-      'Una frase de recuperación tiene 24 palabras. Comprueba la cantidad e inténtalo de nuevo.';
+  String get restoreErrorWrongWordCount => 'Una frase de recuperación tiene 24 palabras. Comprueba la cantidad e inténtalo de nuevo.';
 
   @override
-  String get restoreErrorUnknownWord =>
-      'Una de esas palabras no está en la lista de palabras de recuperación.';
+  String get restoreErrorUnknownWord => 'Una de esas palabras no está en la lista de palabras de recuperación.';
 
   @override
-  String get restoreErrorBadChecksum =>
-      'Esas palabras no forman una frase de recuperación válida.';
+  String get restoreErrorBadChecksum => 'Esas palabras no forman una frase de recuperación válida.';
 
   @override
-  String get welcomeTagline =>
-      'Guarda tus archivos de forma privada en tu propia cuenta de Telegram. Todo sigue cifrado.';
+  String get welcomeTagline => 'Guarda tus archivos de forma privada en tu propia cuenta de Telegram. Todo sigue cifrado.';
 
   @override
   String get welcomeNoAccount => 'Sin cuenta de Orbit. Sin servidor de Orbit.';
@@ -618,8 +569,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get restoreTitle => 'Restaurar una bóveda';
 
   @override
-  String get restoreSubtitle =>
-      'Introduce la frase de recuperación de 24 palabras que guardaste al crear esta bóveda.';
+  String get restoreSubtitle => 'Introduce la frase de recuperación de 24 palabras que guardaste al crear esta bóveda.';
 
   @override
   String get restorePhraseHelper => '24 palabras separadas por espacios.';
@@ -628,12 +578,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get restoringVault => 'Restaurando bóveda...';
 
   @override
-  String get restoreTelegramConnectedDetail =>
-      'Cuenta de Telegram conectada. Restaura para abrir tu bóveda.';
+  String get restoreTelegramConnectedDetail => 'Cuenta de Telegram conectada. Restaura para abrir tu bóveda.';
 
   @override
-  String get restoreTelegramConnectDetail =>
-      '¿Guardado en un canal de Telegram? Conecta primero la misma cuenta y luego introduce tu frase.';
+  String get restoreTelegramConnectDetail => '¿Guardado en un canal de Telegram? Conecta primero la misma cuenta y luego introduce tu frase.';
 
   @override
   String get restoreTelegramConnected => 'Telegram conectado';
@@ -657,19 +605,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String get telegramRestoreExisting => 'Restaurar bóveda existente';
 
   @override
-  String get telegramRestoreExistingHelper =>
-      'Usa tu frase de recuperación de 24 palabras.';
+  String get telegramRestoreExistingHelper => 'Usa tu frase de recuperación de 24 palabras.';
 
   @override
   String get telegramFilledFromClipboard => 'Rellenado desde el portapapeles.';
 
   @override
-  String get telegramBrowserFailed =>
-      'No se pudo abrir un navegador. Visita my.telegram.org/apps';
+  String get telegramBrowserFailed => 'No se pudo abrir un navegador. Visita my.telegram.org/apps';
 
   @override
-  String get telegramCouldNotContinue =>
-      'No se pudo conectar con Telegram. Inténtalo de nuevo.';
+  String get telegramCouldNotContinue => 'No se pudo conectar con Telegram. Inténtalo de nuevo.';
 
   @override
   String get telegramEnterApiId => 'Introduce un ID de API válido.';
@@ -678,12 +623,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get telegramEnterApiHash => 'Introduce tu hash de API.';
 
   @override
-  String get telegramMissingCredentials =>
-      'No se pudo iniciar el inicio de sesión. Inténtalo de nuevo.';
+  String get telegramMissingCredentials => 'No se pudo iniciar el inicio de sesión. Inténtalo de nuevo.';
 
   @override
-  String get telegramSaveCredentialsFailed =>
-      'No se pudo guardar tu inicio de sesión de Telegram. Inténtalo de nuevo.';
+  String get telegramSaveCredentialsFailed => 'No se pudo guardar tu inicio de sesión de Telegram. Inténtalo de nuevo.';
 
   @override
   String get telegramEnterPhone => 'Introduce tu número de teléfono.';
@@ -701,33 +644,28 @@ class AppLocalizationsEs extends AppLocalizations {
   String get telegramOtherDeviceTitle => 'Iniciar sesión de otra manera';
 
   @override
-  String get telegramOtherDeviceMessage =>
-      'El inicio de sesión por QR aún no es compatible. Vuelve e inicia sesión con un código por teléfono.';
+  String get telegramOtherDeviceMessage => 'El inicio de sesión por QR aún no es compatible. Vuelve e inicia sesión con un código por teléfono.';
 
   @override
   String get telegramRegistrationTitle => 'Se necesita registro';
 
   @override
-  String get telegramRegistrationMessage =>
-      'Telegram te pidió registrar este número. Esta versión no puede completar el registro. Vuelve e intenta con otro número.';
+  String get telegramRegistrationMessage => 'Telegram te pidió registrar este número. Esta versión no puede completar el registro. Vuelve e intenta con otro número.';
 
   @override
   String get telegramFinishingSignIn => 'Finalizando el inicio de sesión...';
 
   @override
-  String get telegramSignInEndedTitle =>
-      'El inicio de sesión con Telegram terminó';
+  String get telegramSignInEndedTitle => 'El inicio de sesión con Telegram terminó';
 
   @override
-  String get telegramSignInEndedMessage =>
-      'Este intento de inicio de sesión terminó. Vuelve e inténtalo de nuevo.';
+  String get telegramSignInEndedMessage => 'Este intento de inicio de sesión terminó. Vuelve e inténtalo de nuevo.';
 
   @override
   String get telegramConnecting => 'Conectando con Telegram...';
 
   @override
-  String get telegramCredentialsSubtitle =>
-      'Introduce los datos de tu propia app de Telegram para continuar.';
+  String get telegramCredentialsSubtitle => 'Introduce los datos de tu propia app de Telegram para continuar.';
 
   @override
   String get telegramLegalDisclosure => 'Orbit no está afiliado a Telegram.';
@@ -736,8 +674,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get telegramOpenApiPage => 'Abrir my.telegram.org';
 
   @override
-  String get telegramApiSteps =>
-      '1. Inicia sesión en el navegador.\n2. Abre Herramientas de desarrollo de API y crea una app.\n3. Copia el ID de API y luego el hash de API. Orbit rellena las casillas cuando regreses.';
+  String get telegramApiSteps => '1. Inicia sesión en el navegador.\n2. Abre Herramientas de desarrollo de API y crea una app.\n3. Copia el ID de API y luego el hash de API. Orbit rellena las casillas cuando regreses.';
 
   @override
   String get telegramApiIdLabel => 'ID de API';
@@ -746,8 +683,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get telegramApiHashLabel => 'Hash de API';
 
   @override
-  String get telegramApiFreeNote =>
-      'Consíguelos gratis en my.telegram.org para tu propia app';
+  String get telegramApiFreeNote => 'Consíguelos gratis en my.telegram.org para tu propia app';
 
   @override
   String get telegramContinue => 'Continuar';
@@ -789,8 +725,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get telegramPasswordTitle => 'Introduce tu contraseña';
 
   @override
-  String get telegramPasswordSubtitle =>
-      'Tu cuenta tiene una contraseña de dos pasos.';
+  String get telegramPasswordSubtitle => 'Tu cuenta tiene una contraseña de dos pasos.';
 
   @override
   String telegramPasswordHint(String hint) {
@@ -813,8 +748,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get libraryImport => 'Importar';
 
   @override
-  String get libraryLoadMoreFailed =>
-      'No se pudo cargar más. Toca para reintentar.';
+  String get libraryLoadMoreFailed => 'No se pudo cargar más. Toca para reintentar.';
 
   @override
   String get libraryOptionsTooltip => 'Opciones de la biblioteca';
@@ -878,8 +812,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get libraryEmptyTitle => 'Aquí aún no hay nada';
 
   @override
-  String get libraryEmptyBody =>
-      'Toca Importar para añadir archivos. Se cifran en este teléfono antes de guardarse, así que tu carpeta sigue siendo privada en este dispositivo.';
+  String get libraryEmptyBody => 'Toca Importar para añadir archivos. Se cifran en este teléfono antes de guardarse, así que tu carpeta sigue siendo privada en este dispositivo.';
 
   @override
   String libraryMoreActionsTooltip(String name) {
@@ -896,8 +829,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get libraryRenamed => 'Se cambió el nombre.';
 
   @override
-  String get libraryRenameFailed =>
-      'No se pudo cambiar el nombre de ese elemento.';
+  String get libraryRenameFailed => 'No se pudo cambiar el nombre de ese elemento.';
 
   @override
   String get librarySaveCopyDialogTitle => 'Guardar una copia en';
@@ -911,8 +843,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get librarySaveFailed => 'No se pudo guardar ese archivo.';
 
   @override
-  String get libraryFilePickerFailed =>
-      'No se pudo abrir el selector de archivos.';
+  String get libraryFilePickerFailed => 'No se pudo abrir el selector de archivos.';
 
   @override
   String get libraryCouldNotReadFile => 'No se pudo leer ese archivo.';
@@ -977,15 +908,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get categoryLoadFailedTitle => 'No se pudieron cargar los archivos';
 
   @override
-  String get categoryLoadFailedBody =>
-      'No se pudo leer la biblioteca en este teléfono. Inténtalo de nuevo.';
+  String get categoryLoadFailedBody => 'No se pudo leer la biblioteca en este teléfono. Inténtalo de nuevo.';
 
   @override
   String get categoryBackToLibrary => 'Volver a la biblioteca';
 
   @override
-  String get categoryEmptyBody =>
-      'Los archivos de esta categoría aparecen aquí, del más reciente al más antiguo, en todas tus carpetas.';
+  String get categoryEmptyBody => 'Los archivos de esta categoría aparecen aquí, del más reciente al más antiguo, en todas tus carpetas.';
 
   @override
   String get categoryEmptyImages => 'Aún no hay imágenes';
@@ -1077,15 +1006,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get weekdaySunShort => 'dom';
 
   @override
-  String get recentLoadFailed =>
-      'No se pudieron cargar los archivos recientes.';
+  String get recentLoadFailed => 'No se pudieron cargar los archivos recientes.';
 
   @override
   String get recentEmptyTitle => 'No hay archivos recientes';
 
   @override
-  String get recentEmptyBody =>
-      'Cada archivo que importas aparece aquí, del más reciente al más antiguo, en todas tus carpetas.';
+  String get recentEmptyBody => 'Cada archivo que importas aparece aquí, del más reciente al más antiguo, en todas tus carpetas.';
 
   @override
   String get recentBrowseLibrary => 'Explorar biblioteca';
@@ -1100,8 +1027,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get searchEmptyTitle => 'Busca en tu bóveda';
 
   @override
-  String get searchEmptyBody =>
-      'Escribe un nombre para buscar. La búsqueda se queda en este teléfono.';
+  String get searchEmptyBody => 'Escribe un nombre para buscar. La búsqueda se queda en este teléfono.';
 
   @override
   String get searchRecent => 'Búsquedas recientes';
@@ -1116,8 +1042,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get searchNoMatchesTitle => 'Sin coincidencias.';
 
   @override
-  String get searchNoMatchesBody =>
-      'Prueba con un prefijo más corto u otro nombre.';
+  String get searchNoMatchesBody => 'Prueba con un prefijo más corto u otro nombre.';
 
   @override
   String get trashLoadFailed => 'No se pudo cargar la Papelera.';
@@ -1126,8 +1051,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get trashEmptyTitle => 'La papelera está vacía.';
 
   @override
-  String get trashEmptyBody =>
-      'Los archivos eliminados esperan aquí hasta que los restaures o los elimines de forma permanente.';
+  String get trashEmptyBody => 'Los archivos eliminados esperan aquí hasta que los restaures o los elimines de forma permanente.';
 
   @override
   String get trashPurge => 'Eliminar permanentemente';
@@ -1151,8 +1075,7 @@ class AppLocalizationsEs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          '$count elementos se moverán a la papelera. Puedes restaurarlos más tarde.',
+      other: '$count elementos se moverán a la papelera. Puedes restaurarlos más tarde.',
       one: '1 elemento se moverá a la papelera. Puedes restaurarlo más tarde.',
     );
     return '$_temp0';
@@ -1162,8 +1085,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get exportConfirmTitle => '¿Exportar archivos descifrados?';
 
   @override
-  String get exportConfirmBody =>
-      'Cada archivo se escribirá como texto plano en la carpeta que elijas. Esa copia descifrada queda fuera de la bóveda hasta que la borres.';
+  String get exportConfirmBody => 'Cada archivo se escribirá como texto plano en la carpeta que elijas. Esa copia descifrada queda fuera de la bóveda hasta que la borres.';
 
   @override
   String get exportConfirmAction => 'Elegir carpeta';
@@ -1195,8 +1117,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get trashPurgeFailed =>
-      'No se pudo eliminar permanentemente ese elemento.';
+  String get trashPurgeFailed => 'No se pudo eliminar permanentemente ese elemento.';
 
   @override
   String get rewindTitle => 'Rebobinar';
@@ -1208,12 +1129,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get rewindEmptyTitle => 'Aún no hay historial.';
 
   @override
-  String get rewindEmptyBody =>
-      'Los cambios de esta carpeta aparecerán aquí cuando los hagas.';
+  String get rewindEmptyBody => 'Los cambios de esta carpeta aparecerán aquí cuando los hagas.';
 
   @override
-  String get rewindNothingAtTime =>
-      'No había nada en esta carpeta en este momento.';
+  String get rewindNothingAtTime => 'No había nada en esta carpeta en este momento.';
 
   @override
   String get rewindRestoreName => 'Restaurar nombre';
@@ -1227,12 +1146,10 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get rewindRenameFailed =>
-      'No se pudo cambiar el nombre de ese elemento.';
+  String get rewindRenameFailed => 'No se pudo cambiar el nombre de ese elemento.';
 
   @override
-  String get healthRepairNone =>
-      'No se pudo reparar ninguna parte. Es posible que falte la paridad o que esté dañada.';
+  String get healthRepairNone => 'No se pudo reparar ninguna parte. Es posible que falte la paridad o que esté dañada.';
 
   @override
   String get healthRepairedOne => 'Se reparó 1 parte con la paridad.';
@@ -1243,8 +1160,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get healthRepairFailed =>
-      'No se pudo completar la reparación. Inténtalo de nuevo.';
+  String get healthRepairFailed => 'No se pudo completar la reparación. Inténtalo de nuevo.';
 
   @override
   String get healthUnknownFile => 'Archivo desconocido';
@@ -1274,8 +1190,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get healthIssuesSection => 'Problemas';
 
   @override
-  String get healthParityInfo =>
-      'Orbit guarda paridad para archivos de varias partes. Reparar reconstruye una parte faltante con las partes que quedan y la paridad. Si falta la paridad o faltan demasiadas partes, Orbit lo indica y no cambia nada.';
+  String get healthParityInfo => 'Orbit guarda paridad para archivos de varias partes. Reparar reconstruye una parte faltante con las partes que quedan y la paridad. Si falta la paridad o faltan demasiadas partes, Orbit lo indica y no cambia nada.';
 
   @override
   String get healthRepairing => 'Reparando...';
@@ -1284,8 +1199,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get healthRepairButton => 'Reparar partes faltantes';
 
   @override
-  String get healthStatusFailed =>
-      'No se pudo completar el análisis. Inténtalo de nuevo.';
+  String get healthStatusFailed => 'No se pudo completar el análisis. Inténtalo de nuevo.';
 
   @override
   String get healthStatusChecking => 'Comprobando las partes guardadas...';
@@ -1297,8 +1211,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get healthStatusNothingToCheck => 'Aún no hay nada que comprobar.';
 
   @override
-  String get healthStatusAllIntact =>
-      'Todas las partes comprobadas están intactas.';
+  String get healthStatusAllIntact => 'Todas las partes comprobadas están intactas.';
 
   @override
   String get healthStatusOneNeedsAttention => '1 parte necesita atención.';
@@ -1312,8 +1225,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get healthLastCheckedReading => 'Leyendo solo el texto cifrado local.';
 
   @override
-  String get healthLastCheckedImportThenScan =>
-      'Importa un archivo y luego analiza de nuevo.';
+  String get healthLastCheckedImportThenScan => 'Importa un archivo y luego analiza de nuevo.';
 
   @override
   String healthLastChecked(String time) {
@@ -1321,8 +1233,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get healthRingSemanticsNoParts =>
-      'Salud de la bóveda, ninguna parte comprobada';
+  String get healthRingSemanticsNoParts => 'Salud de la bóveda, ninguna parte comprobada';
 
   @override
   String healthRingSemanticsPercent(int percent) {
@@ -1403,15 +1314,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get transfersEmptyTitle => 'No hay nada en tránsito';
 
   @override
-  String get transfersEmptyBody =>
-      'Los archivos que importas aparecen aquí. Las subidas se ejecutan mientras Orbit está abierto y conservan su lugar si sales de esta pantalla.';
+  String get transfersEmptyBody => 'Los archivos que importas aparecen aquí. Las subidas se ejecutan mientras Orbit está abierto y conservan su lugar si sales de esta pantalla.';
 
   @override
   String get transfersBrowseLibrary => 'Explorar biblioteca';
 
   @override
-  String get transfersActionUnavailable =>
-      'Esa acción no está disponible en este momento.';
+  String get transfersActionUnavailable => 'Esa acción no está disponible en este momento.';
 
   @override
   String get transfersCompletedSection => 'Completadas';
@@ -1526,8 +1435,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsOcrTitle => 'OCR en el dispositivo';
 
   @override
-  String get settingsOcrSubtitle =>
-      'Reconoce texto en fotos y PDF en este teléfono. El texto y las etiquetas se guardan en tu base de datos cifrada y nada se envía a un servidor.';
+  String get settingsOcrSubtitle => 'Reconoce texto en fotos y PDF en este teléfono. El texto y las etiquetas se guardan en tu base de datos cifrada y nada se envía a un servidor.';
 
   @override
   String get settingsOcrSemantics => 'OCR en el dispositivo';
@@ -1542,15 +1450,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsResilientTitle => 'Modo resistente';
 
   @override
-  String get settingsResilientSubtitle =>
-      'Guarda fragmentos de paridad cifrados en un segundo canal privado de Telegram para poder reconstruir partes faltantes. Disponible para bóvedas en Telegram. Vuelve a abrir la bóveda para aplicarlo.';
+  String get settingsResilientSubtitle => 'Guarda fragmentos de paridad cifrados en un segundo canal privado de Telegram para poder reconstruir partes faltantes. Disponible para bóvedas en Telegram. Vuelve a abrir la bóveda para aplicarlo.';
 
   @override
   String get settingsResilientSemantics => 'Modo resistente';
 
   @override
-  String get settingsResilientSaveFailed =>
-      'No se pudo guardar el ajuste del modo resistente.';
+  String get settingsResilientSaveFailed => 'No se pudo guardar el ajuste del modo resistente.';
 
   @override
   String get viewerOcrTooltip => 'Reconocer texto';
@@ -1559,15 +1465,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get ocrSheetTitle => 'OCR en el dispositivo';
 
   @override
-  String get ocrNotice =>
-      'Funciona en este teléfono. El texto y las etiquetas reconocidos permanecen en tu base de datos cifrada de la bóveda.';
+  String get ocrNotice => 'Funciona en este teléfono. El texto y las etiquetas reconocidos permanecen en tu base de datos cifrada de la bóveda.';
 
   @override
   String get ocrScanning => 'Leyendo texto en este dispositivo...';
 
   @override
-  String get ocrUnavailable =>
-      'El OCR en el dispositivo no está disponible en este teléfono.';
+  String get ocrUnavailable => 'El OCR en el dispositivo no está disponible en este teléfono.';
 
   @override
   String get ocrFailed => 'No se pudo leer texto de este archivo.';
@@ -1599,8 +1503,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get ocrScanAgain => 'Escanear de nuevo';
 
   @override
-  String get ocrSaveFailed =>
-      'No se pudieron guardar las etiquetas en este teléfono.';
+  String get ocrSaveFailed => 'No se pudieron guardar las etiquetas en este teléfono.';
 
   @override
   String get ocrSave => 'Guardar';
@@ -1704,15 +1607,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get hiddenEmptyTitle => 'No hay elementos ocultos';
 
   @override
-  String get hiddenEmptyBody =>
-      'Los elementos que ocultas de la biblioteca aparecen aquí.';
+  String get hiddenEmptyBody => 'Los elementos que ocultas de la biblioteca aparecen aquí.';
 
   @override
   String get favoritesEmptyTitle => 'No hay favoritos aún';
 
   @override
-  String get favoritesEmptyBody =>
-      'Marca archivos y carpetas para encontrarlos aquí.';
+  String get favoritesEmptyBody => 'Marca archivos y carpetas para encontrarlos aquí.';
 
   @override
   String get hiddenUnhideButton => 'Mostrar';
@@ -1779,8 +1680,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get historyEmptyTitle => 'Aún no hay historial';
 
   @override
-  String get historyEmptyBody =>
-      'Los cambios de este elemento aparecerán aquí.';
+  String get historyEmptyBody => 'Los cambios de este elemento aparecerán aquí.';
 
   @override
   String get favoriteRemove => 'Quitar de favoritos';
@@ -1820,8 +1720,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get batchRenameFailed =>
-      'No se pudo cambiar el nombre de esos elementos.';
+  String get batchRenameFailed => 'No se pudo cambiar el nombre de esos elementos.';
 
   @override
   String movedCountToTrash(int count) {
@@ -1870,19 +1769,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String get openOutsideTitle => '¿Abrir fuera de Orbit?';
 
   @override
-  String get outboundConfirmBody =>
-      'Orbit descifrará una copia en texto plano en una carpeta temporal para que otra app pueda leerla. Ese texto plano sale del cifrado de Orbit mientras exista fuera de la bóveda.';
+  String get outboundConfirmBody => 'Orbit descifrará una copia en texto plano en una carpeta temporal para que otra app pueda leerla. Ese texto plano sale del cifrado de Orbit mientras exista fuera de la bóveda.';
 
   @override
-  String get recentShareConfirmBody =>
-      'Esto descifra una copia en texto plano en el almacenamiento temporal de Orbit, donde otras apps pueden leerla. La copia permanece en este teléfono.';
+  String get recentShareConfirmBody => 'Esto descifra una copia en texto plano en el almacenamiento temporal de Orbit, donde otras apps pueden leerla. La copia permanece en este teléfono.';
 
   @override
   String get shareSelectFiles => 'Selecciona archivos para compartir.';
 
   @override
-  String get shareUnavailable =>
-      'Compartir no está disponible en este momento.';
+  String get shareUnavailable => 'Compartir no está disponible en este momento.';
 
   @override
   String get shareFilesFailed => 'No se pudieron compartir esos archivos.';
@@ -1971,8 +1867,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get archiveEmptyTitle => 'Archivo vacío';
 
   @override
-  String get archiveEmptyBody =>
-      'Este archivo ZIP no tiene entradas para extraer.';
+  String get archiveEmptyBody => 'Este archivo ZIP no tiene entradas para extraer.';
 
   @override
   String get archiveExtractionComplete => 'Extracción completada';
@@ -2032,12 +1927,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get storageEmptyTitle => 'Aún no se usa almacenamiento';
 
   @override
-  String get storageEmptyBody =>
-      'Los archivos que añadas aparecerán aquí con tamaños, carpetas y duplicados.';
+  String get storageEmptyBody => 'Los archivos que añadas aparecerán aquí con tamaños, carpetas y duplicados.';
 
   @override
-  String get storageLoadFailed =>
-      'No se pudieron cargar los detalles de almacenamiento.';
+  String get storageLoadFailed => 'No se pudieron cargar los detalles de almacenamiento.';
 
   @override
   String get storageStoredInVault => 'Guardado en tu bóveda';
@@ -2046,8 +1939,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get storageInTrash => 'En la Papelera';
 
   @override
-  String get storageInTrashSubtitle =>
-      'Archivos eliminados retenidos hasta que se vacíe la Papelera.';
+  String get storageInTrashSubtitle => 'Archivos eliminados retenidos hasta que se vacíe la Papelera.';
 
   @override
   String get storageByCategory => 'Por categoría';
@@ -2099,8 +1991,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get tagsNothingToRename => 'Nada que renombrar.';
 
   @override
-  String get tagsRenameFailed =>
-      'No se pudo cambiar el nombre de esa etiqueta.';
+  String get tagsRenameFailed => 'No se pudo cambiar el nombre de esa etiqueta.';
 
   @override
   String get tagsDeleteConfirmTitle => '¿Eliminar etiqueta?';
@@ -2122,8 +2013,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get tagsFilesLoadFailed =>
-      'No se pudieron cargar los archivos de esta etiqueta.';
+  String get tagsFilesLoadFailed => 'No se pudieron cargar los archivos de esta etiqueta.';
 
   @override
   String get tagsFilesEmpty => 'No se encontraron archivos para esta etiqueta.';
@@ -2138,8 +2028,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get tagsEmptyTitle => 'Aún no hay etiquetas';
 
   @override
-  String get tagsEmptyBody =>
-      'Las etiquetas creadas por OCR o añadidas a archivos aparecen aquí.';
+  String get tagsEmptyBody => 'Las etiquetas creadas por OCR o añadidas a archivos aparecen aquí.';
 
   @override
   String get tagsNoMatchesTitle => 'No hay etiquetas coincidentes';
@@ -2210,8 +2099,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get viewerActionsSyncNote =>
-      'Los cambios se sincronizan con tu bóveda cifrada.';
+  String get viewerActionsSyncNote => 'Los cambios se sincronizan con tu bóveda cifrada.';
 
   @override
   String get viewerDetailsFormat => 'Formato';
@@ -2240,8 +2128,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get viewerFilmstripTitle => 'Tira de miniaturas';
 
   @override
-  String get viewerFilmstripBody =>
-      'Muestra miniaturas cercanas encima de las acciones.';
+  String get viewerFilmstripBody => 'Muestra miniaturas cercanas encima de las acciones.';
 
   @override
   String get viewerAutoplayTitle => 'Reproducir videos automáticamente';
@@ -2256,12 +2143,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get viewerLoopBody => 'Reinicia un video cuando termina.';
 
   @override
-  String get viewerSettingsSaveFailed =>
-      'No se pudieron guardar los ajustes del visor.';
+  String get viewerSettingsSaveFailed => 'No se pudieron guardar los ajustes del visor.';
 
   @override
-  String get viewerFileStillSafeInVault =>
-      'El archivo sigue a salvo en tu bóveda.';
+  String get viewerFileStillSafeInVault => 'El archivo sigue a salvo en tu bóveda.';
 
   @override
   String get viewerNoMatches => 'Sin coincidencias';
@@ -2305,8 +2190,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get documentCloseFind => 'Cerrar búsqueda';
 
   @override
-  String get pdfOnlyWebEmailLinks =>
-      'Solo se pueden abrir enlaces web y de correo.';
+  String get pdfOnlyWebEmailLinks => 'Solo se pueden abrir enlaces web y de correo.';
 
   @override
   String get pdfOpenExternalLinkTitle => '¿Abrir enlace externo?';
@@ -2341,8 +2225,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get pdfOpenFailedTitle => 'No se pudo abrir este PDF.';
 
   @override
-  String get pdfPasswordNeededBody =>
-      'Este PDF necesita una contraseña para abrirse. El archivo sigue a salvo en tu bóveda.';
+  String get pdfPasswordNeededBody => 'Este PDF necesita una contraseña para abrirse. El archivo sigue a salvo en tu bóveda.';
 
   @override
   String get pdfSearchHint => 'Buscar en el documento';
@@ -2374,8 +2257,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get pdfPasswordRequired => 'Se requiere contraseña';
 
   @override
-  String get pdfPasswordWrong =>
-      'Esa contraseña no funcionó. Inténtalo de nuevo.';
+  String get pdfPasswordWrong => 'Esa contraseña no funcionó. Inténtalo de nuevo.';
 
   @override
   String get pdfPasswordProtected => 'Este PDF está protegido con contraseña.';
@@ -2407,8 +2289,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get mediaPlayingInBackground => 'Reproduciendo en segundo plano';
 
   @override
-  String get mediaBackgroundUnavailable =>
-      'Reproducción en segundo plano no disponible';
+  String get mediaBackgroundUnavailable => 'Reproducción en segundo plano no disponible';
 
   @override
   String get mediaTracksTitle => 'Audio y subtítulos';
@@ -2429,8 +2310,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get mediaOpening => 'Abriendo contenido multimedia';
 
   @override
-  String get mediaCannotPlay =>
-      'Este teléfono no puede reproducir este archivo.';
+  String get mediaCannotPlay => 'Este teléfono no puede reproducir este archivo.';
 
   @override
   String get mediaUnlockControls => 'Desbloquear controles';
@@ -2527,52 +2407,43 @@ class AppLocalizationsEs extends AppLocalizations {
   String get lockSubtitle => 'Orbit está bloqueado';
 
   @override
-  String get lockDescription =>
-      'Verifica el bloqueo de pantalla para abrir tu bóveda.';
+  String get lockDescription => 'Verifica el bloqueo de pantalla para abrir tu bóveda.';
 
   @override
-  String get lockScreenBody =>
-      'Verifica el bloqueo de pantalla para acceder a tu bóveda.';
+  String get lockScreenBody => 'Verifica el bloqueo de pantalla para acceder a tu bóveda.';
 
   @override
   String get lockAuthCanceled => 'Autenticación cancelada. Inténtalo de nuevo.';
 
   @override
-  String get settingsAppLockSaveFailed =>
-      'No se pudo guardar la configuración del bloqueo de la app.';
+  String get settingsAppLockSaveFailed => 'No se pudo guardar la configuración del bloqueo de la app.';
 
   @override
-  String get settingsAppLockNoScreenLock =>
-      'Primero configura un bloqueo de pantalla en tu teléfono.';
+  String get settingsAppLockNoScreenLock => 'Primero configura un bloqueo de pantalla en tu teléfono.';
 
   @override
   String get settingsAppLockEnableTitle => 'Activar bloqueo de la app';
 
   @override
-  String get settingsAppLockConfirmSubtitle =>
-      'Confirma tu bloqueo de pantalla';
+  String get settingsAppLockConfirmSubtitle => 'Confirma tu bloqueo de pantalla';
 
   @override
-  String get settingsAppLockConfirmDescription =>
-      'Orbit pedirá tu bloqueo de pantalla para abrirse.';
+  String get settingsAppLockConfirmDescription => 'Orbit pedirá tu bloqueo de pantalla para abrirse.';
 
   @override
-  String get settingsAppLockVerifyFailed =>
-      'No se pudo verificar tu bloqueo de pantalla.';
+  String get settingsAppLockVerifyFailed => 'No se pudo verificar tu bloqueo de pantalla.';
 
   @override
   String get settingsAppLockTitle => 'Bloqueo de la app';
 
   @override
-  String get settingsAppLockSubtitle =>
-      'Pedir tu bloqueo de pantalla para abrir Orbit';
+  String get settingsAppLockSubtitle => 'Pedir tu bloqueo de pantalla para abrir Orbit';
 
   @override
   String get settingsBlockScreenshotsTitle => 'Bloquear capturas de pantalla';
 
   @override
-  String get settingsBlockScreenshotsSubtitle =>
-      'Oculta Orbit en capturas de pantalla y apps recientes';
+  String get settingsBlockScreenshotsSubtitle => 'Oculta Orbit en capturas de pantalla y apps recientes';
 
   @override
   String get settingsLockAfter => 'Bloquear tras';
@@ -2611,15 +2482,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get shareFoldersUnsupported => 'No se pueden compartir carpetas.';
 
   @override
-  String get shareLimitExceeded =>
-      'Puedes compartir hasta 50 archivos a la vez.';
+  String get shareLimitExceeded => 'Puedes compartir hasta 50 archivos a la vez.';
 
   @override
   String get shareOrbitFilesTitle => 'Compartir archivos de Orbit';
 
   @override
-  String get sharePrepareFailed =>
-      'No se pudo preparar ese archivo para compartir.';
+  String get sharePrepareFailed => 'No se pudo preparar ese archivo para compartir.';
 
   @override
   String trashDeletedOn(String date) {
@@ -2667,8 +2536,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get mediaRemoveChannelTitle => '¿Quitar este canal?';
 
   @override
-  String get mediaRemoveChannelBody =>
-      'Sus títulos salen de tu biblioteca multimedia. Nada cambia en Telegram.';
+  String get mediaRemoveChannelBody => 'Sus títulos salen de tu biblioteca multimedia. Nada cambia en Telegram.';
 
   @override
   String mediaFileCount(int count) {
@@ -2676,20 +2544,16 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get mediaTelegramProblem =>
-      'No se pudo leer de Telegram. Se muestra lo guardado. Desliza hacia abajo para reintentar.';
+  String get mediaTelegramProblem => 'No se pudo leer de Telegram. Se muestra lo guardado. Desliza hacia abajo para reintentar.';
 
   @override
-  String get mediaNeedToken =>
-      'Los carteles y títulos necesitan una clave de TMDB. Toca el icono de la llave para añadirla.';
+  String get mediaNeedToken => 'Los carteles y títulos necesitan una clave de TMDB. Toca el icono de la llave para añadirla.';
 
   @override
-  String get mediaBadToken =>
-      'TMDB rechazó la clave. Toca el icono de la llave para introducirla de nuevo.';
+  String get mediaBadToken => 'TMDB rechazó la clave. Toca el icono de la llave para introducirla de nuevo.';
 
   @override
-  String get mediaOffline =>
-      'No se pudo conectar con TMDB. Se muestra lo guardado. Desliza hacia abajo para reintentar.';
+  String get mediaOffline => 'No se pudo conectar con TMDB. Se muestra lo guardado. Desliza hacia abajo para reintentar.';
 
   @override
   String get mediaTokenTitle => 'Clave de TMDB';
@@ -2707,8 +2571,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get mediaEmptyTitle => 'Aún no hay canales';
 
   @override
-  String get mediaEmptyBody =>
-      'Elige un canal o grupo al que te hayas unido para crear tu biblioteca.';
+  String get mediaEmptyBody => 'Elige un canal o grupo al que te hayas unido para crear tu biblioteca.';
 
   @override
   String get mediaTrendingMovies => 'Películas en tendencia';
@@ -2737,12 +2600,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get mediaSearchTitle => 'Buscar por título';
 
   @override
-  String get mediaNoResults =>
-      'No se encontró nada. Prueba con menos palabras.';
+  String get mediaNoResults => 'No se encontró nada. Prueba con menos palabras.';
 
   @override
-  String get mediaNeedEpisode =>
-      'Introduce primero la temporada y el episodio.';
+  String get mediaNeedEpisode => 'Introduce primero la temporada y el episodio.';
 
   @override
   String get mediaSeasonField => 'Temporada';

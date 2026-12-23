@@ -102,8 +102,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get storageOpenFailureTitle => 'Orbit could not open app storage';
 
   @override
-  String get storageOpenFailureBody =>
-      'Free up a little space or restart the app, then try again.';
+  String get storageOpenFailureBody => 'Free up a little space or restart the app, then try again.';
 
   @override
   String get shareAddFailed => 'Could not add that file.';
@@ -118,55 +117,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bootstrapRetrySemantics => 'Retry opening the vault';
 
   @override
-  String get bootstrapStartOverSemantics =>
-      'Start over and remove local access';
+  String get bootstrapStartOverSemantics => 'Start over and remove local access';
 
   @override
-  String get bootstrapStartOverRemoveSemantics =>
-      'Remove local access and start over';
+  String get bootstrapStartOverRemoveSemantics => 'Remove local access and start over';
 
   @override
   String get startOverTitle => 'Start over?';
 
   @override
-  String get startOverDetailNoSession =>
-      'This removes the saved key and Telegram session data on this device. Vault files stay until you restore a phrase or clear app storage.';
+  String get startOverDetailNoSession => 'This removes the saved key and Telegram session data on this device. Vault files stay until you restore a phrase or clear app storage.';
 
   @override
-  String get startOverDetailWithSession =>
-      'This deletes this vault’s local data, the saved key, and Telegram session data on this device. You can restore it later with your recovery phrase.';
+  String get startOverDetailWithSession => 'This deletes this vault’s local data, the saved key, and Telegram session data on this device. You can restore it later with your recovery phrase.';
 
   @override
-  String get bootstrapFailureKeyRead =>
-      'The saved vault key could not be read.';
+  String get bootstrapFailureKeyRead => 'The saved vault key could not be read.';
 
   @override
-  String get bootstrapFailureVaultRead =>
-      'The vault files could not be read. Try again.';
+  String get bootstrapFailureVaultRead => 'The vault files could not be read. Try again.';
 
   @override
-  String get bootstrapFailureTelegramNotReady =>
-      'Telegram is not ready. Try again.';
+  String get bootstrapFailureTelegramNotReady => 'Telegram is not ready. Try again.';
 
   @override
-  String get bootstrapFailureGeneric =>
-      'Something went wrong while opening the vault.';
+  String get bootstrapFailureGeneric => 'Something went wrong while opening the vault.';
 
   @override
-  String get bootstrapFailureVaultFolderMissing =>
-      'The local vault folder could not be found.';
+  String get bootstrapFailureVaultFolderMissing => 'The local vault folder could not be found.';
 
   @override
-  String get bootstrapFailureResetFailed =>
-      'The local vault could not be reset.';
+  String get bootstrapFailureResetFailed => 'The local vault could not be reset.';
 
   @override
-  String get bootstrapFailureVaultNotFoundTelegram =>
-      'No backup was found for this phrase in your Telegram channels. Check the phrase and the Telegram account, then tap Retry. Start over creates a new vault.';
+  String get bootstrapFailureVaultNotFoundTelegram => 'No backup was found for this phrase in your Telegram channels. Check the phrase and the Telegram account, then tap Retry. Start over creates a new vault.';
 
   @override
-  String get bootstrapFailureVaultNotFoundLocal =>
-      'No vault data was found on this device for this phrase. If this vault was backed up to Telegram, choose Start over, connect Telegram first, then restore.';
+  String get bootstrapFailureVaultNotFoundLocal => 'No vault data was found on this device for this phrase. If this vault was backed up to Telegram, choose Start over, connect Telegram first, then restore.';
 
   @override
   String get tabLibrary => 'Library';
@@ -212,8 +199,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeDark => 'Dark';
 
   @override
-  String get themeFollowingPhone =>
-      'Following this phone. Choose Light or Dark to override.';
+  String get themeFollowingPhone => 'Following this phone. Choose Light or Dark to override.';
 
   @override
   String get themeDarkOn => 'Dark colors are on for Orbit.';
@@ -228,8 +214,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsDynamicColorTitle => 'Dynamic color';
 
   @override
-  String get settingsDynamicColorSubtitle =>
-      'Match your wallpaper colors on Android 12 and newer.';
+  String get settingsDynamicColorSubtitle => 'Match your wallpaper colors on Android 12 and newer.';
 
   @override
   String get settingsDynamicColorSemantics => 'Dynamic color from wallpaper';
@@ -259,15 +244,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recoveryPhraseTitle => 'Recovery phrase';
 
   @override
-  String get settingsRecoveryPhraseSubtitle =>
-      'Show or copy the 24 words that restore this vault.';
+  String get settingsRecoveryPhraseSubtitle => 'Show or copy the 24 words that restore this vault.';
 
   @override
   String get settingsLocalIndexTitle => 'Local index';
 
   @override
-  String get settingsLocalIndexSubtitle =>
-      'Names, sizes, and folders sit in an encrypted SQLCipher database on this phone. File contents stay sealed.';
+  String get settingsLocalIndexSubtitle => 'Names, sizes, and folders sit in an encrypted SQLCipher database on this phone. File contents stay sealed.';
 
   @override
   String get settingsBackupSection => 'Backup';
@@ -276,8 +259,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsBackupWifiTitle => 'Wi-Fi only';
 
   @override
-  String get settingsBackupWifiSubtitle =>
-      'Upload only while connected to Wi-Fi.';
+  String get settingsBackupWifiSubtitle => 'Upload only while connected to Wi-Fi.';
 
   @override
   String get settingsBackupWifiSemantics => 'Wi-Fi only uploads';
@@ -304,22 +286,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsTelegramBackupTitle => 'Back up to Telegram';
 
   @override
-  String get settingsTelegramBackupSubtitle =>
-      'Store encrypted files in your own private channel. Same recovery phrase.';
+  String get settingsTelegramBackupSubtitle => 'Store encrypted files in your own private channel. Same recovery phrase.';
 
   @override
   String get settingsTelegramConnectedTitle => 'Telegram backup connected';
 
   @override
-  String get settingsTelegramConnectedSubtitle =>
-      'Encrypted files are stored in your own private Telegram channel.';
+  String get settingsTelegramConnectedSubtitle => 'Encrypted files are stored in your own private Telegram channel.';
 
   @override
   String get settingsTelegramConfirmTitle => 'Back up to Telegram?';
 
   @override
-  String get settingsTelegramConfirmBody =>
-      'You will sign in with your phone. Orbit will create a private channel, upload your encrypted files, and keep the same recovery phrase.';
+  String get settingsTelegramConfirmBody => 'You will sign in with your phone. Orbit will create a private channel, upload your encrypted files, and keep the same recovery phrase.';
 
   @override
   String get settingsTelegramConfirmAction => 'Continue';
@@ -328,8 +307,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsTelegramProgressTitle => 'Backing up to Telegram';
 
   @override
-  String get settingsTelegramProgressBody =>
-      'Keep the app open while encrypted files upload.';
+  String get settingsTelegramProgressBody => 'Keep the app open while encrypted files upload.';
 
   @override
   String get settingsTelegramProgressPreparing => 'Preparing your backup...';
@@ -340,8 +318,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get settingsTelegramMigrateFailed =>
-      'Could not back up to Telegram. Your vault is still local on this phone. Check your connection and try again.';
+  String get settingsTelegramMigrateFailed => 'Could not back up to Telegram. Your vault is still local on this phone. Check your connection and try again.';
 
   @override
   String get settingsDataSection => 'Data';
@@ -350,26 +327,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsTrashTitle => 'Trash';
 
   @override
-  String get settingsTrashSubtitle =>
-      'Restore items or delete them permanently.';
+  String get settingsTrashSubtitle => 'Restore items or delete them permanently.';
 
   @override
   String get transfersTitle => 'Transfers';
 
   @override
-  String get settingsTransfersSubtitle =>
-      'See uploads, pause or cancel them, and check completed files.';
+  String get settingsTransfersSubtitle => 'See uploads, pause or cancel them, and check completed files.';
 
   @override
   String get settingsExportTitle => 'Export decrypted';
 
   @override
-  String get settingsExportSubtitleProgress =>
-      'Writing files to the folder you chose...';
+  String get settingsExportSubtitleProgress => 'Writing files to the folder you chose...';
 
   @override
-  String get settingsExportSubtitle =>
-      'Write every file as plaintext into a folder you pick.';
+  String get settingsExportSubtitle => 'Write every file as plaintext into a folder you pick.';
 
   @override
   String get settingsVaultSection => 'Vault';
@@ -378,8 +351,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsHealthTitle => 'Health';
 
   @override
-  String get settingsHealthSubtitle =>
-      'Verify that stored parts still decrypt.';
+  String get settingsHealthSubtitle => 'Verify that stored parts still decrypt.';
 
   @override
   String get settingsAboutSection => 'About';
@@ -391,15 +363,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsWhereFilesTitle => 'Where files live';
 
   @override
-  String get settingsWhereFilesSubtitle =>
-      'Local vaults stay on this phone. Connect Telegram during setup or in Settings to store encrypted files in your own channel.';
+  String get settingsWhereFilesSubtitle => 'Local vaults stay on this phone. Connect Telegram during setup or in Settings to store encrypted files in your own channel.';
 
   @override
   String get settingsDesignGalleryTitle => 'Design gallery';
 
   @override
-  String get settingsDesignGallerySubtitle =>
-      'Colour, type, buttons, chips, tiles, and states.';
+  String get settingsDesignGallerySubtitle => 'Colour, type, buttons, chips, tiles, and states.';
 
   @override
   String get settingsSourceCodeTitle => 'Source code';
@@ -408,15 +378,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsMitTitle => 'MIT license';
 
   @override
-  String get settingsMitSubtitle =>
-      'Orbit is released under the MIT license. The full text ships in the source repository.';
+  String get settingsMitSubtitle => 'Orbit is released under the MIT license. The full text ships in the source repository.';
 
   @override
   String get settingsTelegramApiTitle => 'Telegram API';
 
   @override
-  String get settingsTelegramApiSubtitle =>
-      'Telegram sign-in uses the Telegram API. Orbit is not affiliated with or endorsed by Telegram.';
+  String get settingsTelegramApiSubtitle => 'Telegram sign-in uses the Telegram API. Orbit is not affiliated with or endorsed by Telegram.';
 
   @override
   String get settingsSourceCopied => 'Source link copied.';
@@ -479,8 +447,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateWhatsNew => 'What\'s new';
 
   @override
-  String get updateHighlightsFallback =>
-      'Bug fixes and performance improvements.';
+  String get updateHighlightsFallback => 'Bug fixes and performance improvements.';
 
   @override
   String updateVersionOnly(String version) {
@@ -511,8 +478,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateInstall => 'Install';
 
   @override
-  String get updatePermissionMessage =>
-      'Allow Orbit to install apps in the next screen, then return here. Installation continues automatically.';
+  String get updatePermissionMessage => 'Allow Orbit to install apps in the next screen, then return here. Installation continues automatically.';
 
   @override
   String get updatePermissionSettings => 'Open permission settings';
@@ -546,8 +512,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recoveryShowButton => 'Show recovery phrase';
 
   @override
-  String get recoveryNeedWords =>
-      'You need these words to open the vault on another phone. Orbit cannot reset them for you.';
+  String get recoveryNeedWords => 'You need these words to open the vault on another phone. Orbit cannot reset them for you.';
 
   @override
   String get recoveryCopied => 'Copied recovery phrase';
@@ -559,35 +524,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recoveryHide => 'Hide recovery phrase';
 
   @override
-  String get recoveryWarning =>
-      'Anyone with these 24 words can read your vault. Keep them private and never share them.';
+  String get recoveryWarning => 'Anyone with these 24 words can read your vault. Keep them private and never share them.';
 
   @override
   String get onboardingCreateFailed => 'Could not create the vault. Try again.';
 
   @override
-  String get onboardingPhraseReadFailed =>
-      'That phrase could not be read. Try again.';
+  String get onboardingPhraseReadFailed => 'That phrase could not be read. Try again.';
 
   @override
-  String get onboardingSaveKeyFailed =>
-      'Could not save the vault key. Try again.';
+  String get onboardingSaveKeyFailed => 'Could not save the vault key. Try again.';
 
   @override
-  String get restoreErrorWrongWordCount =>
-      'A recovery phrase has 24 words. Check the count and try again.';
+  String get restoreErrorWrongWordCount => 'A recovery phrase has 24 words. Check the count and try again.';
 
   @override
-  String get restoreErrorUnknownWord =>
-      'One of those words is not in the recovery word list.';
+  String get restoreErrorUnknownWord => 'One of those words is not in the recovery word list.';
 
   @override
-  String get restoreErrorBadChecksum =>
-      'Those words do not form a valid recovery phrase.';
+  String get restoreErrorBadChecksum => 'Those words do not form a valid recovery phrase.';
 
   @override
-  String get welcomeTagline =>
-      'Save your files privately in your own Telegram account. Everything stays encrypted.';
+  String get welcomeTagline => 'Save your files privately in your own Telegram account. Everything stays encrypted.';
 
   @override
   String get welcomeNoAccount => 'No Orbit account. No Orbit server.';
@@ -611,8 +569,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restoreTitle => 'Restore a vault';
 
   @override
-  String get restoreSubtitle =>
-      'Enter the 24 word recovery phrase you saved when you created this vault.';
+  String get restoreSubtitle => 'Enter the 24 word recovery phrase you saved when you created this vault.';
 
   @override
   String get restorePhraseHelper => '24 words, separated by spaces.';
@@ -621,12 +578,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restoringVault => 'Restoring vault...';
 
   @override
-  String get restoreTelegramConnectedDetail =>
-      'Telegram account connected. Restore to open your vault.';
+  String get restoreTelegramConnectedDetail => 'Telegram account connected. Restore to open your vault.';
 
   @override
-  String get restoreTelegramConnectDetail =>
-      'Saved in a Telegram channel? Connect the same account first, then enter your phrase.';
+  String get restoreTelegramConnectDetail => 'Saved in a Telegram channel? Connect the same account first, then enter your phrase.';
 
   @override
   String get restoreTelegramConnected => 'Telegram connected';
@@ -650,19 +605,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get telegramRestoreExisting => 'Restore existing vault';
 
   @override
-  String get telegramRestoreExistingHelper =>
-      'Use your 24-word recovery phrase.';
+  String get telegramRestoreExistingHelper => 'Use your 24-word recovery phrase.';
 
   @override
   String get telegramFilledFromClipboard => 'Filled from clipboard.';
 
   @override
-  String get telegramBrowserFailed =>
-      'Could not open a browser. Visit my.telegram.org/apps';
+  String get telegramBrowserFailed => 'Could not open a browser. Visit my.telegram.org/apps';
 
   @override
-  String get telegramCouldNotContinue =>
-      'Could not connect to Telegram. Try again.';
+  String get telegramCouldNotContinue => 'Could not connect to Telegram. Try again.';
 
   @override
   String get telegramEnterApiId => 'Enter a valid API ID.';
@@ -671,12 +623,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get telegramEnterApiHash => 'Enter your API hash.';
 
   @override
-  String get telegramMissingCredentials =>
-      'Sign-in could not start. Try again.';
+  String get telegramMissingCredentials => 'Sign-in could not start. Try again.';
 
   @override
-  String get telegramSaveCredentialsFailed =>
-      'Could not save your Telegram sign-in. Try again.';
+  String get telegramSaveCredentialsFailed => 'Could not save your Telegram sign-in. Try again.';
 
   @override
   String get telegramEnterPhone => 'Enter your phone number.';
@@ -694,15 +644,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get telegramOtherDeviceTitle => 'Sign in another way';
 
   @override
-  String get telegramOtherDeviceMessage =>
-      'QR sign-in is not supported yet. Go back and sign in with a phone code.';
+  String get telegramOtherDeviceMessage => 'QR sign-in is not supported yet. Go back and sign in with a phone code.';
 
   @override
   String get telegramRegistrationTitle => 'Registration needed';
 
   @override
-  String get telegramRegistrationMessage =>
-      'Telegram asked you to register this number. This version cannot finish registration. Go back and try another number.';
+  String get telegramRegistrationMessage => 'Telegram asked you to register this number. This version cannot finish registration. Go back and try another number.';
 
   @override
   String get telegramFinishingSignIn => 'Finishing sign-in...';
@@ -711,26 +659,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get telegramSignInEndedTitle => 'Telegram sign-in ended';
 
   @override
-  String get telegramSignInEndedMessage =>
-      'This sign-in attempt ended. Go back and try again.';
+  String get telegramSignInEndedMessage => 'This sign-in attempt ended. Go back and try again.';
 
   @override
   String get telegramConnecting => 'Connecting to Telegram...';
 
   @override
-  String get telegramCredentialsSubtitle =>
-      'Enter your own Telegram app details to continue.';
+  String get telegramCredentialsSubtitle => 'Enter your own Telegram app details to continue.';
 
   @override
-  String get telegramLegalDisclosure =>
-      'Orbit is not affiliated with Telegram.';
+  String get telegramLegalDisclosure => 'Orbit is not affiliated with Telegram.';
 
   @override
   String get telegramOpenApiPage => 'Open my.telegram.org';
 
   @override
-  String get telegramApiSteps =>
-      '1. Sign in in the browser.\n2. Open API development tools and create an app.\n3. Copy the API ID, then the API hash. Orbit fills the boxes when you return.';
+  String get telegramApiSteps => '1. Sign in in the browser.\n2. Open API development tools and create an app.\n3. Copy the API ID, then the API hash. Orbit fills the boxes when you return.';
 
   @override
   String get telegramApiIdLabel => 'API ID';
@@ -739,8 +683,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get telegramApiHashLabel => 'API Hash';
 
   @override
-  String get telegramApiFreeNote =>
-      'Get these free at my.telegram.org for your own app';
+  String get telegramApiFreeNote => 'Get these free at my.telegram.org for your own app';
 
   @override
   String get telegramContinue => 'Continue';
@@ -782,8 +725,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get telegramPasswordTitle => 'Enter your password';
 
   @override
-  String get telegramPasswordSubtitle =>
-      'Your account has a two-step password.';
+  String get telegramPasswordSubtitle => 'Your account has a two-step password.';
 
   @override
   String telegramPasswordHint(String hint) {
@@ -870,8 +812,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get libraryEmptyTitle => 'Nothing here yet';
 
   @override
-  String get libraryEmptyBody =>
-      'Tap Import to add files. They are encrypted on this phone before they are stored, so your folder stays private to this device.';
+  String get libraryEmptyBody => 'Tap Import to add files. They are encrypted on this phone before they are stored, so your folder stays private to this device.';
 
   @override
   String libraryMoreActionsTooltip(String name) {
@@ -967,15 +908,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get categoryLoadFailedTitle => 'Could not load files';
 
   @override
-  String get categoryLoadFailedBody =>
-      'The library could not be read on this phone. Try again.';
+  String get categoryLoadFailedBody => 'The library could not be read on this phone. Try again.';
 
   @override
   String get categoryBackToLibrary => 'Back to library';
 
   @override
-  String get categoryEmptyBody =>
-      'Files in this category show up here, newest first, across all your folders.';
+  String get categoryEmptyBody => 'Files in this category show up here, newest first, across all your folders.';
 
   @override
   String get categoryEmptyImages => 'No images yet';
@@ -1073,8 +1012,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recentEmptyTitle => 'No recent files';
 
   @override
-  String get recentEmptyBody =>
-      'Every file you import lands here, newest first, across all your folders.';
+  String get recentEmptyBody => 'Every file you import lands here, newest first, across all your folders.';
 
   @override
   String get recentBrowseLibrary => 'Browse Library';
@@ -1089,8 +1027,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchEmptyTitle => 'Search your vault';
 
   @override
-  String get searchEmptyBody =>
-      'Type a name to search. Matching stays on this phone.';
+  String get searchEmptyBody => 'Type a name to search. Matching stays on this phone.';
 
   @override
   String get searchRecent => 'Recent searches';
@@ -1114,8 +1051,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trashEmptyTitle => 'Trash is empty.';
 
   @override
-  String get trashEmptyBody =>
-      'Deleted files wait here until you restore or remove them permanently.';
+  String get trashEmptyBody => 'Deleted files wait here until you restore or remove them permanently.';
 
   @override
   String get trashPurge => 'Purge';
@@ -1149,8 +1085,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportConfirmTitle => 'Export decrypted files?';
 
   @override
-  String get exportConfirmBody =>
-      'Every file will be written as plaintext into the folder you pick. That decrypted copy stays outside the vault until you delete it.';
+  String get exportConfirmBody => 'Every file will be written as plaintext into the folder you pick. That decrypted copy stays outside the vault until you delete it.';
 
   @override
   String get exportConfirmAction => 'Choose folder';
@@ -1194,8 +1129,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rewindEmptyTitle => 'No history yet.';
 
   @override
-  String get rewindEmptyBody =>
-      'Changes to this folder will appear here once you make them.';
+  String get rewindEmptyBody => 'Changes to this folder will appear here once you make them.';
 
   @override
   String get rewindNothingAtTime => 'Nothing in this folder at this time.';
@@ -1215,8 +1149,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rewindRenameFailed => 'Could not rename that item.';
 
   @override
-  String get healthRepairNone =>
-      'No parts could be repaired. Parity may be missing or damaged.';
+  String get healthRepairNone => 'No parts could be repaired. Parity may be missing or damaged.';
 
   @override
   String get healthRepairedOne => 'Repaired 1 part from parity.';
@@ -1257,8 +1190,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get healthIssuesSection => 'Issues';
 
   @override
-  String get healthParityInfo =>
-      'Orbit stores parity for multi-part files. Repair rebuilds a missing part from surviving parts and parity. If parity is missing or too many parts are gone, Orbit says so and changes nothing.';
+  String get healthParityInfo => 'Orbit stores parity for multi-part files. Repair rebuilds a missing part from surviving parts and parity. If parity is missing or too many parts are gone, Orbit says so and changes nothing.';
 
   @override
   String get healthRepairing => 'Repairing...';
@@ -1293,8 +1225,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get healthLastCheckedReading => 'Reading local ciphertext only.';
 
   @override
-  String get healthLastCheckedImportThenScan =>
-      'Import a file, then scan again.';
+  String get healthLastCheckedImportThenScan => 'Import a file, then scan again.';
 
   @override
   String healthLastChecked(String time) {
@@ -1383,15 +1314,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transfersEmptyTitle => 'Nothing in transit';
 
   @override
-  String get transfersEmptyBody =>
-      'Files you import appear here. Uploads run while Orbit is open and keep their place if you leave this screen.';
+  String get transfersEmptyBody => 'Files you import appear here. Uploads run while Orbit is open and keep their place if you leave this screen.';
 
   @override
   String get transfersBrowseLibrary => 'Browse library';
 
   @override
-  String get transfersActionUnavailable =>
-      'That action is not available right now.';
+  String get transfersActionUnavailable => 'That action is not available right now.';
 
   @override
   String get transfersCompletedSection => 'Completed';
@@ -1506,8 +1435,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsOcrTitle => 'On-device OCR';
 
   @override
-  String get settingsOcrSubtitle =>
-      'Recognize text in photos and PDFs on this phone. Text and tags stay in your encrypted database and nothing is sent to a server.';
+  String get settingsOcrSubtitle => 'Recognize text in photos and PDFs on this phone. Text and tags stay in your encrypted database and nothing is sent to a server.';
 
   @override
   String get settingsOcrSemantics => 'On-device OCR';
@@ -1522,15 +1450,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsResilientTitle => 'Resilient mode';
 
   @override
-  String get settingsResilientSubtitle =>
-      'Stores encrypted parity shards in a second private Telegram channel so missing parts can be rebuilt. Available for Telegram-backed vaults. Reopen the vault to apply.';
+  String get settingsResilientSubtitle => 'Stores encrypted parity shards in a second private Telegram channel so missing parts can be rebuilt. Available for Telegram-backed vaults. Reopen the vault to apply.';
 
   @override
   String get settingsResilientSemantics => 'Resilient mode';
 
   @override
-  String get settingsResilientSaveFailed =>
-      'Could not save the Resilient mode setting.';
+  String get settingsResilientSaveFailed => 'Could not save the Resilient mode setting.';
 
   @override
   String get viewerOcrTooltip => 'Recognize text';
@@ -1539,8 +1465,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ocrSheetTitle => 'On-device OCR';
 
   @override
-  String get ocrNotice =>
-      'Runs on this phone. Recognized text and tags stay in your encrypted vault database.';
+  String get ocrNotice => 'Runs on this phone. Recognized text and tags stay in your encrypted vault database.';
 
   @override
   String get ocrScanning => 'Reading text on this device...';
@@ -1682,8 +1607,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hiddenEmptyTitle => 'No hidden items';
 
   @override
-  String get hiddenEmptyBody =>
-      'Items you hide from the library are listed here.';
+  String get hiddenEmptyBody => 'Items you hide from the library are listed here.';
 
   @override
   String get favoritesEmptyTitle => 'No favorites yet';
@@ -1845,12 +1769,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get openOutsideTitle => 'Open outside Orbit?';
 
   @override
-  String get outboundConfirmBody =>
-      'Orbit will decrypt a plaintext copy into a temporary folder so another app can read it. That plaintext leaves Orbit\'s encryption while it exists outside the vault.';
+  String get outboundConfirmBody => 'Orbit will decrypt a plaintext copy into a temporary folder so another app can read it. That plaintext leaves Orbit\'s encryption while it exists outside the vault.';
 
   @override
-  String get recentShareConfirmBody =>
-      'This decrypts a plaintext copy into Orbit temporary app storage where other apps can read it. The copy stays on this phone.';
+  String get recentShareConfirmBody => 'This decrypts a plaintext copy into Orbit temporary app storage where other apps can read it. The copy stays on this phone.';
 
   @override
   String get shareSelectFiles => 'Select files to share.';
@@ -2005,8 +1927,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get storageEmptyTitle => 'No storage used yet';
 
   @override
-  String get storageEmptyBody =>
-      'Files you add will show up here with sizes, folders, and duplicates.';
+  String get storageEmptyBody => 'Files you add will show up here with sizes, folders, and duplicates.';
 
   @override
   String get storageLoadFailed => 'Could not load storage details.';
@@ -2018,8 +1939,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get storageInTrash => 'In Trash';
 
   @override
-  String get storageInTrashSubtitle =>
-      'Deleted files held until Trash is emptied.';
+  String get storageInTrashSubtitle => 'Deleted files held until Trash is emptied.';
 
   @override
   String get storageByCategory => 'By category';
@@ -2108,8 +2028,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tagsEmptyTitle => 'No tags yet';
 
   @override
-  String get tagsEmptyBody =>
-      'Tags created by OCR or added to files show up here.';
+  String get tagsEmptyBody => 'Tags created by OCR or added to files show up here.';
 
   @override
   String get tagsNoMatchesTitle => 'No matching tags';
@@ -2227,8 +2146,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get viewerSettingsSaveFailed => 'Could not save viewer settings.';
 
   @override
-  String get viewerFileStillSafeInVault =>
-      'The file is still safe in your vault.';
+  String get viewerFileStillSafeInVault => 'The file is still safe in your vault.';
 
   @override
   String get viewerNoMatches => 'No matches';
@@ -2307,8 +2225,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pdfOpenFailedTitle => 'Could not open this PDF.';
 
   @override
-  String get pdfPasswordNeededBody =>
-      'This PDF needs a password to open. The file is still safe in your vault.';
+  String get pdfPasswordNeededBody => 'This PDF needs a password to open. The file is still safe in your vault.';
 
   @override
   String get pdfSearchHint => 'Search in document';
@@ -2502,8 +2419,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAppLockSaveFailed => 'Could not save app lock settings.';
 
   @override
-  String get settingsAppLockNoScreenLock =>
-      'Set a screen lock on your phone first.';
+  String get settingsAppLockNoScreenLock => 'Set a screen lock on your phone first.';
 
   @override
   String get settingsAppLockEnableTitle => 'Enable app lock';
@@ -2512,26 +2428,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAppLockConfirmSubtitle => 'Confirm your screen lock';
 
   @override
-  String get settingsAppLockConfirmDescription =>
-      'Orbit will require your screen lock to open.';
+  String get settingsAppLockConfirmDescription => 'Orbit will require your screen lock to open.';
 
   @override
-  String get settingsAppLockVerifyFailed =>
-      'Could not verify your screen lock.';
+  String get settingsAppLockVerifyFailed => 'Could not verify your screen lock.';
 
   @override
   String get settingsAppLockTitle => 'App lock';
 
   @override
-  String get settingsAppLockSubtitle =>
-      'Require your screen lock to open Orbit';
+  String get settingsAppLockSubtitle => 'Require your screen lock to open Orbit';
 
   @override
   String get settingsBlockScreenshotsTitle => 'Block screenshots';
 
   @override
-  String get settingsBlockScreenshotsSubtitle =>
-      'Hide Orbit in screenshots and recent apps';
+  String get settingsBlockScreenshotsSubtitle => 'Hide Orbit in screenshots and recent apps';
 
   @override
   String get settingsLockAfter => 'Lock after';
@@ -2624,8 +2536,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mediaRemoveChannelTitle => 'Remove this channel?';
 
   @override
-  String get mediaRemoveChannelBody =>
-      'Its titles leave your Media library. Nothing changes in Telegram.';
+  String get mediaRemoveChannelBody => 'Its titles leave your Media library. Nothing changes in Telegram.';
 
   @override
   String mediaFileCount(int count) {
@@ -2633,20 +2544,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get mediaTelegramProblem =>
-      'Could not read from Telegram. Showing what was saved. Pull down to try again.';
+  String get mediaTelegramProblem => 'Could not read from Telegram. Showing what was saved. Pull down to try again.';
 
   @override
-  String get mediaNeedToken =>
-      'Posters and titles need a TMDB key. Tap the key icon to add yours.';
+  String get mediaNeedToken => 'Posters and titles need a TMDB key. Tap the key icon to add yours.';
 
   @override
-  String get mediaBadToken =>
-      'TMDB rejected the key. Tap the key icon to enter it again.';
+  String get mediaBadToken => 'TMDB rejected the key. Tap the key icon to enter it again.';
 
   @override
-  String get mediaOffline =>
-      'Could not reach TMDB. Showing what was saved. Pull down to try again.';
+  String get mediaOffline => 'Could not reach TMDB. Showing what was saved. Pull down to try again.';
 
   @override
   String get mediaTokenTitle => 'TMDB key';
@@ -2664,8 +2571,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mediaEmptyTitle => 'No channels yet';
 
   @override
-  String get mediaEmptyBody =>
-      'Pick a channel or group you have joined to build your library.';
+  String get mediaEmptyBody => 'Pick a channel or group you have joined to build your library.';
 
   @override
   String get mediaTrendingMovies => 'Trending Movies';

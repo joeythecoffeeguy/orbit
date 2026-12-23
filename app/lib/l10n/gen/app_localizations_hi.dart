@@ -102,8 +102,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get storageOpenFailureTitle => 'Orbit ऐप की स्टोरेज नहीं खोल सका';
 
   @override
-  String get storageOpenFailureBody =>
-      'थोड़ी जगह खाली करें या ऐप को फिर से शुरू करके दोबारा कोशिश करें।';
+  String get storageOpenFailureBody => 'थोड़ी जगह खाली करें या ऐप को फिर से शुरू करके दोबारा कोशिश करें।';
 
   @override
   String get shareAddFailed => 'वह फ़ाइल जोड़ी नहीं जा सकी।';
@@ -118,54 +117,43 @@ class AppLocalizationsHi extends AppLocalizations {
   String get bootstrapRetrySemantics => 'वॉल्ट खोलने की फिर से कोशिश करें';
 
   @override
-  String get bootstrapStartOverSemantics =>
-      'फिर से शुरू करें और स्थानीय पहुँच हटाएँ';
+  String get bootstrapStartOverSemantics => 'फिर से शुरू करें और स्थानीय पहुँच हटाएँ';
 
   @override
-  String get bootstrapStartOverRemoveSemantics =>
-      'स्थानीय पहुँच हटाएँ और फिर से शुरू करें';
+  String get bootstrapStartOverRemoveSemantics => 'स्थानीय पहुँच हटाएँ और फिर से शुरू करें';
 
   @override
   String get startOverTitle => 'फिर से शुरू करें?';
 
   @override
-  String get startOverDetailNoSession =>
-      'इससे इस डिवाइस पर सहेजी गई कुंजी और Telegram सत्र का डेटा हट जाता है। वॉल्ट की फ़ाइलें तब तक रहती हैं जब तक आप वाक्यांश से पुनर्स्थापित न करें या ऐप स्टोरेज साफ़ न करें।';
+  String get startOverDetailNoSession => 'इससे इस डिवाइस पर सहेजी गई कुंजी और Telegram सत्र का डेटा हट जाता है। वॉल्ट की फ़ाइलें तब तक रहती हैं जब तक आप वाक्यांश से पुनर्स्थापित न करें या ऐप स्टोरेज साफ़ न करें।';
 
   @override
-  String get startOverDetailWithSession =>
-      'इससे इस वॉल्ट का स्थानीय डेटा, सहेजी गई कुंजी और इस डिवाइस पर Telegram सत्र का डेटा हट जाता है। आप इसे बाद में अपने रिकवरी वाक्यांश से पुनर्स्थापित कर सकते हैं।';
+  String get startOverDetailWithSession => 'इससे इस वॉल्ट का स्थानीय डेटा, सहेजी गई कुंजी और इस डिवाइस पर Telegram सत्र का डेटा हट जाता है। आप इसे बाद में अपने रिकवरी वाक्यांश से पुनर्स्थापित कर सकते हैं।';
 
   @override
-  String get bootstrapFailureKeyRead =>
-      'सहेजी गई वॉल्ट कुंजी पढ़ी नहीं जा सकी।';
+  String get bootstrapFailureKeyRead => 'सहेजी गई वॉल्ट कुंजी पढ़ी नहीं जा सकी।';
 
   @override
-  String get bootstrapFailureVaultRead =>
-      'वॉल्ट की फ़ाइलें पढ़ी नहीं जा सकीं। फिर से कोशिश करें।';
+  String get bootstrapFailureVaultRead => 'वॉल्ट की फ़ाइलें पढ़ी नहीं जा सकीं। फिर से कोशिश करें।';
 
   @override
-  String get bootstrapFailureTelegramNotReady =>
-      'Telegram तैयार नहीं है। फिर से कोशिश करें।';
+  String get bootstrapFailureTelegramNotReady => 'Telegram तैयार नहीं है। फिर से कोशिश करें।';
 
   @override
   String get bootstrapFailureGeneric => 'वॉल्ट खोलते समय कुछ गलत हो गया।';
 
   @override
-  String get bootstrapFailureVaultFolderMissing =>
-      'स्थानीय वॉल्ट फ़ोल्डर नहीं मिला।';
+  String get bootstrapFailureVaultFolderMissing => 'स्थानीय वॉल्ट फ़ोल्डर नहीं मिला।';
 
   @override
-  String get bootstrapFailureResetFailed =>
-      'स्थानीय वॉल्ट रीसेट नहीं किया जा सका।';
+  String get bootstrapFailureResetFailed => 'स्थानीय वॉल्ट रीसेट नहीं किया जा सका।';
 
   @override
-  String get bootstrapFailureVaultNotFoundTelegram =>
-      'इस वाक्यांश के लिए आपके Telegram चैनलों में कोई बैकअप नहीं मिला। वाक्यांश और Telegram खाता जांचें, फिर पुनः प्रयास टैप करें। फिर से शुरू करने पर नया वॉल्ट बनेगा।';
+  String get bootstrapFailureVaultNotFoundTelegram => 'इस वाक्यांश के लिए आपके Telegram चैनलों में कोई बैकअप नहीं मिला। वाक्यांश और Telegram खाता जांचें, फिर पुनः प्रयास टैप करें। फिर से शुरू करने पर नया वॉल्ट बनेगा।';
 
   @override
-  String get bootstrapFailureVaultNotFoundLocal =>
-      'इस डिवाइस पर इस वाक्यांश के लिए कोई वॉल्ट डेटा नहीं मिला। यदि यह वॉल्ट Telegram में बैकअप था, तो फिर से शुरू करें, पहले Telegram कनेक्ट करें, फिर रिस्टोर करें।';
+  String get bootstrapFailureVaultNotFoundLocal => 'इस डिवाइस पर इस वाक्यांश के लिए कोई वॉल्ट डेटा नहीं मिला। यदि यह वॉल्ट Telegram में बैकअप था, तो फिर से शुरू करें, पहले Telegram कनेक्ट करें, फिर रिस्टोर करें।';
 
   @override
   String get tabLibrary => 'लाइब्रेरी';
@@ -211,8 +199,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get themeDark => 'गहरा';
 
   @override
-  String get themeFollowingPhone =>
-      'इस फ़ोन की सेटिंग का पालन हो रहा है। बदलने के लिए हल्का या गहरा चुनें।';
+  String get themeFollowingPhone => 'इस फ़ोन की सेटिंग का पालन हो रहा है। बदलने के लिए हल्का या गहरा चुनें।';
 
   @override
   String get themeDarkOn => 'Orbit में गहरे रंग चालू हैं।';
@@ -227,8 +214,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get settingsDynamicColorTitle => 'डायनामिक रंग';
 
   @override
-  String get settingsDynamicColorSubtitle =>
-      'Android 12 और नए वर्ज़न पर आपके वॉलपेपर के रंग अपनाएं।';
+  String get settingsDynamicColorSubtitle => 'Android 12 और नए वर्ज़न पर आपके वॉलपेपर के रंग अपनाएं।';
 
   @override
   String get settingsDynamicColorSemantics => 'वॉलपेपर से डायनामिक रंग';
@@ -258,15 +244,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get recoveryPhraseTitle => 'रिकवरी वाक्यांश';
 
   @override
-  String get settingsRecoveryPhraseSubtitle =>
-      'इस वॉल्ट को पुनर्स्थापित करने वाले 24 शब्द दिखाएँ या कॉपी करें।';
+  String get settingsRecoveryPhraseSubtitle => 'इस वॉल्ट को पुनर्स्थापित करने वाले 24 शब्द दिखाएँ या कॉपी करें।';
 
   @override
   String get settingsLocalIndexTitle => 'स्थानीय इंडेक्स';
 
   @override
-  String get settingsLocalIndexSubtitle =>
-      'नाम, आकार और फ़ोल्डर इस फ़ोन की एन्क्रिप्टेड SQLCipher डेटाबेस में रहते हैं। फ़ाइलों की सामग्री सीलबंद रहती है।';
+  String get settingsLocalIndexSubtitle => 'नाम, आकार और फ़ोल्डर इस फ़ोन की एन्क्रिप्टेड SQLCipher डेटाबेस में रहते हैं। फ़ाइलों की सामग्री सीलबंद रहती है।';
 
   @override
   String get settingsBackupSection => 'बैकअप';
@@ -275,8 +259,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get settingsBackupWifiTitle => 'केवल Wi-Fi';
 
   @override
-  String get settingsBackupWifiSubtitle =>
-      'केवल Wi-Fi से जुड़े रहने पर अपलोड करें।';
+  String get settingsBackupWifiSubtitle => 'केवल Wi-Fi से जुड़े रहने पर अपलोड करें।';
 
   @override
   String get settingsBackupWifiSemantics => 'केवल Wi-Fi अपलोड';
@@ -285,8 +268,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get settingsBackupChargingTitle => 'केवल चार्जिंग पर';
 
   @override
-  String get settingsBackupChargingSubtitle =>
-      'केवल चार्ज होने के दौरान अपलोड करें।';
+  String get settingsBackupChargingSubtitle => 'केवल चार्ज होने के दौरान अपलोड करें।';
 
   @override
   String get settingsBackupChargingSemantics => 'केवल चार्जिंग अपलोड';
@@ -304,22 +286,19 @@ class AppLocalizationsHi extends AppLocalizations {
   String get settingsTelegramBackupTitle => 'Telegram में बैकअप';
 
   @override
-  String get settingsTelegramBackupSubtitle =>
-      'एन्क्रिप्टेड फ़ाइलें अपने निजी चैनल में सहेजें। वही रिकवरी वाक्यांश।';
+  String get settingsTelegramBackupSubtitle => 'एन्क्रिप्टेड फ़ाइलें अपने निजी चैनल में सहेजें। वही रिकवरी वाक्यांश।';
 
   @override
   String get settingsTelegramConnectedTitle => 'Telegram बैकअप जुड़ा है';
 
   @override
-  String get settingsTelegramConnectedSubtitle =>
-      'एन्क्रिप्टेड फ़ाइलें आपके निजी Telegram चैनल में सहेजी जाती हैं।';
+  String get settingsTelegramConnectedSubtitle => 'एन्क्रिप्टेड फ़ाइलें आपके निजी Telegram चैनल में सहेजी जाती हैं।';
 
   @override
   String get settingsTelegramConfirmTitle => 'Telegram में बैकअप लें?';
 
   @override
-  String get settingsTelegramConfirmBody =>
-      'आप फ़ोन से साइन इन करेंगे। Orbit एक निजी चैनल बनाएगा, आपकी एन्क्रिप्टेड फ़ाइलें अपलोड करेगा और वही रिकवरी वाक्यांश रखेगा।';
+  String get settingsTelegramConfirmBody => 'आप फ़ोन से साइन इन करेंगे। Orbit एक निजी चैनल बनाएगा, आपकी एन्क्रिप्टेड फ़ाइलें अपलोड करेगा और वही रिकवरी वाक्यांश रखेगा।';
 
   @override
   String get settingsTelegramConfirmAction => 'जारी रखें';
@@ -328,12 +307,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get settingsTelegramProgressTitle => 'Telegram में बैकअप बन रहा है';
 
   @override
-  String get settingsTelegramProgressBody =>
-      'एन्क्रिप्टेड फ़ाइलें अपलोड होने तक ऐप खुला रखें।';
+  String get settingsTelegramProgressBody => 'एन्क्रिप्टेड फ़ाइलें अपलोड होने तक ऐप खुला रखें।';
 
   @override
-  String get settingsTelegramProgressPreparing =>
-      'आपका बैकअप तैयार हो रहा है...';
+  String get settingsTelegramProgressPreparing => 'आपका बैकअप तैयार हो रहा है...';
 
   @override
   String settingsTelegramProgressCount(int done, int total) {
@@ -341,8 +318,7 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get settingsTelegramMigrateFailed =>
-      'Telegram में बैकअप नहीं बन सका। आपका वॉल्ट अभी भी इसी फ़ोन पर स्थानीय है। अपना कनेक्शन जाँचें और फिर से कोशिश करें।';
+  String get settingsTelegramMigrateFailed => 'Telegram में बैकअप नहीं बन सका। आपका वॉल्ट अभी भी इसी फ़ोन पर स्थानीय है। अपना कनेक्शन जाँचें और फिर से कोशिश करें।';
 
   @override
   String get settingsDataSection => 'डेटा';
@@ -351,26 +327,22 @@ class AppLocalizationsHi extends AppLocalizations {
   String get settingsTrashTitle => 'ट्रैश';
 
   @override
-  String get settingsTrashSubtitle =>
-      'आइटम पुनर्स्थापित करें या उन्हें हमेशा के लिए हटाएँ।';
+  String get settingsTrashSubtitle => 'आइटम पुनर्स्थापित करें या उन्हें हमेशा के लिए हटाएँ।';
 
   @override
   String get transfersTitle => 'ट्रांसफ़र';
 
   @override
-  String get settingsTransfersSubtitle =>
-      'अपलोड देखें, उन्हें रोकें या रद्द करें, और पूरी हुई फ़ाइलें जाँचें।';
+  String get settingsTransfersSubtitle => 'अपलोड देखें, उन्हें रोकें या रद्द करें, और पूरी हुई फ़ाइलें जाँचें।';
 
   @override
   String get settingsExportTitle => 'डिक्रिप्टेड निर्यात करें';
 
   @override
-  String get settingsExportSubtitleProgress =>
-      'चुने गए फ़ोल्डर में फ़ाइलें लिखी जा रही हैं...';
+  String get settingsExportSubtitleProgress => 'चुने गए फ़ोल्डर में फ़ाइलें लिखी जा रही हैं...';
 
   @override
-  String get settingsExportSubtitle =>
-      'हर फ़ाइल को आपकी चुनी हुई फ़ोल्डर में सादे टेक्स्ट के रूप में लिखें।';
+  String get settingsExportSubtitle => 'हर फ़ाइल को आपकी चुनी हुई फ़ोल्डर में सादे टेक्स्ट के रूप में लिखें।';
 
   @override
   String get settingsVaultSection => 'वॉल्ट';
@@ -379,8 +351,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get settingsHealthTitle => 'स्वास्थ्य';
 
   @override
-  String get settingsHealthSubtitle =>
-      'जाँचें कि संग्रहीत हिस्से अब भी डिक्रिप्ट होते हैं।';
+  String get settingsHealthSubtitle => 'जाँचें कि संग्रहीत हिस्से अब भी डिक्रिप्ट होते हैं।';
 
   @override
   String get settingsAboutSection => 'जानकारी';
@@ -392,15 +363,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get settingsWhereFilesTitle => 'फ़ाइलें कहाँ रहती हैं';
 
   @override
-  String get settingsWhereFilesSubtitle =>
-      'स्थानीय वॉल्ट इसी फ़ोन पर रहते हैं। सेटअप के दौरान या सेटिंग्स में Telegram जोड़कर एन्क्रिप्टेड फ़ाइलें अपने चैनल में सहेजें।';
+  String get settingsWhereFilesSubtitle => 'स्थानीय वॉल्ट इसी फ़ोन पर रहते हैं। सेटअप के दौरान या सेटिंग्स में Telegram जोड़कर एन्क्रिप्टेड फ़ाइलें अपने चैनल में सहेजें।';
 
   @override
   String get settingsDesignGalleryTitle => 'डिज़ाइन गैलरी';
 
   @override
-  String get settingsDesignGallerySubtitle =>
-      'रंग, टाइप, बटन, चिप्स, टाइल्स और स्थितियाँ।';
+  String get settingsDesignGallerySubtitle => 'रंग, टाइप, बटन, चिप्स, टाइल्स और स्थितियाँ।';
 
   @override
   String get settingsSourceCodeTitle => 'सोर्स कोड';
@@ -409,15 +378,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get settingsMitTitle => 'MIT लाइसेंस';
 
   @override
-  String get settingsMitSubtitle =>
-      'Orbit MIT लाइसेंस के तहत जारी है। पूरा पाठ सोर्स रिपॉज़िटरी में मौजूद है।';
+  String get settingsMitSubtitle => 'Orbit MIT लाइसेंस के तहत जारी है। पूरा पाठ सोर्स रिपॉज़िटरी में मौजूद है।';
 
   @override
   String get settingsTelegramApiTitle => 'Telegram API';
 
   @override
-  String get settingsTelegramApiSubtitle =>
-      'Telegram साइन-इन में Telegram API का उपयोग होता है। Orbit का Telegram से कोई संबंध नहीं है और न ही उसे Telegram का समर्थन प्राप्त है।';
+  String get settingsTelegramApiSubtitle => 'Telegram साइन-इन में Telegram API का उपयोग होता है। Orbit का Telegram से कोई संबंध नहीं है और न ही उसे Telegram का समर्थन प्राप्त है।';
 
   @override
   String get settingsSourceCopied => 'सोर्स लिंक कॉपी हो गया।';
@@ -465,15 +432,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get updateStatusDownloaded => 'अपडेट डाउनलोड हो गया';
 
   @override
-  String get updateStatusAwaitingPermission =>
-      'जारी रखने के लिए ऐप इंस्टॉल की अनुमति दें';
+  String get updateStatusAwaitingPermission => 'जारी रखने के लिए ऐप इंस्टॉल की अनुमति दें';
 
   @override
   String get updateStatusInstalling => 'इंस्टॉलर खोला जा रहा है...';
 
   @override
-  String get updateStatusError =>
-      'अपडेट जाँचे नहीं जा सके। दोबारा कोशिश करने के लिए टैप करें।';
+  String get updateStatusError => 'अपडेट जाँचे नहीं जा सके। दोबारा कोशिश करने के लिए टैप करें।';
 
   @override
   String get updateSheetTitle => 'Orbit अपडेट करें';
@@ -513,8 +478,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get updateInstall => 'इंस्टॉल करें';
 
   @override
-  String get updatePermissionMessage =>
-      'अगली स्क्रीन में Orbit को ऐप इंस्टॉल करने दें, फिर यहाँ वापस आएँ। इंस्टॉलेशन अपने आप जारी रहेगा।';
+  String get updatePermissionMessage => 'अगली स्क्रीन में Orbit को ऐप इंस्टॉल करने दें, फिर यहाँ वापस आएँ। इंस्टॉलेशन अपने आप जारी रहेगा।';
 
   @override
   String get updatePermissionSettings => 'अनुमति सेटिंग्स खोलें';
@@ -539,8 +503,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get recoveryNoKey => 'इस डिवाइस पर कोई वॉल्ट कुंजी संग्रहीत नहीं है।';
 
   @override
-  String get recoveryReadFailed =>
-      'वॉल्ट कुंजी पढ़ी नहीं जा सकी। फिर से कोशिश करें।';
+  String get recoveryReadFailed => 'वॉल्ट कुंजी पढ़ी नहीं जा सकी। फिर से कोशिश करें।';
 
   @override
   String get recoveryReading => 'पढ़ा जा रहा है...';
@@ -549,8 +512,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get recoveryShowButton => 'रिकवरी वाक्यांश दिखाएँ';
 
   @override
-  String get recoveryNeedWords =>
-      'दूसरे फ़ोन पर वॉल्ट खोलने के लिए आपको ये शब्द चाहिए। Orbit आपके लिए इन्हें रीसेट नहीं कर सकता।';
+  String get recoveryNeedWords => 'दूसरे फ़ोन पर वॉल्ट खोलने के लिए आपको ये शब्द चाहिए। Orbit आपके लिए इन्हें रीसेट नहीं कर सकता।';
 
   @override
   String get recoveryCopied => 'रिकवरी वाक्यांश कॉपी हो गया';
@@ -562,36 +524,28 @@ class AppLocalizationsHi extends AppLocalizations {
   String get recoveryHide => 'रिकवरी वाक्यांश छिपाएँ';
 
   @override
-  String get recoveryWarning =>
-      'जिसके पास ये 24 शब्द हों, वह आपका वॉल्ट पढ़ सकता है। इन्हें निजी रखें और कभी साझा न करें।';
+  String get recoveryWarning => 'जिसके पास ये 24 शब्द हों, वह आपका वॉल्ट पढ़ सकता है। इन्हें निजी रखें और कभी साझा न करें।';
 
   @override
-  String get onboardingCreateFailed =>
-      'वॉल्ट बनाया नहीं जा सका। फिर से कोशिश करें।';
+  String get onboardingCreateFailed => 'वॉल्ट बनाया नहीं जा सका। फिर से कोशिश करें।';
 
   @override
-  String get onboardingPhraseReadFailed =>
-      'वह वाक्यांश पढ़ा नहीं जा सका। फिर से कोशिश करें।';
+  String get onboardingPhraseReadFailed => 'वह वाक्यांश पढ़ा नहीं जा सका। फिर से कोशिश करें।';
 
   @override
-  String get onboardingSaveKeyFailed =>
-      'वॉल्ट कुंजी सहेजी नहीं जा सकी। फिर से कोशिश करें।';
+  String get onboardingSaveKeyFailed => 'वॉल्ट कुंजी सहेजी नहीं जा सकी। फिर से कोशिश करें।';
 
   @override
-  String get restoreErrorWrongWordCount =>
-      'रिकवरी वाक्यांश में 24 शब्द होते हैं। गिनती जाँचें और फिर से कोशिश करें।';
+  String get restoreErrorWrongWordCount => 'रिकवरी वाक्यांश में 24 शब्द होते हैं। गिनती जाँचें और फिर से कोशिश करें।';
 
   @override
-  String get restoreErrorUnknownWord =>
-      'इनमें से एक शब्द रिकवरी शब्द सूची में नहीं है।';
+  String get restoreErrorUnknownWord => 'इनमें से एक शब्द रिकवरी शब्द सूची में नहीं है।';
 
   @override
-  String get restoreErrorBadChecksum =>
-      'ये शब्द मान्य रिकवरी वाक्यांश नहीं बनाते।';
+  String get restoreErrorBadChecksum => 'ये शब्द मान्य रिकवरी वाक्यांश नहीं बनाते।';
 
   @override
-  String get welcomeTagline =>
-      'अपनी फ़ाइलें निजी तौर पर अपने Telegram खाते में सहेजें। सब कुछ एन्क्रिप्टेड रहता है।';
+  String get welcomeTagline => 'अपनी फ़ाइलें निजी तौर पर अपने Telegram खाते में सहेजें। सब कुछ एन्क्रिप्टेड रहता है।';
 
   @override
   String get welcomeNoAccount => 'कोई Orbit खाता नहीं। कोई Orbit सर्वर नहीं।';
@@ -615,8 +569,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get restoreTitle => 'वॉल्ट पुनर्स्थापित करें';
 
   @override
-  String get restoreSubtitle =>
-      'इस वॉल्ट को बनाते समय सहेजा गया 24 शब्दों का रिकवरी वाक्यांश दर्ज करें।';
+  String get restoreSubtitle => 'इस वॉल्ट को बनाते समय सहेजा गया 24 शब्दों का रिकवरी वाक्यांश दर्ज करें।';
 
   @override
   String get restorePhraseHelper => '24 शब्द, स्पेस से अलग।';
@@ -625,12 +578,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get restoringVault => 'वॉल्ट पुनर्स्थापित हो रहा है...';
 
   @override
-  String get restoreTelegramConnectedDetail =>
-      'Telegram खाता जुड़ गया। अपना वॉल्ट खोलने के लिए पुनर्स्थापित करें।';
+  String get restoreTelegramConnectedDetail => 'Telegram खाता जुड़ गया। अपना वॉल्ट खोलने के लिए पुनर्स्थापित करें।';
 
   @override
-  String get restoreTelegramConnectDetail =>
-      'Telegram चैनल में सहेजा है? पहले वही खाता जोड़ें, फिर अपना वाक्यांश दर्ज करें।';
+  String get restoreTelegramConnectDetail => 'Telegram चैनल में सहेजा है? पहले वही खाता जोड़ें, फिर अपना वाक्यांश दर्ज करें।';
 
   @override
   String get restoreTelegramConnected => 'Telegram जुड़ गया';
@@ -654,19 +605,16 @@ class AppLocalizationsHi extends AppLocalizations {
   String get telegramRestoreExisting => 'मौजूदा वॉल्ट पुनर्स्थापित करें';
 
   @override
-  String get telegramRestoreExistingHelper =>
-      'अपना 24 शब्दों वाला रिकवरी वाक्यांश इस्तेमाल करें।';
+  String get telegramRestoreExistingHelper => 'अपना 24 शब्दों वाला रिकवरी वाक्यांश इस्तेमाल करें।';
 
   @override
   String get telegramFilledFromClipboard => 'क्लिपबोर्ड से भरा गया।';
 
   @override
-  String get telegramBrowserFailed =>
-      'ब्राउज़र नहीं खुल सका। my.telegram.org/apps पर जाएँ';
+  String get telegramBrowserFailed => 'ब्राउज़र नहीं खुल सका। my.telegram.org/apps पर जाएँ';
 
   @override
-  String get telegramCouldNotContinue =>
-      'Telegram से कनेक्ट नहीं हो सका। फिर से कोशिश करें।';
+  String get telegramCouldNotContinue => 'Telegram से कनेक्ट नहीं हो सका। फिर से कोशिश करें।';
 
   @override
   String get telegramEnterApiId => 'मान्य API ID दर्ज करें।';
@@ -675,12 +623,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get telegramEnterApiHash => 'अपना API हैश दर्ज करें।';
 
   @override
-  String get telegramMissingCredentials =>
-      'साइन-इन शुरू नहीं हो सका। फिर से कोशिश करें।';
+  String get telegramMissingCredentials => 'साइन-इन शुरू नहीं हो सका। फिर से कोशिश करें।';
 
   @override
-  String get telegramSaveCredentialsFailed =>
-      'आपका Telegram साइन-इन सहेजा नहीं जा सका। फिर से कोशिश करें।';
+  String get telegramSaveCredentialsFailed => 'आपका Telegram साइन-इन सहेजा नहीं जा सका। फिर से कोशिश करें।';
 
   @override
   String get telegramEnterPhone => 'अपना फ़ोन नंबर दर्ज करें।';
@@ -698,15 +644,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get telegramOtherDeviceTitle => 'दूसरे तरीके से साइन इन करें';
 
   @override
-  String get telegramOtherDeviceMessage =>
-      'QR साइन-इन अभी समर्थित नहीं है। वापस जाकर फ़ोन कोड से साइन इन करें।';
+  String get telegramOtherDeviceMessage => 'QR साइन-इन अभी समर्थित नहीं है। वापस जाकर फ़ोन कोड से साइन इन करें।';
 
   @override
   String get telegramRegistrationTitle => 'पंजीकरण ज़रूरी है';
 
   @override
-  String get telegramRegistrationMessage =>
-      'Telegram ने इस नंबर को पंजीकृत करने के लिए कहा है। यह संस्करण पंजीकरण पूरा नहीं कर सकता। वापस जाकर दूसरा नंबर आज़माएँ।';
+  String get telegramRegistrationMessage => 'Telegram ने इस नंबर को पंजीकृत करने के लिए कहा है। यह संस्करण पंजीकरण पूरा नहीं कर सकता। वापस जाकर दूसरा नंबर आज़माएँ।';
 
   @override
   String get telegramFinishingSignIn => 'साइन-इन पूरा हो रहा है...';
@@ -715,15 +659,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get telegramSignInEndedTitle => 'Telegram साइन-इन समाप्त हो गया';
 
   @override
-  String get telegramSignInEndedMessage =>
-      'यह साइन-इन प्रयास समाप्त हो गया। वापस जाकर फिर से कोशिश करें।';
+  String get telegramSignInEndedMessage => 'यह साइन-इन प्रयास समाप्त हो गया। वापस जाकर फिर से कोशिश करें।';
 
   @override
   String get telegramConnecting => 'Telegram से कनेक्ट हो रहा है...';
 
   @override
-  String get telegramCredentialsSubtitle =>
-      'जारी रखने के लिए अपनी Telegram ऐप का विवरण दर्ज करें।';
+  String get telegramCredentialsSubtitle => 'जारी रखने के लिए अपनी Telegram ऐप का विवरण दर्ज करें।';
 
   @override
   String get telegramLegalDisclosure => 'Orbit Telegram से संबद्ध नहीं है।';
@@ -732,8 +674,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get telegramOpenApiPage => 'my.telegram.org खोलें';
 
   @override
-  String get telegramApiSteps =>
-      '1. ब्राउज़र में साइन इन करें।\n2. API development tools खोलें और एक ऐप बनाएँ।\n3. API ID कॉपी करें, फिर API hash। लौटने पर Orbit बॉक्स भर देता है।';
+  String get telegramApiSteps => '1. ब्राउज़र में साइन इन करें।\n2. API development tools खोलें और एक ऐप बनाएँ।\n3. API ID कॉपी करें, फिर API hash। लौटने पर Orbit बॉक्स भर देता है।';
 
   @override
   String get telegramApiIdLabel => 'API ID';
@@ -742,8 +683,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get telegramApiHashLabel => 'API हैश';
 
   @override
-  String get telegramApiFreeNote =>
-      'अपने ऐप के लिए ये मुफ़्त में my.telegram.org से लें';
+  String get telegramApiFreeNote => 'अपने ऐप के लिए ये मुफ़्त में my.telegram.org से लें';
 
   @override
   String get telegramContinue => 'आगे बढ़ें';
@@ -808,8 +748,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get libraryImport => 'इम्पोर्ट करें';
 
   @override
-  String get libraryLoadMoreFailed =>
-      'और लोड नहीं हो सका। दोबारा कोशिश करने के लिए टैप करें।';
+  String get libraryLoadMoreFailed => 'और लोड नहीं हो सका। दोबारा कोशिश करने के लिए टैप करें।';
 
   @override
   String get libraryOptionsTooltip => 'लाइब्रेरी विकल्प';
@@ -873,8 +812,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get libraryEmptyTitle => 'अभी यहाँ कुछ नहीं है';
 
   @override
-  String get libraryEmptyBody =>
-      'फ़ाइलें जोड़ने के लिए इम्पोर्ट करें पर टैप करें। सहेजने से पहले उन्हें इसी फ़ोन पर एन्क्रिप्ट किया जाता है, इसलिए आपका फ़ोल्डर इस डिवाइस पर निजी रहता है।';
+  String get libraryEmptyBody => 'फ़ाइलें जोड़ने के लिए इम्पोर्ट करें पर टैप करें। सहेजने से पहले उन्हें इसी फ़ोन पर एन्क्रिप्ट किया जाता है, इसलिए आपका फ़ोल्डर इस डिवाइस पर निजी रहता है।';
 
   @override
   String libraryMoreActionsTooltip(String name) {
@@ -970,15 +908,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get categoryLoadFailedTitle => 'फ़ाइलें लोड नहीं हो सकीं';
 
   @override
-  String get categoryLoadFailedBody =>
-      'इस फ़ोन पर लाइब्रेरी नहीं पढ़ी जा सकी। फिर से कोशिश करें।';
+  String get categoryLoadFailedBody => 'इस फ़ोन पर लाइब्रेरी नहीं पढ़ी जा सकी। फिर से कोशिश करें।';
 
   @override
   String get categoryBackToLibrary => 'लाइब्रेरी पर वापस जाएँ';
 
   @override
-  String get categoryEmptyBody =>
-      'इस श्रेणी की फ़ाइलें आपके सभी फ़ोल्डरों से यहाँ दिखती हैं, सबसे नई पहले।';
+  String get categoryEmptyBody => 'इस श्रेणी की फ़ाइलें आपके सभी फ़ोल्डरों से यहाँ दिखती हैं, सबसे नई पहले।';
 
   @override
   String get categoryEmptyImages => 'अभी कोई तस्वीर नहीं';
@@ -1076,8 +1012,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get recentEmptyTitle => 'कोई हालिया फ़ाइल नहीं';
 
   @override
-  String get recentEmptyBody =>
-      'आपकी हर इम्पोर्ट की गई फ़ाइल आपके सभी फ़ोल्डरों से यहाँ दिखती है, सबसे नई पहले।';
+  String get recentEmptyBody => 'आपकी हर इम्पोर्ट की गई फ़ाइल आपके सभी फ़ोल्डरों से यहाँ दिखती है, सबसे नई पहले।';
 
   @override
   String get recentBrowseLibrary => 'लाइब्रेरी देखें';
@@ -1092,8 +1027,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get searchEmptyTitle => 'अपनी वॉल्ट में खोजें';
 
   @override
-  String get searchEmptyBody =>
-      'खोजने के लिए नाम लिखें। मिलान इसी फ़ोन पर रहता है।';
+  String get searchEmptyBody => 'खोजने के लिए नाम लिखें। मिलान इसी फ़ोन पर रहता है।';
 
   @override
   String get searchRecent => 'हालिया खोजें';
@@ -1117,8 +1051,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get trashEmptyTitle => 'ट्रैश खाली है।';
 
   @override
-  String get trashEmptyBody =>
-      'हटाई गई फ़ाइलें आपके पुनर्स्थापित करने या हमेशा के लिए हटाने तक यहाँ रहती हैं।';
+  String get trashEmptyBody => 'हटाई गई फ़ाइलें आपके पुनर्स्थापित करने या हमेशा के लिए हटाने तक यहाँ रहती हैं।';
 
   @override
   String get trashPurge => 'हमेशा के लिए हटाएँ';
@@ -1142,8 +1075,7 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          '$count आइटम ट्रैश में ले जाए जाएँगे। आप उन्हें बाद में वापस ला सकते हैं।',
+      other: '$count आइटम ट्रैश में ले जाए जाएँगे। आप उन्हें बाद में वापस ला सकते हैं।',
       one: '1 आइटम ट्रैश में ले जाया जाएगा। आप इसे बाद में वापस ला सकते हैं।',
     );
     return '$_temp0';
@@ -1153,8 +1085,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get exportConfirmTitle => 'डिक्रिप्टेड फ़ाइलें एक्सपोर्ट करें?';
 
   @override
-  String get exportConfirmBody =>
-      'हर फ़ाइल आपकी चुनी हुई फ़ोल्डर में प्लेनटेक्स्ट के रूप में लिखी जाएगी। वह डिक्रिप्टेड कॉपी आपके हटाने तक वॉल्ट के बाहर रहेगी।';
+  String get exportConfirmBody => 'हर फ़ाइल आपकी चुनी हुई फ़ोल्डर में प्लेनटेक्स्ट के रूप में लिखी जाएगी। वह डिक्रिप्टेड कॉपी आपके हटाने तक वॉल्ट के बाहर रहेगी।';
 
   @override
   String get exportConfirmAction => 'फ़ोल्डर चुनें';
@@ -1218,8 +1149,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get rewindRenameFailed => 'उस आइटम का नाम नहीं बदला जा सका।';
 
   @override
-  String get healthRepairNone =>
-      'कोई भी हिस्सा ठीक नहीं हो सका। पैरिटी गायब या खराब हो सकती है।';
+  String get healthRepairNone => 'कोई भी हिस्सा ठीक नहीं हो सका। पैरिटी गायब या खराब हो सकती है।';
 
   @override
   String get healthRepairedOne => 'पैरिटी से 1 हिस्सा ठीक किया गया।';
@@ -1230,8 +1160,7 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get healthRepairFailed =>
-      'मरम्मत पूरी नहीं हो सकी। फिर से कोशिश करें।';
+  String get healthRepairFailed => 'मरम्मत पूरी नहीं हो सकी। फिर से कोशिश करें।';
 
   @override
   String get healthUnknownFile => 'अज्ञात फ़ाइल';
@@ -1261,8 +1190,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get healthIssuesSection => 'समस्याएँ';
 
   @override
-  String get healthParityInfo =>
-      'Orbit बहु-भाग फ़ाइलों के लिए पैरिटी रखता है। मरम्मत बचे हुए हिस्सों और पैरिटी से गायब हिस्सा फिर से बनाती है। अगर पैरिटी गायब है या बहुत सारे हिस्से नहीं हैं, तो Orbit बता देता है और कुछ नहीं बदलता।';
+  String get healthParityInfo => 'Orbit बहु-भाग फ़ाइलों के लिए पैरिटी रखता है। मरम्मत बचे हुए हिस्सों और पैरिटी से गायब हिस्सा फिर से बनाती है। अगर पैरिटी गायब है या बहुत सारे हिस्से नहीं हैं, तो Orbit बता देता है और कुछ नहीं बदलता।';
 
   @override
   String get healthRepairing => 'मरम्मत हो रही है...';
@@ -1286,8 +1214,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get healthStatusAllIntact => 'जाँचे गए सभी हिस्से सही हैं।';
 
   @override
-  String get healthStatusOneNeedsAttention =>
-      '1 हिस्से पर ध्यान देने की ज़रूरत है।';
+  String get healthStatusOneNeedsAttention => '1 हिस्से पर ध्यान देने की ज़रूरत है।';
 
   @override
   String healthStatusManyNeedAttention(int count) {
@@ -1295,12 +1222,10 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get healthLastCheckedReading =>
-      'केवल स्थानीय सिफ़रटेक्स्ट पढ़ा जा रहा है।';
+  String get healthLastCheckedReading => 'केवल स्थानीय सिफ़रटेक्स्ट पढ़ा जा रहा है।';
 
   @override
-  String get healthLastCheckedImportThenScan =>
-      'एक फ़ाइल इम्पोर्ट करें, फिर से जाँचें।';
+  String get healthLastCheckedImportThenScan => 'एक फ़ाइल इम्पोर्ट करें, फिर से जाँचें।';
 
   @override
   String healthLastChecked(String time) {
@@ -1308,8 +1233,7 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get healthRingSemanticsNoParts =>
-      'वॉल्ट स्वास्थ्य, कोई हिस्सा जाँचा नहीं गया';
+  String get healthRingSemanticsNoParts => 'वॉल्ट स्वास्थ्य, कोई हिस्सा जाँचा नहीं गया';
 
   @override
   String healthRingSemanticsPercent(int percent) {
@@ -1390,8 +1314,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get transfersEmptyTitle => 'कुछ भी ट्रांज़िट में नहीं है';
 
   @override
-  String get transfersEmptyBody =>
-      'आपकी इम्पोर्ट की गई फ़ाइलें यहाँ दिखती हैं। Orbit खुला रहने पर अपलोड चलते हैं और इस स्क्रीन से बाहर जाने पर भी अपनी जगह बनाए रखते हैं।';
+  String get transfersEmptyBody => 'आपकी इम्पोर्ट की गई फ़ाइलें यहाँ दिखती हैं। Orbit खुला रहने पर अपलोड चलते हैं और इस स्क्रीन से बाहर जाने पर भी अपनी जगह बनाए रखते हैं।';
 
   @override
   String get transfersBrowseLibrary => 'लाइब्रेरी देखें';
@@ -1512,8 +1435,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get settingsOcrTitle => 'डिवाइस पर OCR';
 
   @override
-  String get settingsOcrSubtitle =>
-      'इस फ़ोन पर फ़ोटो और PDF में टेक्स्ट पहचानें. टेक्स्ट और टैग आपकी एन्क्रिप्टेड डेटाबेस में रहते हैं और कुछ भी सर्वर पर नहीं भेजा जाता.';
+  String get settingsOcrSubtitle => 'इस फ़ोन पर फ़ोटो और PDF में टेक्स्ट पहचानें. टेक्स्ट और टैग आपकी एन्क्रिप्टेड डेटाबेस में रहते हैं और कुछ भी सर्वर पर नहीं भेजा जाता.';
 
   @override
   String get settingsOcrSemantics => 'डिवाइस पर OCR';
@@ -1528,15 +1450,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get settingsResilientTitle => 'लचीला मोड';
 
   @override
-  String get settingsResilientSubtitle =>
-      'गुम हिस्सों को फिर से बनाने के लिए एन्क्रिप्टेड पैरिटी शार्ड्स को दूसरे निजी Telegram चैनल में रखता है. Telegram-आधारित वॉल्ट के लिए उपलब्ध. लागू करने के लिए वॉल्ट को फिर से खोलें.';
+  String get settingsResilientSubtitle => 'गुम हिस्सों को फिर से बनाने के लिए एन्क्रिप्टेड पैरिटी शार्ड्स को दूसरे निजी Telegram चैनल में रखता है. Telegram-आधारित वॉल्ट के लिए उपलब्ध. लागू करने के लिए वॉल्ट को फिर से खोलें.';
 
   @override
   String get settingsResilientSemantics => 'लचीला मोड';
 
   @override
-  String get settingsResilientSaveFailed =>
-      'लचीले मोड की सेटिंग सेव नहीं हो सकी.';
+  String get settingsResilientSaveFailed => 'लचीले मोड की सेटिंग सेव नहीं हो सकी.';
 
   @override
   String get viewerOcrTooltip => 'टेक्स्ट पहचानें';
@@ -1545,8 +1465,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get ocrSheetTitle => 'डिवाइस पर OCR';
 
   @override
-  String get ocrNotice =>
-      'यह इस फ़ोन पर चलता है. पहचाना गया टेक्स्ट और टैग आपकी एन्क्रिप्टेड वॉल्ट डेटाबेस में ही रहते हैं.';
+  String get ocrNotice => 'यह इस फ़ोन पर चलता है. पहचाना गया टेक्स्ट और टैग आपकी एन्क्रिप्टेड वॉल्ट डेटाबेस में ही रहते हैं.';
 
   @override
   String get ocrScanning => 'इस डिवाइस पर टेक्स्ट पढ़ा जा रहा है...';
@@ -1694,8 +1613,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get favoritesEmptyTitle => 'अभी कोई पसंदीदा नहीं';
 
   @override
-  String get favoritesEmptyBody =>
-      'फ़ाइलों और फ़ोल्डरों को स्टार करें ताकि वे यहाँ दिखें।';
+  String get favoritesEmptyBody => 'फ़ाइलों और फ़ोल्डरों को स्टार करें ताकि वे यहाँ दिखें।';
 
   @override
   String get hiddenUnhideButton => 'दिखाएँ';
@@ -1851,12 +1769,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get openOutsideTitle => 'Orbit के बाहर खोलें?';
 
   @override
-  String get outboundConfirmBody =>
-      'Orbit एक अस्थायी फ़ोल्डर में सादी प्रति डिक्रिप्ट करेगा ताकि दूसरा ऐप उसे पढ़ सके। जब तक यह वॉल्ट के बाहर रहती है, यह सादी प्रति Orbit के एन्क्रिप्शन से बाहर रहती है।';
+  String get outboundConfirmBody => 'Orbit एक अस्थायी फ़ोल्डर में सादी प्रति डिक्रिप्ट करेगा ताकि दूसरा ऐप उसे पढ़ सके। जब तक यह वॉल्ट के बाहर रहती है, यह सादी प्रति Orbit के एन्क्रिप्शन से बाहर रहती है।';
 
   @override
-  String get recentShareConfirmBody =>
-      'यह एक सादी प्रति को Orbit के अस्थायी ऐप स्टोरेज में डिक्रिप्ट करता है जहाँ दूसरे ऐप उसे पढ़ सकते हैं। यह प्रति इसी फ़ोन पर रहती है।';
+  String get recentShareConfirmBody => 'यह एक सादी प्रति को Orbit के अस्थायी ऐप स्टोरेज में डिक्रिप्ट करता है जहाँ दूसरे ऐप उसे पढ़ सकते हैं। यह प्रति इसी फ़ोन पर रहती है।';
 
   @override
   String get shareSelectFiles => 'शेयर करने के लिए फ़ाइलें चुनें।';
@@ -1951,8 +1867,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get archiveEmptyTitle => 'खाली संग्रह';
 
   @override
-  String get archiveEmptyBody =>
-      'इस ZIP फ़ाइल में निकालने के लिए कोई प्रविष्टि नहीं है।';
+  String get archiveEmptyBody => 'इस ZIP फ़ाइल में निकालने के लिए कोई प्रविष्टि नहीं है।';
 
   @override
   String get archiveExtractionComplete => 'निष्कर्षण पूरा हुआ';
@@ -2012,8 +1927,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get storageEmptyTitle => 'अभी कोई स्टोरेज इस्तेमाल नहीं हुआ';
 
   @override
-  String get storageEmptyBody =>
-      'आप जो फ़ाइलें जोड़ेंगे वे आकार, फ़ोल्डर और डुप्लिकेट के साथ यहाँ दिखेंगी।';
+  String get storageEmptyBody => 'आप जो फ़ाइलें जोड़ेंगे वे आकार, फ़ोल्डर और डुप्लिकेट के साथ यहाँ दिखेंगी।';
 
   @override
   String get storageLoadFailed => 'स्टोरेज विवरण लोड नहीं हो सके।';
@@ -2025,8 +1939,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get storageInTrash => 'ट्रैश में';
 
   @override
-  String get storageInTrashSubtitle =>
-      'हटाई गई फ़ाइलें ट्रैश खाली होने तक रखी जाती हैं।';
+  String get storageInTrashSubtitle => 'हटाई गई फ़ाइलें ट्रैश खाली होने तक रखी जाती हैं।';
 
   @override
   String get storageByCategory => 'श्रेणी के अनुसार';
@@ -2115,8 +2028,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get tagsEmptyTitle => 'अभी कोई टैग नहीं';
 
   @override
-  String get tagsEmptyBody =>
-      'OCR द्वारा बनाए गए या फ़ाइलों में जोड़े गए टैग यहाँ दिखते हैं।';
+  String get tagsEmptyBody => 'OCR द्वारा बनाए गए या फ़ाइलों में जोड़े गए टैग यहाँ दिखते हैं।';
 
   @override
   String get tagsNoMatchesTitle => 'कोई मिलता-जुलता टैग नहीं';
@@ -2187,8 +2099,7 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get viewerActionsSyncNote =>
-      'बदलाव आपके एन्क्रिप्टेड वॉल्ट में सिंक होते हैं।';
+  String get viewerActionsSyncNote => 'बदलाव आपके एन्क्रिप्टेड वॉल्ट में सिंक होते हैं।';
 
   @override
   String get viewerDetailsFormat => 'फ़ॉर्मेट';
@@ -2235,8 +2146,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get viewerSettingsSaveFailed => 'व्यूअर सेटिंग्स सहेजी नहीं जा सकीं।';
 
   @override
-  String get viewerFileStillSafeInVault =>
-      'फ़ाइल अभी भी आपके वॉल्ट में सुरक्षित है।';
+  String get viewerFileStillSafeInVault => 'फ़ाइल अभी भी आपके वॉल्ट में सुरक्षित है।';
 
   @override
   String get viewerNoMatches => 'कोई मेल नहीं';
@@ -2257,8 +2167,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get viewerOpenAsPlaintextTitle => 'सादे टेक्स्ट के रूप में खोलें?';
 
   @override
-  String get viewerShareAsPlaintextTitle =>
-      'सादे टेक्स्ट के रूप में शेयर करें?';
+  String get viewerShareAsPlaintextTitle => 'सादे टेक्स्ट के रूप में शेयर करें?';
 
   @override
   String viewerPlaintextDialogBody(String name) {
@@ -2316,8 +2225,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get pdfOpenFailedTitle => 'यह PDF नहीं खुल सकी।';
 
   @override
-  String get pdfPasswordNeededBody =>
-      'इस PDF को खोलने के लिए पासवर्ड चाहिए। फ़ाइल अभी भी आपके वॉल्ट में सुरक्षित है।';
+  String get pdfPasswordNeededBody => 'इस PDF को खोलने के लिए पासवर्ड चाहिए। फ़ाइल अभी भी आपके वॉल्ट में सुरक्षित है।';
 
   @override
   String get pdfSearchHint => 'दस्तावेज़ में खोजें';
@@ -2499,12 +2407,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get lockSubtitle => 'Orbit लॉक है';
 
   @override
-  String get lockDescription =>
-      'अपना वॉल्ट खोलने के लिए स्क्रीन लॉक सत्यापित करें।';
+  String get lockDescription => 'अपना वॉल्ट खोलने के लिए स्क्रीन लॉक सत्यापित करें।';
 
   @override
-  String get lockScreenBody =>
-      'अपने वॉल्ट तक पहुँचने के लिए स्क्रीन लॉक सत्यापित करें।';
+  String get lockScreenBody => 'अपने वॉल्ट तक पहुँचने के लिए स्क्रीन लॉक सत्यापित करें।';
 
   @override
   String get lockAuthCanceled => 'प्रमाणीकरण रद्द हुआ। फिर से कोशिश करें।';
@@ -2513,8 +2419,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get settingsAppLockSaveFailed => 'ऐप लॉक सेटिंग्स सेव नहीं हो सकीं।';
 
   @override
-  String get settingsAppLockNoScreenLock =>
-      'पहले अपने फ़ोन पर स्क्रीन लॉक सेट करें।';
+  String get settingsAppLockNoScreenLock => 'पहले अपने फ़ोन पर स्क्रीन लॉक सेट करें।';
 
   @override
   String get settingsAppLockEnableTitle => 'ऐप लॉक चालू करें';
@@ -2523,26 +2428,22 @@ class AppLocalizationsHi extends AppLocalizations {
   String get settingsAppLockConfirmSubtitle => 'अपना स्क्रीन लॉक पुष्ट करें';
 
   @override
-  String get settingsAppLockConfirmDescription =>
-      'Orbit खोलने के लिए आपका स्क्रीन लॉक मांगेगा।';
+  String get settingsAppLockConfirmDescription => 'Orbit खोलने के लिए आपका स्क्रीन लॉक मांगेगा।';
 
   @override
-  String get settingsAppLockVerifyFailed =>
-      'आपका स्क्रीन लॉक सत्यापित नहीं हो सका।';
+  String get settingsAppLockVerifyFailed => 'आपका स्क्रीन लॉक सत्यापित नहीं हो सका।';
 
   @override
   String get settingsAppLockTitle => 'ऐप लॉक';
 
   @override
-  String get settingsAppLockSubtitle =>
-      'Orbit खोलने के लिए स्क्रीन लॉक ज़रूरी करें';
+  String get settingsAppLockSubtitle => 'Orbit खोलने के लिए स्क्रीन लॉक ज़रूरी करें';
 
   @override
   String get settingsBlockScreenshotsTitle => 'स्क्रीनशॉट रोकें';
 
   @override
-  String get settingsBlockScreenshotsSubtitle =>
-      'स्क्रीनशॉट और हाल के ऐप्स में Orbit छिपाएँ';
+  String get settingsBlockScreenshotsSubtitle => 'स्क्रीनशॉट और हाल के ऐप्स में Orbit छिपाएँ';
 
   @override
   String get settingsLockAfter => 'इसके बाद लॉक करें';
@@ -2575,22 +2476,19 @@ class AppLocalizationsHi extends AppLocalizations {
   String get libraryFilterTooltip => 'प्रकार से फ़िल्टर करें';
 
   @override
-  String get libraryDragToMoveHint =>
-      'स्थानांतरित करने के लिए फ़ोल्डर पर खींचें';
+  String get libraryDragToMoveHint => 'स्थानांतरित करने के लिए फ़ोल्डर पर खींचें';
 
   @override
   String get shareFoldersUnsupported => 'फ़ोल्डर शेयर नहीं किए जा सकते।';
 
   @override
-  String get shareLimitExceeded =>
-      'एक बार में अधिकतम 50 फ़ाइलें शेयर कर सकते हैं।';
+  String get shareLimitExceeded => 'एक बार में अधिकतम 50 फ़ाइलें शेयर कर सकते हैं।';
 
   @override
   String get shareOrbitFilesTitle => 'Orbit फ़ाइलें शेयर करें';
 
   @override
-  String get sharePrepareFailed =>
-      'उस फ़ाइल को शेयर करने के लिए तैयार नहीं किया जा सका।';
+  String get sharePrepareFailed => 'उस फ़ाइल को शेयर करने के लिए तैयार नहीं किया जा सका।';
 
   @override
   String trashDeletedOn(String date) {
@@ -2638,8 +2536,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get mediaRemoveChannelTitle => 'यह चैनल हटाएँ?';
 
   @override
-  String get mediaRemoveChannelBody =>
-      'इसके शीर्षक आपकी मीडिया लाइब्रेरी से हट जाएँगे। Telegram में कुछ नहीं बदलेगा।';
+  String get mediaRemoveChannelBody => 'इसके शीर्षक आपकी मीडिया लाइब्रेरी से हट जाएँगे। Telegram में कुछ नहीं बदलेगा।';
 
   @override
   String mediaFileCount(int count) {
@@ -2647,20 +2544,16 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get mediaTelegramProblem =>
-      'Telegram से पढ़ा नहीं जा सका। सहेजी गई सूची दिखाई जा रही है। फिर कोशिश करने के लिए नीचे खींचें।';
+  String get mediaTelegramProblem => 'Telegram से पढ़ा नहीं जा सका। सहेजी गई सूची दिखाई जा रही है। फिर कोशिश करने के लिए नीचे खींचें।';
 
   @override
-  String get mediaNeedToken =>
-      'पोस्टर और शीर्षक के लिए TMDB कुंजी चाहिए। अपनी कुंजी जोड़ने के लिए कुंजी आइकन पर टैप करें।';
+  String get mediaNeedToken => 'पोस्टर और शीर्षक के लिए TMDB कुंजी चाहिए। अपनी कुंजी जोड़ने के लिए कुंजी आइकन पर टैप करें।';
 
   @override
-  String get mediaBadToken =>
-      'TMDB ने कुंजी अस्वीकार कर दी। दोबारा डालने के लिए कुंजी आइकन पर टैप करें।';
+  String get mediaBadToken => 'TMDB ने कुंजी अस्वीकार कर दी। दोबारा डालने के लिए कुंजी आइकन पर टैप करें।';
 
   @override
-  String get mediaOffline =>
-      'TMDB तक नहीं पहुँचा जा सका। सहेजी गई सूची दिखाई जा रही है। फिर कोशिश करने के लिए नीचे खींचें।';
+  String get mediaOffline => 'TMDB तक नहीं पहुँचा जा सका। सहेजी गई सूची दिखाई जा रही है। फिर कोशिश करने के लिए नीचे खींचें।';
 
   @override
   String get mediaTokenTitle => 'TMDB कुंजी';
@@ -2678,8 +2571,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get mediaEmptyTitle => 'अभी कोई चैनल नहीं';
 
   @override
-  String get mediaEmptyBody =>
-      'अपनी लाइब्रेरी बनाने के लिए कोई चैनल या समूह चुनें जिसमें आप शामिल हैं।';
+  String get mediaEmptyBody => 'अपनी लाइब्रेरी बनाने के लिए कोई चैनल या समूह चुनें जिसमें आप शामिल हैं।';
 
   @override
   String get mediaTrendingMovies => 'ट्रेंडिंग फ़िल्में';
