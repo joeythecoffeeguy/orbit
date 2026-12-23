@@ -8,6 +8,7 @@ import 'package:orbit/media/media_providers.dart';
 import 'package:orbit/media/title_parser.dart';
 import 'package:orbit/media/tmdb_client.dart';
 import 'package:orbit/vault/vault_service.dart';
+import 'package:orbit/viewer/media_tracks.dart';
 
 import 'ui_harness.dart';
 
@@ -224,6 +225,24 @@ void main() {
     final item = reopened.versionsOf('tv:1').single;
     expect((item.season, item.episode), (2, 3));
     expect(reopened.unmatched, isEmpty);
+  });
+
+  test('tracks are named by language, without release site adverts', () {
+    String name(String? language, String? label) => MediaTrack(
+          index: 0,
+          groupIndex: 0,
+          trackIndex: 0,
+          selected: false,
+          language: language,
+          label: label,
+        ).displayName;
+
+    expect(name('ta', 'www.TamilBlasters.me'), 'Tamil');
+    expect(name('eng', 'www.TamilBlasters.me'), 'English');
+    expect(name('en-US', 'SDH'), 'English · SDH');
+    expect(name('en', 'English 5.1'), 'English 5.1');
+    expect(name('und', 'Commentary'), 'Commentary');
+    expect(name('und', '@moviechannel'), 'Track 1');
   });
 
   testWidgets('a local vault has no Media tab', (tester) async {

@@ -227,6 +227,11 @@ class OrbitMedia3Bridge(
                 .setAudioAttributes(attributes, true)
                 .setHandleAudioBecomingNoisy(true)
                 .build()
+            // Start on English where a file has it. Picking a track overrides.
+            exo.trackSelectionParameters = exo.trackSelectionParameters
+                .buildUpon()
+                .setPreferredAudioLanguage("en")
+                .build()
             surfaceProducer = createdProducer
             player = exo
             textureId = createdProducer.id()

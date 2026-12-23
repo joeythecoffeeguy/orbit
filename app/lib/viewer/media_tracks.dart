@@ -1,3 +1,68 @@
+/// Release sites put their address in track titles, which names nothing.
+final _advert = RegExp(
+  r'(https?://|www\.|t\.me/|@\w{3,}|\b[\w-]+\.(com|net|org|me|in|to|cc|tv|xyz)\b)',
+  caseSensitive: false,
+);
+
+String? _cleanTitle(String? title) {
+  final trimmed = title?.trim() ?? '';
+  return trimmed.isEmpty || _advert.hasMatch(trimmed) ? null : trimmed;
+}
+
+/// Two and three letter codes as containers and the player report them.
+const _languages = {
+  'English': ['en', 'eng'],
+  'Hindi': ['hi', 'hin'],
+  'Tamil': ['ta', 'tam'],
+  'Telugu': ['te', 'tel'],
+  'Malayalam': ['ml', 'mal'],
+  'Kannada': ['kn', 'kan'],
+  'Bengali': ['bn', 'ben'],
+  'Marathi': ['mr', 'mar'],
+  'Punjabi': ['pa', 'pan'],
+  'Urdu': ['ur', 'urd'],
+  'Hebrew': ['he', 'iw', 'heb'],
+  'Yiddish': ['yi', 'yid'],
+  'Arabic': ['ar', 'ara'],
+  'Persian': ['fa', 'fas', 'per'],
+  'Spanish': ['es', 'spa'],
+  'French': ['fr', 'fra', 'fre'],
+  'German': ['de', 'deu', 'ger'],
+  'Italian': ['it', 'ita'],
+  'Portuguese': ['pt', 'por'],
+  'Russian': ['ru', 'rus'],
+  'Ukrainian': ['uk', 'ukr'],
+  'Polish': ['pl', 'pol'],
+  'Dutch': ['nl', 'nld', 'dut'],
+  'Swedish': ['sv', 'swe'],
+  'Norwegian': ['no', 'nb', 'nor', 'nob'],
+  'Danish': ['da', 'dan'],
+  'Finnish': ['fi', 'fin'],
+  'Greek': ['el', 'ell', 'gre'],
+  'Czech': ['cs', 'ces', 'cze'],
+  'Romanian': ['ro', 'ron', 'rum'],
+  'Hungarian': ['hu', 'hun'],
+  'Turkish': ['tr', 'tur'],
+  'Thai': ['th', 'tha'],
+  'Vietnamese': ['vi', 'vie'],
+  'Indonesian': ['id', 'in', 'ind'],
+  'Malay': ['ms', 'msa', 'may'],
+  'Filipino': ['fil', 'tl', 'tgl'],
+  'Chinese': ['zh', 'zho', 'chi', 'cmn', 'yue'],
+  'Japanese': ['ja', 'jpn'],
+  'Korean': ['ko', 'kor'],
+};
+
+/// The language of a tag such as `ta`, `tam` or `en-US`, or null when the
+/// tag is missing, undetermined or unknown.
+String? languageName(String? tag) {
+  final code = tag?.trim().toLowerCase().split(RegExp('[-_]')).first;
+  for (final entry in _languages.entries) {
+    if (entry.value.contains(code)) return entry.key;
+  }
+  return null;
+}
+
 /// Metadata for one embedded audio or subtitle track.
 class MediaTrack {
   const MediaTrack({
@@ -24,15 +89,23 @@ class MediaTrack {
   final String? codec;
   final bool selected;
 
+  /// The language first, then whatever the uploader's title adds to it.
   String get displayName {
-    final trimmedLabel = label?.trim();
-    if (trimmedLabel != null && trimmedLabel.isNotEmpty) return trimmedLabel;
-    final trimmedLanguage = language?.trim();
-    if (trimmedLanguage != null && trimmedLanguage.isNotEmpty) {
-      return trimmedLanguage;
+    final spoken = languageName(language);
+    final title = _cleanTitle(label);
+    if (spoken != null) {
+      if (title == null || title.toLowerCase() == spoken.toLowerCase()) {
+        return spoken;
+      }
+      return title.toLowerCase().contains(spoken.toLowerCase())
+          ? title
+          : '$spoken · $title';
     }
+    if (title != null) return title;
     final trimmedCodec = codec?.trim();
-    if (trimmedCodec != null && trimmedCodec.isNotEmpty) return trimmedCodec;
+    if (language == null && trimmedCodec != null && trimmedCodec.isNotEmpty) {
+      return trimmedCodec;
+    }
     return 'Track ${index + 1}';
   }
 
