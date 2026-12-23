@@ -138,6 +138,47 @@ void main() {
     expect(reopened.channels.single.title, 'Film Club');
   });
 
+  test('a TV channel still matches the movies posted in it', () async {
+    final db = OrbitDatabase.memory();
+    addTearDown(db.close);
+    MediaItem file(int id, String name) => MediaItem(
+          chatId: 1,
+          messageId: id,
+          fileName: name,
+          caption: '',
+          size: 1,
+          date: id,
+          durationSeconds: 0,
+        );
+    final searched = <String>[];
+    final library = MediaLibrary(
+      db: db,
+      source: _FakeSource([
+        file(1, 'Catch.Me.If.You.Can.2002.1080p.BluRay.x264.YIFY.mp4'),
+        file(2, 'the.bricklayer.2023.1080p.web.dl.dd5.1.hevc.x265.rmteam.mkv'),
+        file(3, 'Season Finale.mkv'),
+      ]),
+      tmdb: (token) => TmdbClient(
+        token: token,
+        fetch: (url, headers) {
+          if (url.path.startsWith('/3/search/')) {
+            searched.add('${url.pathSegments.last}:'
+                '${url.queryParameters['query']}');
+          }
+          return _fakeTmdb(url, headers);
+        },
+      ),
+    );
+    await library.setToken('token');
+    await library.addChannel(
+      const MediaChannel(chatId: 1, title: 'Mixed', kind: MediaKind.tv),
+    );
+
+    expect(searched, hasLength(2));
+    expect(searched, everyElement(startsWith('movie:')));
+    expect(library.unmatched.map((i) => i.fileName), ['Season Finale.mkv']);
+  });
+
   testWidgets('a local vault has no Media tab', (tester) async {
     await startUi(tester, width: 400);
     expect(find.byKey(const ValueKey('tab-media')), findsNothing);

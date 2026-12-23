@@ -161,9 +161,15 @@ class MediaLibrary extends ChangeNotifier {
         if (item.titleKey != null) continue;
         final parsed = parseMedia(item.fileName, item.caption);
         if (parsed.title.isEmpty) continue;
-        final kind = parsed.isEpisode ? MediaKind.tv : kinds[item.chatId];
-        // A file without an episode number cannot be placed in a show.
-        if (kind == null || (kind == MediaKind.tv && !parsed.isEpisode)) {
+        // Channels often mix both, so the name decides before the tag does.
+        // In a TV channel a file needs a year to be taken for a movie.
+        final MediaKind kind;
+        if (parsed.isEpisode) {
+          kind = MediaKind.tv;
+        } else if (kinds[item.chatId] == MediaKind.movie ||
+            parsed.year != null) {
+          kind = MediaKind.movie;
+        } else {
           continue;
         }
         final query = '${kind.name}|${parsed.title}|${parsed.year}';
@@ -179,6 +185,8 @@ class MediaLibrary extends ChangeNotifier {
           season: parsed.season,
           episode: parsed.episode,
         );
+        // Posters appear as a long first sync goes, not only at the end.
+        if (index % 10 == 0) _notify();
       }
       for (final row in DiscoverRow.values) {
         final kind = row == DiscoverRow.trendingMovies ||
