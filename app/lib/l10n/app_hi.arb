@@ -780,5 +780,11 @@
   "mediaPopularMovies": "लोकप्रिय फ़िल्में",
   "mediaPopularSeries": "लोकप्रिय सीरीज़",
   "mediaRecentlyAdded": "हाल ही में जोड़े गए",
-  "mediaNeedMatch": "{count} फ़ाइलों का मिलान बाकी"
+  "mediaNeedMatch": "{count} फ़ाइलों का मिलान बाकी",
+  "mediaFixMatch": "मिलान ठीक करें",
+  "mediaSearchTitle": "शीर्षक से खोजें",
+  "mediaNoResults": "कुछ नहीं मिला। कम शब्द आज़माएँ।",
+  "mediaNeedEpisode": "पहले सीज़न और एपिसोड भरें।",
+  "mediaSeasonField": "सीज़न",
+  "mediaEpisodeField": "एपिसोड"
 }

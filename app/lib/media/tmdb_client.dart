@@ -56,6 +56,18 @@ class TmdbClient {
   Future<List<TitleInfo>> popular(MediaKind kind) async =>
       _titles(await _get('${kind.name}/popular'), kind);
 
+  /// Everything TMDB offers for [title], best first.
+  Future<List<TitleInfo>> find(MediaKind kind, String title,
+          {int? year}) async =>
+      _titles(
+        await _get('search/${kind.name}', {
+          'query': title,
+          if (year != null)
+            kind == MediaKind.movie ? 'year' : 'first_air_date_year': '$year',
+        }),
+        kind,
+      );
+
   /// Best match for a parsed filename, preferring an exact name. With
   /// [exact], anything else counts as no match.
   Future<TitleInfo?> search(
@@ -64,16 +76,8 @@ class TmdbClient {
     int? year,
     bool exact = false,
   }) async {
-    Future<List<TitleInfo>> run(int? year) async => _titles(
-          await _get('search/${kind.name}', {
-            'query': title,
-            if (year != null)
-              kind == MediaKind.movie ? 'year' : 'first_air_date_year': '$year',
-          }),
-          kind,
-        );
-    var results = await run(year);
-    if (results.isEmpty && year != null) results = await run(null);
+    var results = await find(kind, title, year: year);
+    if (results.isEmpty && year != null) results = await find(kind, title);
     if (results.isEmpty) return null;
     String plain(String s) =>
         s.toLowerCase().replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '');

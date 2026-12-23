@@ -7,6 +7,7 @@ import '../l10n/l10n.dart';
 import '../ui/format.dart';
 import '../ui/tokens.dart';
 import '../viewer/media_view.dart';
+import 'media_fix_screen.dart';
 import 'media_library.dart';
 import 'media_models.dart';
 import 'media_providers.dart';
@@ -146,6 +147,7 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
                         overflow: TextOverflow.ellipsis,
                       ),
                       subtitle: Text(_sourceLine(library, item)),
+                      trailing: FixMatchButton(item: item),
                       onTap: () => playMediaItem(context, ref, item),
                     ),
                 ],
@@ -214,6 +216,9 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
                 ? _sourceLine(library, files[number]!)
                 : l10n.mediaNotInChannels,
           ),
+          trailing: files.containsKey(number)
+              ? FixMatchButton(item: files[number]!)
+              : null,
           onTap: files.containsKey(number)
               ? () => playMediaItem(context, ref, files[number]!)
               : null,

@@ -1513,5 +1513,11 @@
   "mediaPopularSeries": "Popular Series",
   "mediaRecentlyAdded": "Recently Added",
   "mediaNeedMatch": "{count} files need a match",
-  "@mediaNeedMatch": {"placeholders": {"count": {"type": "int"}}}
+  "@mediaNeedMatch": {"placeholders": {"count": {"type": "int"}}},
+  "mediaFixMatch": "Fix match",
+  "mediaSearchTitle": "Search by title",
+  "mediaNoResults": "Nothing found. Try fewer words.",
+  "mediaNeedEpisode": "Enter the season and episode first.",
+  "mediaSeasonField": "Season",
+  "mediaEpisodeField": "Episode"
 }

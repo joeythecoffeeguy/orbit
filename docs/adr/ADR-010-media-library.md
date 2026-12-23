@@ -34,4 +34,4 @@ change.
   shown.
 - TMDB use is limited to non-commercial purposes without a license.
 - Streaming channel files has not been checked against live Telegram.
-- Music, fix match and offline saving are not built.
+- Music and offline saving are not built. A match can be fixed by hand.

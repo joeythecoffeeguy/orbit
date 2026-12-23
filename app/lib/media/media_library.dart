@@ -179,8 +179,12 @@ class MediaLibrary extends ChangeNotifier {
         }
         final title = searched[query];
         if (title == null) continue;
+        // The library can change while TMDB answers: a channel may be
+        // removed, or the file matched by hand.
+        final at = items.indexWhere((i) => i.id == item.id);
+        if (at < 0 || items[at].titleKey != null) continue;
         titles[title.key] = title;
-        items[index] = item.matched(
+        items[at] = item.matched(
           title.key,
           season: parsed.season,
           episode: parsed.episode,
@@ -205,6 +209,30 @@ class MediaLibrary extends ChangeNotifier {
     } on TmdbException catch (error) {
       problem = error.badToken ? MediaProblem.badToken : MediaProblem.offline;
     }
+  }
+
+  /// Titles to choose from when matching by hand. Null without a TMDB key.
+  Future<List<TitleInfo>?> searchTitles(MediaKind kind, String query) async =>
+      tmdb?.find(kind, query);
+
+  /// Files [item] under [title], replacing any earlier match.
+  Future<void> fixMatch(
+    MediaItem item,
+    TitleInfo title, {
+    int? season,
+    int? episode,
+  }) async {
+    final at = items.indexWhere((i) => i.id == item.id);
+    if (at < 0) return;
+    final show = title.kind == MediaKind.tv;
+    titles[title.key] = title;
+    items[at] = items[at].matched(
+      title.key,
+      season: show ? season : null,
+      episode: show ? episode : null,
+    );
+    await _save();
+    await reloadPositions();
   }
 
   Future<void> reloadPositions() async {

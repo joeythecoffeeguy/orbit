@@ -9,6 +9,7 @@ import '../ui/orbit_icons.dart';
 import '../ui/tokens.dart';
 import 'media_channels_screen.dart';
 import 'media_detail_screen.dart';
+import 'media_fix_screen.dart';
 import 'media_library.dart';
 import 'media_providers.dart';
 import 'media_models.dart';
@@ -176,6 +177,7 @@ class _MediaHomeScreenState extends ConsumerState<MediaHomeScreen> {
                               maxLines: 3,
                               overflow: TextOverflow.ellipsis,
                             ),
+                      trailing: FixMatchButton(item: item),
                       onTap: () => playMediaItem(context, ref, item),
                     ),
                 ],

@@ -185,6 +185,47 @@ void main() {
     );
   });
 
+  test('fixMatch files a video by hand and survives a refresh', () async {
+    final db = OrbitDatabase.memory();
+    addTearDown(db.close);
+    MediaLibrary open() => MediaLibrary(
+          db: db,
+          source: _FakeSource(const [
+            MediaItem(
+              chatId: 1,
+              messageId: 7,
+              fileName: 'video.mp4',
+              caption: '',
+              size: 1,
+              date: 1,
+              durationSeconds: 0,
+            ),
+          ]),
+          tmdb: (token) => TmdbClient(token: token, fetch: _fakeTmdb),
+        );
+    final library = open();
+    await library.setToken('token');
+    await library.addChannel(
+      const MediaChannel(chatId: 1, title: 'Mixed', kind: MediaKind.tv),
+    );
+    expect(library.unmatched, hasLength(1));
+
+    final found = await library.searchTitles(MediaKind.tv, 'salt');
+    await library.fixMatch(
+      library.unmatched.single,
+      found!.single,
+      season: 2,
+      episode: 3,
+    );
+    await library.refresh();
+
+    final reopened = open();
+    await reopened.load();
+    final item = reopened.versionsOf('tv:1').single;
+    expect((item.season, item.episode), (2, 3));
+    expect(reopened.unmatched, isEmpty);
+  });
+
   testWidgets('a local vault has no Media tab', (tester) async {
     await startUi(tester, width: 400);
     expect(find.byKey(const ValueKey('tab-media')), findsNothing);

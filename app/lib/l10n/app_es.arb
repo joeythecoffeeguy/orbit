@@ -780,5 +780,11 @@
   "mediaPopularMovies": "Películas populares",
   "mediaPopularSeries": "Series populares",
   "mediaRecentlyAdded": "Añadido recientemente",
-  "mediaNeedMatch": "{count} archivos sin identificar"
+  "mediaNeedMatch": "{count} archivos sin identificar",
+  "mediaFixMatch": "Corregir coincidencia",
+  "mediaSearchTitle": "Buscar por título",
+  "mediaNoResults": "No se encontró nada. Prueba con menos palabras.",
+  "mediaNeedEpisode": "Introduce primero la temporada y el episodio.",
+  "mediaSeasonField": "Temporada",
+  "mediaEpisodeField": "Episodio"
 }
