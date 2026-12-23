@@ -53,7 +53,8 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.sachind6.orbit"
+        // This fork installs beside the original Orbit. The Kotlin namespace stays.
+        applicationId = "com.joeythecoffeeguy.orbit"
         // Android 8.0 (API 26) floor, matching the published requirement.
         minSdk = 26
         targetSdk = flutter.targetSdkVersion

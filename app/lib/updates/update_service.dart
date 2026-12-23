@@ -10,7 +10,7 @@ import 'package:path_provider/path_provider.dart';
 
 const String updateChannelName = 'orbit/updater';
 const String updateLatestReleaseUrl =
-    'https://api.github.com/repos/SachinD6/orbit/releases/latest';
+    'https://api.github.com/repos/joeythecoffeeguy/orbit/releases/latest';
 
 const int _maxReleaseBytes = 1024 * 1024;
 const int _maxApkBytes = 256 * 1024 * 1024;

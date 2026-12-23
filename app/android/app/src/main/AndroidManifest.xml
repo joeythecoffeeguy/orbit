@@ -9,7 +9,7 @@
     <!-- Vault keys, metadata, and plaintext import staging never leave the
          device through Android backup or device transfer. -->
     <application
-        android:label="Orbit"
+        android:label="Orbit Media"
         android:name="${applicationName}"
         android:allowBackup="false"
         android:fullBackupContent="@xml/backup_rules"
