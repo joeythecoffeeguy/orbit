@@ -40,3 +40,7 @@ change.
 - Playing a matched title sends its IMDb id, season and episode to IntroDB
   for skip times. Looking for subtitles sends the same to the OpenSubtitles
   v3 Stremio addon, whose terms of use for other apps are not published.
+- Simkl sync is optional. The person registers their own Simkl app and
+  enters its client ID; sign-in is the OAuth device flow, so no secret ships.
+  Tokens live in the encrypted settings table. Watched marks are queued and
+  sent to Simkl; marks made elsewhere are read behind the activities check.

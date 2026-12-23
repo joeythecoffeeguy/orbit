@@ -1545,5 +1545,20 @@
   "mediaCast": "Cast",
   "mediaTrailers": "Trailers",
   "mediaMinutes": "{minutes} min",
-  "@mediaMinutes": {"placeholders": {"minutes": {"type": "int"}}}
+  "@mediaMinutes": {"placeholders": {"minutes": {"type": "int"}}},
+  "simklIntro": "Simkl keeps your watched list in one place. Create a free app at simkl.com/settings/developer, choose the type for TV, devices and command line, and paste its client ID here.",
+  "simklClientId": "Client ID",
+  "simklConnect": "Connect",
+  "simklEnterCode": "Enter this code at simkl.com/pin. This page finishes by itself once you do.",
+  "simklOpenPage": "Open simkl.com",
+  "simklConnected": "Connected to Simkl",
+  "simklHow": "Marks you make here are sent to Simkl, and what you watched elsewhere is marked here each time Media refreshes. Removing a mark at Simkl does not remove it here.",
+  "simklSyncNow": "Sync now",
+  "simklDisconnect": "Disconnect",
+  "simklSynced": "Synced. New watched marks from Simkl: {count}",
+  "simklFailed": "Could not reach Simkl. Try again.",
+  "simklBadClient": "Simkl did not accept that client ID. Check it and that the app type is TV, devices and command line.",
+  "simklCodeExpired": "That code ran out. Connect again for a new one.",
+  "simklAttribution": "Watched history syncs with Simkl.",
+  "@simklSynced": {"placeholders": {"count": {"type": "int"}}}
 }

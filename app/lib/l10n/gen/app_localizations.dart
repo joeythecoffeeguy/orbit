@@ -4956,6 +4956,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{minutes} min'**
   String mediaMinutes(int minutes);
+
+  /// No description provided for @simklIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Simkl keeps your watched list in one place. Create a free app at simkl.com/settings/developer, choose the type for TV, devices and command line, and paste its client ID here.'**
+  String get simklIntro;
+
+  /// No description provided for @simklClientId.
+  ///
+  /// In en, this message translates to:
+  /// **'Client ID'**
+  String get simklClientId;
+
+  /// No description provided for @simklConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get simklConnect;
+
+  /// No description provided for @simklEnterCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter this code at simkl.com/pin. This page finishes by itself once you do.'**
+  String get simklEnterCode;
+
+  /// No description provided for @simklOpenPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Open simkl.com'**
+  String get simklOpenPage;
+
+  /// No description provided for @simklConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected to Simkl'**
+  String get simklConnected;
+
+  /// No description provided for @simklHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Marks you make here are sent to Simkl, and what you watched elsewhere is marked here each time Media refreshes. Removing a mark at Simkl does not remove it here.'**
+  String get simklHow;
+
+  /// No description provided for @simklSyncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get simklSyncNow;
+
+  /// No description provided for @simklDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get simklDisconnect;
+
+  /// No description provided for @simklSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced. New watched marks from Simkl: {count}'**
+  String simklSynced(int count);
+
+  /// No description provided for @simklFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach Simkl. Try again.'**
+  String get simklFailed;
+
+  /// No description provided for @simklBadClient.
+  ///
+  /// In en, this message translates to:
+  /// **'Simkl did not accept that client ID. Check it and that the app type is TV, devices and command line.'**
+  String get simklBadClient;
+
+  /// No description provided for @simklCodeExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'That code ran out. Connect again for a new one.'**
+  String get simklCodeExpired;
+
+  /// No description provided for @simklAttribution.
+  ///
+  /// In en, this message translates to:
+  /// **'Watched history syncs with Simkl.'**
+  String get simklAttribution;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit/db/database.dart';
@@ -5,6 +7,7 @@ import 'package:orbit/media/channel_source.dart';
 import 'package:orbit/media/media_library.dart';
 import 'package:orbit/media/media_models.dart';
 import 'package:orbit/media/media_providers.dart';
+import 'package:orbit/media/simkl.dart';
 import 'package:orbit/media/title_parser.dart';
 import 'package:orbit/media/tmdb_client.dart';
 import 'package:orbit/vault/vault_service.dart';
@@ -290,6 +293,93 @@ void main() {
     expect(reopened.isWatched(at(1)), isTrue);
     await reopened.setWatched(at(1), false);
     expect(reopened.continueWatching, isEmpty);
+  });
+
+  test('watched marks go to Simkl and come back from it', () async {
+    final db = OrbitDatabase.memory();
+    addTearDown(db.close);
+    final posted = <String>[];
+    Future<SimklReply> simkl(
+      String method,
+      Uri url, {
+      String? bearer,
+      String? body,
+      Map<String, String>? form,
+    }) async {
+      Object answer = const <String, Object?>{};
+      switch (url.path) {
+        case '/oauth2/device':
+          answer = {
+            'device_code': 'd',
+            'user_code': 'CODE',
+            'verification_uri': 'https://simkl.com/pin',
+          };
+        case '/oauth2/token':
+          answer = {'access_token': 'a', 'refresh_token': 'r'};
+        case '/sync/activities':
+          answer = {'all': 'now'};
+        case '/sync/all-items/shows':
+          final show = jsonDecode(posted.first)['shows'][0];
+          answer = {
+            'shows': [
+              {
+                'show': {'ids': show['ids']},
+                'seasons': [
+                  {
+                    'number': 1,
+                    'episodes': [
+                      {'number': 1},
+                      {'number': 2},
+                    ],
+                  },
+                ],
+              },
+            ],
+          };
+        case '/sync/history':
+          posted.add(body!);
+      }
+      return (status: 200, body: jsonEncode(answer));
+    }
+
+    final account = SimklSync(db: db, send: simkl);
+    final library = MediaLibrary(
+      db: db,
+      source: _FakeSource([
+        const MediaItem(
+          chatId: 1,
+          messageId: 1,
+          fileName: 'Salt.Road.S01E01.mkv',
+          size: 1,
+          durationSeconds: 1000,
+        ),
+        const MediaItem(
+          chatId: 1,
+          messageId: 2,
+          fileName: 'Salt.Road.S01E02.mkv',
+          size: 1,
+          durationSeconds: 1000,
+        ),
+      ]),
+      tmdb: (token) => TmdbClient(token: token, fetch: _fakeTmdb),
+      simkl: account,
+    );
+    await library.setToken('token');
+    await library.addChannel(
+      const MediaChannel(chatId: 1, title: 'Shows', kind: MediaKind.tv),
+    );
+    await account.check(await account.start('id'));
+    MediaItem at(int id) => library.items.firstWhere((i) => i.messageId == id);
+
+    await library.setWatched(at(1), true);
+    await pumpEventQueue();
+    expect(posted, hasLength(1));
+    expect(account.waiting, 0);
+
+    // Simkl also has episode 2, watched somewhere else.
+    expect(library.isWatched(at(2)), isFalse);
+    expect(await library.syncSimkl(), 1);
+    expect(library.isWatched(at(2)), isTrue);
   });
 
   test('public usernames come from names, handles and links', () {

@@ -809,5 +809,19 @@
   "mediaSkipRecap": "Saltar resumen",
   "mediaCast": "Reparto",
   "mediaTrailers": "Tráileres",
-  "mediaMinutes": "{minutes} min"
+  "mediaMinutes": "{minutes} min",
+  "simklIntro": "Simkl guarda tu lista de vistos en un solo lugar. Crea una app gratuita en simkl.com/settings/developer, elige el tipo para TV, dispositivos y línea de comandos, y pega aquí su ID de cliente.",
+  "simklClientId": "ID de cliente",
+  "simklConnect": "Conectar",
+  "simklEnterCode": "Introduce este código en simkl.com/pin. Esta página termina sola cuando lo hagas.",
+  "simklOpenPage": "Abrir simkl.com",
+  "simklConnected": "Conectado a Simkl",
+  "simklHow": "Lo que marcas aquí se envía a Simkl, y lo que viste en otro lugar se marca aquí cada vez que Multimedia se actualiza. Quitar una marca en Simkl no la quita aquí.",
+  "simklSyncNow": "Sincronizar ahora",
+  "simklDisconnect": "Desconectar",
+  "simklSynced": "Sincronizado. Nuevas marcas de visto desde Simkl: {count}",
+  "simklFailed": "No se pudo conectar con Simkl. Inténtalo de nuevo.",
+  "simklBadClient": "Simkl no aceptó ese ID de cliente. Revísalo y que el tipo de app sea TV, dispositivos y línea de comandos.",
+  "simklCodeExpired": "Ese código caducó. Conecta de nuevo para obtener otro.",
+  "simklAttribution": "El historial de vistos se sincroniza con Simkl."
 }

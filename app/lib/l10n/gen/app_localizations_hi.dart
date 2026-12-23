@@ -2685,4 +2685,48 @@ class AppLocalizationsHi extends AppLocalizations {
   String mediaMinutes(int minutes) {
     return '$minutes मिनट';
   }
+
+  @override
+  String get simklIntro => 'Simkl आपकी देखी गई सूची एक जगह रखता है। simkl.com/settings/developer पर एक मुफ़्त ऐप बनाएँ, टीवी, डिवाइस और कमांड लाइन वाला प्रकार चुनें, और उसकी क्लाइंट आईडी यहाँ चिपकाएँ।';
+
+  @override
+  String get simklClientId => 'क्लाइंट आईडी';
+
+  @override
+  String get simklConnect => 'कनेक्ट करें';
+
+  @override
+  String get simklEnterCode => 'यह कोड simkl.com/pin पर डालें। ऐसा करते ही यह पेज अपने आप पूरा हो जाएगा।';
+
+  @override
+  String get simklOpenPage => 'simkl.com खोलें';
+
+  @override
+  String get simklConnected => 'Simkl से जुड़ा है';
+
+  @override
+  String get simklHow => 'यहाँ लगाए गए निशान Simkl को भेजे जाते हैं, और कहीं और देखी गई चीज़ें मीडिया के हर रीफ़्रेश पर यहाँ चिह्नित होती हैं। Simkl पर निशान हटाने से यहाँ नहीं हटता।';
+
+  @override
+  String get simklSyncNow => 'अभी सिंक करें';
+
+  @override
+  String get simklDisconnect => 'डिस्कनेक्ट करें';
+
+  @override
+  String simklSynced(int count) {
+    return 'सिंक हो गया। Simkl से नए देखे गए निशान: $count';
+  }
+
+  @override
+  String get simklFailed => 'Simkl से संपर्क नहीं हो सका। फिर कोशिश करें।';
+
+  @override
+  String get simklBadClient => 'Simkl ने वह क्लाइंट आईडी स्वीकार नहीं की। उसे जाँचें और देखें कि ऐप का प्रकार टीवी, डिवाइस और कमांड लाइन है।';
+
+  @override
+  String get simklCodeExpired => 'वह कोड समाप्त हो गया। नए कोड के लिए फिर से कनेक्ट करें।';
+
+  @override
+  String get simklAttribution => 'देखी गई सूची Simkl के साथ सिंक होती है।';
 }

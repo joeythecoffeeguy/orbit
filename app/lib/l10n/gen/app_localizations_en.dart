@@ -2685,4 +2685,48 @@ class AppLocalizationsEn extends AppLocalizations {
   String mediaMinutes(int minutes) {
     return '$minutes min';
   }
+
+  @override
+  String get simklIntro => 'Simkl keeps your watched list in one place. Create a free app at simkl.com/settings/developer, choose the type for TV, devices and command line, and paste its client ID here.';
+
+  @override
+  String get simklClientId => 'Client ID';
+
+  @override
+  String get simklConnect => 'Connect';
+
+  @override
+  String get simklEnterCode => 'Enter this code at simkl.com/pin. This page finishes by itself once you do.';
+
+  @override
+  String get simklOpenPage => 'Open simkl.com';
+
+  @override
+  String get simklConnected => 'Connected to Simkl';
+
+  @override
+  String get simklHow => 'Marks you make here are sent to Simkl, and what you watched elsewhere is marked here each time Media refreshes. Removing a mark at Simkl does not remove it here.';
+
+  @override
+  String get simklSyncNow => 'Sync now';
+
+  @override
+  String get simklDisconnect => 'Disconnect';
+
+  @override
+  String simklSynced(int count) {
+    return 'Synced. New watched marks from Simkl: $count';
+  }
+
+  @override
+  String get simklFailed => 'Could not reach Simkl. Try again.';
+
+  @override
+  String get simklBadClient => 'Simkl did not accept that client ID. Check it and that the app type is TV, devices and command line.';
+
+  @override
+  String get simklCodeExpired => 'That code ran out. Connect again for a new one.';
+
+  @override
+  String get simklAttribution => 'Watched history syncs with Simkl.';
 }

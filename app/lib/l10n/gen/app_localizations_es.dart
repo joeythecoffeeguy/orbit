@@ -2685,4 +2685,48 @@ class AppLocalizationsEs extends AppLocalizations {
   String mediaMinutes(int minutes) {
     return '$minutes min';
   }
+
+  @override
+  String get simklIntro => 'Simkl guarda tu lista de vistos en un solo lugar. Crea una app gratuita en simkl.com/settings/developer, elige el tipo para TV, dispositivos y línea de comandos, y pega aquí su ID de cliente.';
+
+  @override
+  String get simklClientId => 'ID de cliente';
+
+  @override
+  String get simklConnect => 'Conectar';
+
+  @override
+  String get simklEnterCode => 'Introduce este código en simkl.com/pin. Esta página termina sola cuando lo hagas.';
+
+  @override
+  String get simklOpenPage => 'Abrir simkl.com';
+
+  @override
+  String get simklConnected => 'Conectado a Simkl';
+
+  @override
+  String get simklHow => 'Lo que marcas aquí se envía a Simkl, y lo que viste en otro lugar se marca aquí cada vez que Multimedia se actualiza. Quitar una marca en Simkl no la quita aquí.';
+
+  @override
+  String get simklSyncNow => 'Sincronizar ahora';
+
+  @override
+  String get simklDisconnect => 'Desconectar';
+
+  @override
+  String simklSynced(int count) {
+    return 'Sincronizado. Nuevas marcas de visto desde Simkl: $count';
+  }
+
+  @override
+  String get simklFailed => 'No se pudo conectar con Simkl. Inténtalo de nuevo.';
+
+  @override
+  String get simklBadClient => 'Simkl no aceptó ese ID de cliente. Revísalo y que el tipo de app sea TV, dispositivos y línea de comandos.';
+
+  @override
+  String get simklCodeExpired => 'Ese código caducó. Conecta de nuevo para obtener otro.';
+
+  @override
+  String get simklAttribution => 'El historial de vistos se sincroniza con Simkl.';
 }

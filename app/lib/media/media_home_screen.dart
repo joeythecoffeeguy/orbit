@@ -11,6 +11,7 @@ import 'media_channels_screen.dart';
 import 'media_detail_screen.dart';
 import 'media_review_screen.dart';
 import 'media_search_screen.dart';
+import 'media_simkl_screen.dart';
 import 'media_library.dart';
 import 'media_providers.dart';
 import 'media_models.dart';
@@ -110,6 +111,12 @@ class _MediaHomeScreenState extends ConsumerState<MediaHomeScreen> {
                     tooltip: l10n.mediaTokenTitle,
                     icon: const Icon(Icons.key_rounded),
                     onPressed: _editToken,
+                  ),
+                  IconButton(
+                    key: const ValueKey('media-simkl'),
+                    tooltip: 'Simkl',
+                    icon: const Icon(Icons.sync_rounded),
+                    onPressed: () => _open(const MediaSimklScreen()),
                   ),
                   IconButton(
                     key: const ValueKey('media-channels'),
