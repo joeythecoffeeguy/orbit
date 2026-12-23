@@ -19,7 +19,6 @@ class MediaSimklScreen extends ConsumerStatefulWidget {
 class _MediaSimklScreenState extends ConsumerState<MediaSimklScreen> {
   final _clientId = TextEditingController();
   SimklCode? _code;
-  Timer? _poll;
   bool _working = false;
   String? _message;
 
@@ -37,7 +36,6 @@ class _MediaSimklScreenState extends ConsumerState<MediaSimklScreen> {
 
   @override
   void dispose() {
-    _poll?.cancel();
     _clientId.dispose();
     super.dispose();
   }
@@ -51,38 +49,34 @@ class _MediaSimklScreenState extends ConsumerState<MediaSimklScreen> {
     try {
       final code = await _simkl.start(_clientId.text);
       if (!mounted) return;
-      final deadline = DateTime.now().add(code.expiresIn);
-      setState(() => _code = code);
-      _poll?.cancel();
-      _poll = Timer.periodic(code.interval, (timer) async {
-        if (DateTime.now().isAfter(deadline)) {
-          timer.cancel();
-          if (mounted) {
-            setState(() {
-              _code = null;
-              _message = l10n.simklCodeExpired;
-            });
-          }
-          return;
-        }
-        try {
-          if (!await _simkl.check(code)) return;
-          timer.cancel();
-          if (!mounted) return;
-          setState(() => _code = null);
-          await _sync();
-        } on Object {
-          timer.cancel();
-          if (mounted) {
-            setState(() {
-              _code = null;
-              _message = l10n.simklFailed;
-            });
-          }
+      setState(() {
+        _code = code;
+        _working = false;
+      });
+      var signedIn = false;
+      var refused = false;
+      try {
+        signedIn = await waitForSignIn(
+          check: () => _simkl.check(code),
+          interval: code.interval,
+          expiresIn: code.expiresIn,
+          cancelled: () => !mounted || _code != code,
+        );
+      } on SimklException {
+        refused = true;
+      }
+      if (!mounted || _code != code) return;
+      setState(() {
+        _code = null;
+        if (!signedIn) {
+          _message = refused ? l10n.simklFailed : l10n.simklCodeExpired;
         }
       });
-    } on Object {
+      if (signedIn) await _sync();
+    } on SimklException {
       if (mounted) setState(() => _message = l10n.simklBadClient);
+    } on Object {
+      if (mounted) setState(() => _message = l10n.simklFailed);
     } finally {
       if (mounted) setState(() => _working = false);
     }

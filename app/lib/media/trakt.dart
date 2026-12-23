@@ -247,9 +247,14 @@ class TraktSync implements WatchSync {
       await _keep(json);
       return true;
     }
-    // 400 is still waiting; 429 is polling too fast.
-    if (reply.status == 400 || reply.status == 429) return false;
-    throw SimklException('${reply.status}');
+    // 400 is still waiting.
+    if (reply.status == 400) return false;
+    if (reply.status == 429) throw const SimklException('slow_down');
+    // Unknown code, already used, ran out, or refused.
+    throw SimklException(
+      '${reply.status}',
+      terminal: const {404, 409, 410, 418}.contains(reply.status),
+    );
   }
 
   Future<void> signOut() async {

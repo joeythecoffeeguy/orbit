@@ -21,7 +21,6 @@ class _MediaTraktScreenState extends ConsumerState<MediaTraktScreen> {
   final _clientId = TextEditingController();
   final _secret = TextEditingController();
   SimklCode? _code;
-  Timer? _poll;
   bool _working = false;
   String? _message;
 
@@ -39,7 +38,6 @@ class _MediaTraktScreenState extends ConsumerState<MediaTraktScreen> {
 
   @override
   void dispose() {
-    _poll?.cancel();
     _clientId.dispose();
     _secret.dispose();
     super.dispose();
@@ -54,38 +52,34 @@ class _MediaTraktScreenState extends ConsumerState<MediaTraktScreen> {
     try {
       final code = await _simkl.start(_clientId.text, _secret.text);
       if (!mounted) return;
-      final deadline = DateTime.now().add(code.expiresIn);
-      setState(() => _code = code);
-      _poll?.cancel();
-      _poll = Timer.periodic(code.interval, (timer) async {
-        if (DateTime.now().isAfter(deadline)) {
-          timer.cancel();
-          if (mounted) {
-            setState(() {
-              _code = null;
-              _message = l10n.simklCodeExpired;
-            });
-          }
-          return;
-        }
-        try {
-          if (!await _simkl.check(code)) return;
-          timer.cancel();
-          if (!mounted) return;
-          setState(() => _code = null);
-          await _sync();
-        } on Object {
-          timer.cancel();
-          if (mounted) {
-            setState(() {
-              _code = null;
-              _message = l10n.traktFailed;
-            });
-          }
+      setState(() {
+        _code = code;
+        _working = false;
+      });
+      var signedIn = false;
+      var refused = false;
+      try {
+        signedIn = await waitForSignIn(
+          check: () => _simkl.check(code),
+          interval: code.interval,
+          expiresIn: code.expiresIn,
+          cancelled: () => !mounted || _code != code,
+        );
+      } on SimklException {
+        refused = true;
+      }
+      if (!mounted || _code != code) return;
+      setState(() {
+        _code = null;
+        if (!signedIn) {
+          _message = refused ? l10n.traktFailed : l10n.simklCodeExpired;
         }
       });
-    } on Object {
+      if (signedIn) await _sync();
+    } on SimklException {
       if (mounted) setState(() => _message = l10n.traktBadClient);
+    } on Object {
+      if (mounted) setState(() => _message = l10n.traktFailed);
     } finally {
       if (mounted) setState(() => _working = false);
     }

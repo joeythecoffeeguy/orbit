@@ -58,9 +58,12 @@ Future<SimklReply> simklHttp(
 }
 
 class SimklException implements Exception {
-  const SimklException(this.reason);
+  const SimklException(this.reason, {this.terminal = false});
 
   final String reason;
+
+  /// During sign-in: the code is dead and waiting longer cannot help.
+  final bool terminal;
 
   @override
   String toString() => 'SimklException: $reason';
@@ -74,6 +77,41 @@ typedef SimklCode = ({
   Duration interval,
   Duration expiresIn,
 });
+
+/// Waits for the person to enter a sign-in code, asking [check] every
+/// [interval]. True once signed in; false when the code ran out or
+/// [cancelled] says to stop.
+///
+/// A failed check does not end the wait. The phone drops connections while
+/// the person is in the browser entering the code, and the next check after
+/// they come back succeeds. Only a [SimklException] marked terminal ends it.
+Future<bool> waitForSignIn({
+  required Future<bool> Function() check,
+  required Duration interval,
+  required Duration expiresIn,
+  bool Function()? cancelled,
+  DateTime Function() now = DateTime.now,
+  Future<void> Function(Duration) wait = _sleep,
+}) async {
+  final deadline = now().add(expiresIn);
+  var pause = interval;
+  while (now().isBefore(deadline)) {
+    await wait(pause);
+    if (cancelled?.call() ?? false) return false;
+    try {
+      if (await check()) return true;
+    } on SimklException catch (error) {
+      if (error.terminal) rethrow;
+      // Asked to slow down: the services want five seconds more each time.
+      if (error.reason == 'slow_down') pause += const Duration(seconds: 5);
+    } on Object {
+      // No connection just now; try again after the pause.
+    }
+  }
+  return false;
+}
+
+Future<void> _sleep(Duration time) => Future<void>.delayed(time);
 
 /// One watched mark that Simkl has not been told about yet.
 typedef SimklChange = ({String key, bool watched, int at});
@@ -294,6 +332,7 @@ class SimklSync implements WatchSync {
 
   /// Checks once whether the code was entered. True when signed in; false
   /// while waiting. Simkl gives no sign of a refusal, so callers time out.
+  /// Use with [waitForSignIn].
   Future<bool> check(SimklCode code) async {
     final reply = await _send(
       'POST',
@@ -310,8 +349,12 @@ class SimklSync implements WatchSync {
       return true;
     }
     final error = json['error'];
-    if (error == 'authorization_pending' || error == 'slow_down') return false;
-    throw SimklException('${error ?? reply.status}');
+    if (error == 'authorization_pending') return false;
+    throw SimklException(
+      '${error ?? reply.status}',
+      terminal: const {'expired_token', 'invalid_client', 'invalid_grant'}
+          .contains(error),
+    );
   }
 
   Future<void> signOut() async {

@@ -179,6 +179,86 @@ void main() {
     expect(later.hasClientId, isTrue);
   });
 
+  test('waiting for a code survives dropped connections', () async {
+    var time = DateTime.utc(2026);
+    final pauses = <Duration>[];
+    Future<void> wait(Duration pause) async {
+      pauses.add(pause);
+      time = time.add(pause);
+    }
+
+    // Pending, then the phone drops the connection, then told to slow
+    // down, then approved.
+    final answers = <Object>[
+      false,
+      const FormatException('socket closed'),
+      const SimklException('slow_down'),
+      true,
+    ];
+    var asked = 0;
+    Future<bool> check() async {
+      final answer = answers[asked++];
+      if (answer is bool) return answer;
+      throw answer;
+    }
+
+    expect(
+      await waitForSignIn(
+        check: check,
+        interval: const Duration(seconds: 5),
+        expiresIn: const Duration(minutes: 15),
+        now: () => time,
+        wait: wait,
+      ),
+      isTrue,
+    );
+    expect(asked, 4);
+    expect([for (final p in pauses) p.inSeconds], [5, 5, 5, 10]);
+
+    // A dead code ends the wait at once.
+    await expectLater(
+      waitForSignIn(
+        check: () async =>
+            throw const SimklException('expired_token', terminal: true),
+        interval: const Duration(seconds: 5),
+        expiresIn: const Duration(minutes: 15),
+        now: () => time,
+        wait: wait,
+      ),
+      throwsA(isA<SimklException>()),
+    );
+
+    // Never approved: gives up when the code runs out.
+    var polls = 0;
+    expect(
+      await waitForSignIn(
+        check: () async {
+          polls++;
+          return false;
+        },
+        interval: const Duration(seconds: 5),
+        expiresIn: const Duration(seconds: 20),
+        now: () => time,
+        wait: wait,
+      ),
+      isFalse,
+    );
+    expect(polls, 4);
+
+    // Leaving the screen stops the checks.
+    expect(
+      await waitForSignIn(
+        check: () async => fail('checked after leaving'),
+        interval: const Duration(seconds: 5),
+        expiresIn: const Duration(minutes: 15),
+        cancelled: () => true,
+        now: () => time,
+        wait: wait,
+      ),
+      isFalse,
+    );
+  });
+
   test('marks are queued, sent once, and kept when Simkl is down', () async {
     final simkl = await connected();
     await simkl.queue('movie:603', watched: true);

@@ -163,9 +163,26 @@ void main() {
     expect(await trakt.check(code), isFalse);
     expect(server.sent.last.body.containsKey('client_secret'), isFalse);
     server.pollStatus = 429;
-    expect(await trakt.check(code), isFalse);
+    await expectLater(
+      trakt.check(code),
+      throwsA(
+        isA<SimklException>()
+            .having((e) => e.reason, 'reason', 'slow_down')
+            .having((e) => e.terminal, 'terminal', isFalse),
+      ),
+    );
+    server.pollStatus = 503;
+    await expectLater(
+      trakt.check(code),
+      throwsA(
+          isA<SimklException>().having((e) => e.terminal, 'terminal', isFalse)),
+    );
     server.pollStatus = 418;
-    await expectLater(trakt.check(code), throwsA(isA<SimklException>()));
+    await expectLater(
+      trakt.check(code),
+      throwsA(
+          isA<SimklException>().having((e) => e.terminal, 'terminal', isTrue)),
+    );
     expect(trakt.connected, isFalse);
 
     final withSecret = await connected(secret: 'shh');
