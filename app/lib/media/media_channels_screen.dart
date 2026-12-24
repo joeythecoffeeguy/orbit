@@ -5,10 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/l10n.dart';
 import '../ui/orbit_feedback.dart';
-import '../ui/tokens.dart';
+import '../music/music_theme.dart';
 import 'channel_source.dart';
 import 'media_models.dart';
 import 'media_providers.dart';
+import 'media_widgets.dart';
 
 /// The sources in use, and a picker for joined channels and groups.
 class MediaChannelsScreen extends ConsumerStatefulWidget {
@@ -46,22 +47,53 @@ class _MediaChannelsScreenState extends ConsumerState<MediaChannelsScreen> {
 
   Future<void> _add(MediaChat chat, {String? username}) async {
     final l10n = context.l10n;
+    final theme = Theme.of(context);
     final kind = await showModalBottomSheet<MediaKind>(
       context: context,
-      builder: (sheet) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(title: Text(chat.title)),
-            ListTile(
-              title: Text(l10n.mediaKindMovies),
-              onTap: () => Navigator.pop(sheet, MediaKind.movie),
+      showDragHandle: true,
+      builder: (sheet) => Theme(
+        data: theme,
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  chat.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: roundedSans(22, FontWeight.w800),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: MediaPill(
+                        key: const ValueKey('media-kind-movie'),
+                        icon: Icons.movie_rounded,
+                        label: l10n.mediaKindMovies,
+                        stacked: true,
+                        accent: true,
+                        onPressed: () => Navigator.pop(sheet, MediaKind.movie),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: MediaPill(
+                        key: const ValueKey('media-kind-tv'),
+                        icon: Icons.tv_rounded,
+                        label: l10n.mediaKindTv,
+                        stacked: true,
+                        onPressed: () => Navigator.pop(sheet, MediaKind.tv),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-            ListTile(
-              title: Text(l10n.mediaKindTv),
-              onTap: () => Navigator.pop(sheet, MediaKind.tv),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -95,22 +127,31 @@ class _MediaChannelsScreenState extends ConsumerState<MediaChannelsScreen> {
   Widget build(BuildContext context) {
     final library = ref.watch(mediaLibraryProvider);
     final l10n = context.l10n;
-    final text = Theme.of(context).textTheme;
     final added = {for (final c in library.channels) c.chatId};
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.mediaChannels)),
-      body: FutureBuilder<List<MediaChat>>(
+    const add = Padding(
+      padding: EdgeInsets.only(right: 10),
+      child: Icon(Icons.add_rounded),
+    );
+    return MediaSheetScaffold(
+      title: l10n.mediaChannels,
+      busy: library.busy,
+      child: FutureBuilder<List<MediaChat>>(
         future: _chats,
         builder: (context, snapshot) => ListView(
+          padding: const EdgeInsets.only(top: 18, bottom: 32),
           children: [
-            if (library.busy) const LinearProgressIndicator(),
             for (final channel in library.channels)
-              ListTile(
-                title: Text(channel.title),
-                subtitle: Text(
-                  '${channel.kind == MediaKind.movie ? l10n.mediaKindMovies : l10n.mediaKindTv}'
-                  ' · ${l10n.mediaFileCount(library.items.where((i) => i.chatId == channel.chatId).length)}',
+              MediaTile(
+                key: ValueKey('media-source-${channel.chatId}'),
+                leading: MediaBadge(
+                  channel.kind == MediaKind.movie
+                      ? Icons.movie_rounded
+                      : Icons.tv_rounded,
                 ),
+                title: channel.title,
+                subtitle:
+                    '${channel.kind == MediaKind.movie ? l10n.mediaKindMovies : l10n.mediaKindTv}'
+                    ' · ${l10n.mediaFileCount(library.items.where((i) => i.chatId == channel.chatId).length)}',
                 trailing: IconButton(
                   tooltip: l10n.mediaRemove,
                   icon: const Icon(Icons.close_rounded),
@@ -118,20 +159,12 @@ class _MediaChannelsScreenState extends ConsumerState<MediaChannelsScreen> {
                 ),
               ),
             Padding(
-              padding: const EdgeInsets.all(OrbitSpacing.page),
-              child: TextField(
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
+              child: MediaSearchField(
                 key: const ValueKey('media-public-query'),
                 controller: _query,
-                textInputAction: TextInputAction.search,
+                hint: l10n.mediaSearchPublic,
                 onSubmitted: (_) => _search(),
-                decoration: InputDecoration(
-                  labelText: l10n.mediaSearchPublic,
-                  suffixIcon: IconButton(
-                    tooltip: l10n.mediaSearchPublic,
-                    icon: const Icon(Icons.search_rounded),
-                    onPressed: _search,
-                  ),
-                ),
               ),
             ),
             if (_found != null)
@@ -139,26 +172,33 @@ class _MediaChannelsScreenState extends ConsumerState<MediaChannelsScreen> {
                 future: _found,
                 builder: (context, found) {
                   if (found.connectionState != ConnectionState.done) {
-                    return const LinearProgressIndicator();
+                    return const LinearProgressIndicator(minHeight: 2);
                   }
-                  if (found.hasError) {
-                    return ListTile(title: Text(l10n.mediaTelegramProblem));
-                  }
-                  final results = found.data!;
-                  if (results.isEmpty) {
-                    return ListTile(title: Text(l10n.mediaNoResults));
+                  final results = found.data;
+                  if (found.hasError || results == null || results.isEmpty) {
+                    return Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        found.hasError
+                            ? l10n.mediaTelegramProblem
+                            : l10n.mediaNoResults,
+                        textAlign: TextAlign.center,
+                      ),
+                    );
                   }
                   return Column(
                     children: [
                       for (final chat in results)
-                        ListTile(
-                          title: Text(chat.title),
-                          subtitle: Text('@${chat.username}'),
-                          trailing: Icon(
-                            added.contains(chat.id)
-                                ? Icons.check_rounded
-                                : Icons.add_rounded,
-                          ),
+                        MediaTile(
+                          leading: const MediaBadge(Icons.public_rounded),
+                          title: chat.title,
+                          subtitle: '@${chat.username}',
+                          trailing: added.contains(chat.id)
+                              ? const Padding(
+                                  padding: EdgeInsets.only(right: 10),
+                                  child: Icon(Icons.check_rounded),
+                                )
+                              : add,
                           onTap: library.busy || added.contains(chat.id)
                               ? null
                               : () => _add(
@@ -170,20 +210,27 @@ class _MediaChannelsScreenState extends ConsumerState<MediaChannelsScreen> {
                   );
                 },
               ),
-            Padding(
-              padding: const EdgeInsets.all(OrbitSpacing.page),
-              child: Text(l10n.mediaAddChannel, style: text.titleMedium),
-            ),
+            MediaSectionTitle(l10n.mediaAddChannel),
             if (snapshot.hasError)
-              ListTile(title: Text(l10n.mediaTelegramProblem))
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  l10n.mediaTelegramProblem,
+                  textAlign: TextAlign.center,
+                ),
+              )
             else if (!snapshot.hasData)
-              const Center(child: CircularProgressIndicator())
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: CircularProgressIndicator()),
+              )
             else
               for (final chat in snapshot.data!)
                 if (!added.contains(chat.id))
-                  ListTile(
-                    title: Text(chat.title),
-                    trailing: const Icon(Icons.add_rounded),
+                  MediaTile(
+                    leading: const MediaBadge(Icons.forum_rounded),
+                    title: chat.title,
+                    trailing: add,
                     onTap: library.busy ? null : () => _add(chat),
                   ),
           ],

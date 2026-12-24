@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/l10n.dart';
-import '../ui/tokens.dart';
 import 'media_detail_screen.dart';
 import 'media_fix_screen.dart';
 import 'media_models.dart';
@@ -87,39 +86,54 @@ class _MediaSearchScreenState extends ConsumerState<MediaSearchScreen> {
             )
             .take(50)
             .toList();
-    return Scaffold(
-      appBar: AppBar(
-        title: TextField(
-          key: const ValueKey('media-search-query'),
-          autofocus: true,
-          textInputAction: TextInputAction.search,
-          onSubmitted: _search,
-          decoration: InputDecoration(hintText: l10n.mediaSearch),
-        ),
+    final scheme = Theme.of(context).colorScheme;
+    return MediaSheetScaffold(
+      busy: _busy,
+      header: MediaSearchField(
+        key: const ValueKey('media-search-query'),
+        hint: l10n.mediaSearch,
+        autofocus: true,
+        onSubmitted: _search,
       ),
-      body: ListView(
+      child: ListView(
+        padding: const EdgeInsets.only(top: 18, bottom: 32),
         children: [
-          if (_busy) const LinearProgressIndicator(),
           if (_message != null)
             Padding(
-              padding: const EdgeInsets.all(OrbitSpacing.page),
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
               child: Text(
                 _message!,
-                style: text.bodyMedium?.copyWith(color: OrbitColors.warning),
+                style: text.bodyMedium?.copyWith(color: scheme.error),
+              ),
+            ),
+          if (_query.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(40),
+              child: Icon(
+                Icons.search_rounded,
+                size: 64,
+                color: scheme.onSurfaceVariant.withOpacity(0.4),
               ),
             ),
           if (_query.isNotEmpty && !_busy && _titles.isEmpty && files.isEmpty)
-            ListTile(title: Text(l10n.mediaNoResults)),
+            Padding(
+              padding: const EdgeInsets.all(32),
+              child: Text(l10n.mediaNoResults, textAlign: TextAlign.center),
+            ),
           for (final title in _titles)
-            ListTile(
-              leading: SizedBox(
-                width: 40,
-                height: 56,
-                child: MediaArtwork(path: title.posterPath),
-              ),
-              title: Text(title.name),
-              subtitle: Text(
-                [
+            Opacity(
+              opacity: library.owns(title.key) ? 1 : 0.6,
+              child: MediaTile(
+                leading: ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: SizedBox(
+                    width: 52,
+                    height: 76,
+                    child: MediaArtwork(path: title.posterPath),
+                  ),
+                ),
+                title: title.name,
+                subtitle: [
                   if (title.year != null) '${title.year}',
                   title.kind == MediaKind.movie
                       ? l10n.mediaKindMovies
@@ -128,21 +142,23 @@ class _MediaSearchScreenState extends ConsumerState<MediaSearchScreen> {
                       ? l10n.mediaInChannels
                       : l10n.mediaNotAdded,
                 ].join(' · '),
-              ),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => MediaDetailScreen(titleKey: title.key),
+                trailing: const Padding(
+                  padding: EdgeInsets.only(right: 8),
+                  child: Icon(Icons.chevron_right_rounded),
+                ),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => MediaDetailScreen(titleKey: title.key),
+                  ),
                 ),
               ),
             ),
           if (files.isNotEmpty) ...[
-            Padding(
-              padding: const EdgeInsets.all(OrbitSpacing.page),
-              child: Text(l10n.mediaYourFiles, style: text.titleMedium),
-            ),
+            MediaSectionTitle(l10n.mediaYourFiles),
             for (final item in files)
-              ListTile(
-                title: Text(item.fileName),
+              MediaTile(
+                leading: const MediaBadge(Icons.play_arrow_rounded),
+                title: item.fileName,
                 trailing: FixMatchButton(item: item),
                 onTap: () => playMediaItem(context, ref, item),
               ),

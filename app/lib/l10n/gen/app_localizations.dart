@@ -4696,7 +4696,7 @@ abstract class AppLocalizations {
   /// No description provided for @mediaNeedToken.
   ///
   /// In en, this message translates to:
-  /// **'Posters and titles need a TMDB key. Tap the key icon to add yours.'**
+  /// **'Posters and titles need a TMDB key. Open the sync menu on the Media page and choose TMDB key to add yours.'**
   String get mediaNeedToken;
 
   /// No description provided for @mediaBadToken.

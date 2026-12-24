@@ -1498,7 +1498,7 @@
   "mediaFileCount": "{count} videos",
   "@mediaFileCount": {"placeholders": {"count": {"type": "int"}}},
   "mediaTelegramProblem": "Could not read from Telegram. Showing what was saved. Pull down to try again.",
-  "mediaNeedToken": "Posters and titles need a TMDB key. Tap the key icon to add yours.",
+  "mediaNeedToken": "Posters and titles need a TMDB key. Open the sync menu on the Media page and choose TMDB key to add yours.",
   "mediaBadToken": "TMDB rejected the key. Tap the key icon to enter it again.",
   "mediaOffline": "Could not reach TMDB. Showing what was saved. Pull down to try again.",
   "mediaTokenTitle": "TMDB key",

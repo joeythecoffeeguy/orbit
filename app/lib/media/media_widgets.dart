@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/l10n.dart';
 import '../music/music_models.dart';
 import '../music/music_theme.dart';
+import '../music/music_widgets.dart';
 import 'media_models.dart';
 import 'media_providers.dart';
 import 'tmdb_client.dart';
@@ -36,6 +37,227 @@ Color mediaHeaderColor(ColorScheme scheme) => Color.alphaBlend(
       scheme.primaryContainer.withOpacity(0.4),
       scheme.surface,
     );
+
+/// A Media screen below the home: a tinted header with a round back button
+/// and a large title (or [header], such as a search field), over a rounded
+/// sheet holding [child].
+class MediaSheetScaffold extends StatelessWidget {
+  const MediaSheetScaffold({
+    super.key,
+    required this.child,
+    this.title,
+    this.header,
+    this.busy = false,
+  });
+
+  final String? title;
+  final Widget? header;
+  final Widget child;
+
+  /// Shows a thin progress line under the header.
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      backgroundColor: mediaHeaderColor(scheme),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
+              child: Row(
+                children: [
+                  MusicRoundButton(
+                    icon: Icons.arrow_back_rounded,
+                    tooltip:
+                        MaterialLocalizations.of(context).backButtonTooltip,
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: header ??
+                        Text(
+                          title ?? '',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: roundedSans(30, FontWeight.w800)
+                              .copyWith(color: scheme.primary),
+                        ),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(
+              height: 2,
+              child: busy ? const LinearProgressIndicator(minHeight: 2) : null,
+            ),
+            Expanded(
+              child: Material(
+                color: scheme.surface,
+                clipBehavior: Clip.antiAlias,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(40)),
+                ),
+                child: child,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A text field drawn as a pill, for searching.
+class MediaSearchField extends StatelessWidget {
+  const MediaSearchField({
+    super.key,
+    required this.hint,
+    required this.onSubmitted,
+    this.controller,
+    this.autofocus = false,
+  });
+
+  final String hint;
+  final ValueChanged<String> onSubmitted;
+  final TextEditingController? controller;
+  final bool autofocus;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return TextField(
+      controller: controller,
+      autofocus: autofocus,
+      textInputAction: TextInputAction.search,
+      onSubmitted: onSubmitted,
+      decoration: InputDecoration(
+        hintText: hint,
+        prefixIcon: const Icon(Icons.search_rounded),
+        filled: true,
+        fillColor: scheme.surfaceContainerHigh,
+        contentPadding: EdgeInsets.zero,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(28),
+          borderSide: BorderSide.none,
+        ),
+      ),
+    );
+  }
+}
+
+/// A heading inside a Media sheet.
+class MediaSectionTitle extends StatelessWidget {
+  const MediaSectionTitle(this.label, {super.key});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 18, 24, 10),
+        child: Text(
+          label,
+          style: roundedSans(21, FontWeight.w800)
+              .copyWith(color: Theme.of(context).colorScheme.onSurface),
+        ),
+      );
+}
+
+/// One row as a rounded tile, like a song in Music's lists.
+class MediaTile extends StatelessWidget {
+  const MediaTile({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.leading,
+    this.trailing,
+    this.onTap,
+    this.subtitleLines = 1,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget? leading;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  final int subtitleLines;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+      child: Material(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(24),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+            child: Row(
+              children: [
+                if (leading != null) ...[leading!, const SizedBox(width: 12)],
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(left: leading == null ? 8 : 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        if (subtitle != null && subtitle!.isNotEmpty)
+                          Text(
+                            subtitle!,
+                            maxLines: subtitleLines,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall
+                                ?.copyWith(color: scheme.onSurfaceVariant),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (trailing != null) trailing! else const SizedBox(width: 8),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A round coloured badge with an icon, leading a [MediaTile].
+class MediaBadge extends StatelessWidget {
+  const MediaBadge(this.icon, {super.key});
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        color: scheme.primaryContainer,
+        shape: const CircleBorder(),
+      ),
+      child: SizedBox.square(
+        dimension: 44,
+        child: Icon(icon, color: scheme.onPrimaryContainer),
+      ),
+    );
+  }
+}
 
 /// Artwork from TMDB, or a calm block while it is missing.
 class MediaArtwork extends StatelessWidget {

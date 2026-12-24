@@ -5,6 +5,7 @@ import '../l10n/l10n.dart';
 import 'media_detail_screen.dart';
 import 'media_fix_screen.dart';
 import 'media_providers.dart';
+import 'media_widgets.dart';
 
 /// The videos that could not be identified, waiting to be matched by hand.
 class MediaReviewScreen extends ConsumerWidget {
@@ -13,18 +14,19 @@ class MediaReviewScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final files = ref.watch(mediaLibraryProvider).unmatched;
-    return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.mediaForReview)),
-      body: ListView.builder(
+    return MediaSheetScaffold(
+      title: context.l10n.mediaForReview,
+      child: ListView.builder(
+        padding: const EdgeInsets.only(top: 18, bottom: 32),
         itemCount: files.length,
         itemBuilder: (context, index) {
           final item = files[index];
-          final caption = item.caption.trim();
-          return ListTile(
-            title: Text(item.fileName),
-            subtitle: caption.isEmpty
-                ? null
-                : Text(caption, maxLines: 3, overflow: TextOverflow.ellipsis),
+          return MediaTile(
+            key: ValueKey('media-review-$index'),
+            leading: const MediaBadge(Icons.help_outline_rounded),
+            title: item.fileName,
+            subtitle: item.caption.trim(),
+            subtitleLines: 3,
             trailing: FixMatchButton(item: item),
             onTap: () => playMediaItem(context, ref, item),
           );
