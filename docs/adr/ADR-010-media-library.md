@@ -34,7 +34,7 @@ change.
   shown.
 - TMDB use is limited to non-commercial purposes without a license.
 - Streaming channel files has not been checked against live Telegram.
-- Music and offline saving are not built. A match can be fixed by hand.
+- Offline saving is not built. A match can be fixed by hand.
 - Public channels are read by username without joining them. Watched marks
   stay on the device, in the same settings entry as the library.
 - Playing a matched title sends its IMDb id, season and episode to IntroDB
@@ -50,3 +50,11 @@ change.
 - MDBList is connected with the person's own API key, as its usage rules
   ask for apps without a backend. It syncs watched marks like the other two
   and adds outside ratings to title pages, fetched when a page is opened.
+- Music is a second library in its own settings entry, read from channels
+  the person picks for it. Artist and title come from Telegram's audio tags
+  or the file name. Album, year and cover come from MusicBrainz and the Cover
+  Art Archive, asked once a song at one request a second, which sends each
+  song's artist and title to MusicBrainz. Songs play in `OrbitMusicService`,
+  a media session service that holds one song at a time; the queue stays on
+  the Flutter side, so it stops when the app is swiped away. Not checked on
+  a device or against live MusicBrainz.

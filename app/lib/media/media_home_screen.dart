@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/l10n.dart';
 import '../ui/components.dart';
 import '../ui/orbit_icons.dart';
+import '../music/music_home_screen.dart';
 import '../ui/tokens.dart';
 import 'media_channels_screen.dart';
 import 'media_detail_screen.dart';
@@ -144,6 +145,13 @@ class _MediaHomeScreenState extends ConsumerState<MediaHomeScreen> {
               ),
             ),
             if (library.busy) const LinearProgressIndicator(),
+            ListTile(
+              key: const ValueKey('media-music'),
+              leading: const Icon(Icons.library_music_rounded),
+              title: Text(l10n.musicTitle),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => _open(const MusicHomeScreen()),
+            ),
             if (problem != null)
               Padding(
                 padding: const EdgeInsets.all(OrbitSpacing.page),

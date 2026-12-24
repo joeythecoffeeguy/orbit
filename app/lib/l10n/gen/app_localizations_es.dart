@@ -2780,4 +2780,72 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get mdblistAttribution => 'Datos de MDBList';
+
+  @override
+  String get musicTitle => 'Música';
+
+  @override
+  String get musicSources => 'Canales de música';
+
+  @override
+  String get musicEmpty => 'Añade un canal o grupo que publique canciones para empezar tu biblioteca de música.';
+
+  @override
+  String get musicSongs => 'Canciones';
+
+  @override
+  String get musicAlbums => 'Álbumes';
+
+  @override
+  String get musicArtists => 'Artistas';
+
+  @override
+  String get musicLiked => 'Me gusta';
+
+  @override
+  String get musicShuffle => 'Aleatorio';
+
+  @override
+  String get musicPlay => 'Reproducir';
+
+  @override
+  String get musicPause => 'Pausar';
+
+  @override
+  String get musicNext => 'Canción siguiente';
+
+  @override
+  String get musicPrevious => 'Canción anterior';
+
+  @override
+  String get musicRepeat => 'Repetir';
+
+  @override
+  String get musicLike => 'Me gusta';
+
+  @override
+  String get musicUnlike => 'Quitar me gusta';
+
+  @override
+  String get musicUnknownArtist => 'Artista desconocido';
+
+  @override
+  String musicSongCount(int count) {
+    return '$count canciones';
+  }
+
+  @override
+  String get musicSearch => 'Buscar canciones';
+
+  @override
+  String get musicNoSongs => 'Aún no hay canciones aquí.';
+
+  @override
+  String get musicCannotPlay => 'No se pudo reproducir esta canción.';
+
+  @override
+  String get musicRemoveSourceBody => 'Sus canciones salen de tu biblioteca de música. Nada cambia en Telegram.';
+
+  @override
+  String get musicAttribution => 'Datos de álbumes de MusicBrainz y Cover Art Archive';
 }

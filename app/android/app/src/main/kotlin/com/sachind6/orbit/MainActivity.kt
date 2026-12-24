@@ -38,6 +38,7 @@ class MainActivity : FlutterActivity() {
     private var brightnessBridge: ScreenBrightnessBridge? = null
     private var thumbnailBridge: ThumbnailBridge? = null
     private var media3Bridge: OrbitMedia3Bridge? = null
+    private var musicBridge: OrbitMusicBridge? = null
     private var outboundChannel: MethodChannel? = null
     private var dynamicColorChannel: MethodChannel? = null
     private var shareChannelReady = false
@@ -96,6 +97,8 @@ class MainActivity : FlutterActivity() {
     override fun onDestroy() {
         media3Bridge?.dispose()
         media3Bridge = null
+        musicBridge?.dispose()
+        musicBridge = null
         pickerBridge?.dispose()
         pickerBridge = null
         updateBridge?.dispose()
@@ -153,6 +156,11 @@ class MainActivity : FlutterActivity() {
             this,
             flutterEngine.dartExecutor.binaryMessenger,
             flutterEngine.renderer,
+        )
+        musicBridge?.dispose()
+        musicBridge = OrbitMusicBridge(
+            this,
+            flutterEngine.dartExecutor.binaryMessenger,
         )
         outboundChannel?.setMethodCallHandler(null)
         val outbound = MethodChannel(

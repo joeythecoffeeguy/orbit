@@ -2780,4 +2780,72 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get mdblistAttribution => 'डेटा MDBList से';
+
+  @override
+  String get musicTitle => 'संगीत';
+
+  @override
+  String get musicSources => 'संगीत चैनल';
+
+  @override
+  String get musicEmpty => 'अपनी संगीत लाइब्रेरी शुरू करने के लिए गाने पोस्ट करने वाला चैनल या समूह जोड़ें।';
+
+  @override
+  String get musicSongs => 'गाने';
+
+  @override
+  String get musicAlbums => 'एल्बम';
+
+  @override
+  String get musicArtists => 'कलाकार';
+
+  @override
+  String get musicLiked => 'पसंदीदा';
+
+  @override
+  String get musicShuffle => 'शफ़ल';
+
+  @override
+  String get musicPlay => 'चलाएँ';
+
+  @override
+  String get musicPause => 'रोकें';
+
+  @override
+  String get musicNext => 'अगला गाना';
+
+  @override
+  String get musicPrevious => 'पिछला गाना';
+
+  @override
+  String get musicRepeat => 'दोहराएँ';
+
+  @override
+  String get musicLike => 'पसंद करें';
+
+  @override
+  String get musicUnlike => 'पसंद हटाएँ';
+
+  @override
+  String get musicUnknownArtist => 'अज्ञात कलाकार';
+
+  @override
+  String musicSongCount(int count) {
+    return '$count गाने';
+  }
+
+  @override
+  String get musicSearch => 'गाने खोजें';
+
+  @override
+  String get musicNoSongs => 'यहाँ अभी कोई गाना नहीं है।';
+
+  @override
+  String get musicCannotPlay => 'यह गाना नहीं चल सका।';
+
+  @override
+  String get musicRemoveSourceBody => 'इसके गाने आपकी संगीत लाइब्रेरी से हट जाएँगे। Telegram में कुछ नहीं बदलेगा।';
+
+  @override
+  String get musicAttribution => 'एल्बम की जानकारी MusicBrainz और Cover Art Archive से';
 }

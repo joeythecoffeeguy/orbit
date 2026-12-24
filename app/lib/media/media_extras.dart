@@ -26,7 +26,10 @@ Future<String> httpText(Uri url) async {
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
   try {
     final request = await client.getUrl(url);
-    request.headers.set(HttpHeaders.userAgentHeader, 'OrbitMedia');
+    request.headers.set(
+      HttpHeaders.userAgentHeader,
+      'OrbitMedia/1 (+https://github.com/joeythecoffeeguy/orbit)',
+    );
     final response = await request.close().timeout(const Duration(seconds: 20));
     if (response.statusCode != HttpStatus.ok) {
       throw MediaHttpException(response.statusCode);

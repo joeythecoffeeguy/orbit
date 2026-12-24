@@ -7,6 +7,7 @@ import '../streaming_server/stream_server.dart';
 import '../telegram_gateway/tdlib_gateway.dart';
 import '../telegram_gateway/tdlib_transport.dart';
 import '../vault/vault_service.dart';
+import '../music/music_models.dart';
 import 'media_models.dart';
 
 /// A joined channel or group the user can add.
@@ -31,6 +32,70 @@ abstract class MediaChannelSource {
   Future<List<MediaItem>> fetchMedia(int chatId, {String? username});
 
   Future<MediaStreamHandle> openStream(MediaItem item);
+}
+
+/// Reads songs out of the same channels and groups.
+abstract class MusicSource {
+  /// Songs in [chatId], newest first and without album details.
+  Future<List<Track>> fetchTracks(int chatId, {String? username});
+
+  Future<MediaStreamHandle> openTrack(Track track);
+}
+
+const _audioExtensions = [
+  '.mp3',
+  '.flac',
+  '.m4a',
+  '.aac',
+  '.ogg',
+  '.opus',
+  '.wav',
+];
+
+/// The song carried by a TDLib message, sent as music or as a file. Voice
+/// notes are not songs.
+({Track track, Map<String, dynamic> file})? audioFromMessage(
+  int chatId,
+  Map<String, dynamic> message,
+) {
+  final content = tdlibAsMap(message['content']);
+  final Map<String, dynamic>? holder;
+  final Map<String, dynamic>? file;
+  if (content?['@type'] == 'messageAudio') {
+    holder = tdlibAsMap(content?['audio']);
+    file = tdlibAsMap(holder?['audio']);
+  } else if (content?['@type'] == 'messageDocument') {
+    holder = tdlibAsMap(content?['document']);
+    final name = tdlibAsString(holder?['file_name']).toLowerCase();
+    final isAudio = tdlibAsString(holder?['mime_type']).startsWith('audio/') ||
+        _audioExtensions.any(name.endsWith);
+    file = isAudio ? tdlibAsMap(holder?['document']) : null;
+  } else {
+    return null;
+  }
+  if (holder == null || file == null) return null;
+  final size = tdlibAsInt(file['size']) > 0
+      ? tdlibAsInt(file['size'])
+      : tdlibAsInt(file['expected_size']);
+  if (size <= 0) return null;
+  final name = tdlibAsString(holder['file_name']);
+  final fromName = parseTrackName(name);
+  final title = tdlibAsString(holder['title']).trim();
+  final artist = tdlibAsString(holder['performer']).trim();
+  return (
+    track: Track(
+      chatId: chatId,
+      messageId: tdlibAsInt(message['id']),
+      fileName: name.isEmpty ? 'audio.mp3' : name,
+      title: title.isEmpty ? fromName.title : title,
+      // A tag with a title but no artist still beats guessing from the name.
+      artist: artist.isEmpty && title.isEmpty ? fromName.artist : artist,
+      size: size,
+      durationSeconds: tdlibAsInt(holder['duration']),
+      date: tdlibAsInt(message['date']),
+    ),
+    file: file,
+  );
 }
 
 const _videoExtensions = ['.mkv', '.mp4', '.m4v', '.webm', '.mov', '.avi'];
@@ -78,7 +143,7 @@ const _videoExtensions = ['.mkv', '.mp4', '.m4v', '.webm', '.mov', '.avi'];
   );
 }
 
-class TdlibMediaSource implements MediaChannelSource {
+class TdlibMediaSource implements MediaChannelSource, MusicSource {
   TdlibMediaSource(this._router);
 
   static const _maxMessages = 5000;
@@ -185,10 +250,29 @@ class TdlibMediaSource implements MediaChannelSource {
   }
 
   @override
-  Future<List<MediaItem>> fetchMedia(int chatId, {String? username}) async {
+  Future<List<MediaItem>> fetchMedia(int chatId, {String? username}) =>
+      _history(
+        chatId,
+        username,
+        (message) => videoFromMessage(chatId, message)?.item,
+      );
+
+  @override
+  Future<List<Track>> fetchTracks(int chatId, {String? username}) => _history(
+        chatId,
+        username,
+        (message) => audioFromMessage(chatId, message)?.track,
+      );
+
+  /// What [pick] finds in the messages of [chatId], newest first.
+  Future<List<T>> _history<T>(
+    int chatId,
+    String? username,
+    T? Function(Map<String, dynamic> message) pick,
+  ) async {
     if (username != null) _usernames[chatId] = username;
     await _openChat(chatId);
-    final items = <MediaItem>[];
+    final items = <T>[];
     var fromMessageId = 0;
     var read = 0;
     // TDLib may return fewer messages than asked while more remain, so only
@@ -207,8 +291,8 @@ class TdlibMediaSource implements MediaChannelSource {
       for (final raw in page) {
         final message = tdlibAsMap(raw);
         if (message == null) continue;
-        final found = videoFromMessage(chatId, message);
-        if (found != null) items.add(found.item);
+        final found = pick(message);
+        if (found != null) items.add(found);
       }
       read += page.length;
       final last = tdlibAsInt(tdlibAsMap(page.last)?['id']);
@@ -232,12 +316,42 @@ class TdlibMediaSource implements MediaChannelSource {
     if (found == null || fileId == 0) {
       throw const GatewayFailure('the video is no longer in the channel');
     }
+    return _serve(item.id, fileId, found.item.size, 'video/mp4');
+  }
+
+  @override
+  Future<MediaStreamHandle> openTrack(Track track) async {
+    await _openChat(track.chatId);
+    final message = await _router.sendRequest({
+      '@type': 'getMessage',
+      'chat_id': track.chatId,
+      'message_id': track.messageId,
+    });
+    final found = audioFromMessage(track.chatId, message);
+    final fileId = tdlibAsInt(found?.file['id']);
+    if (found == null || fileId == 0) {
+      throw const GatewayFailure('the song is no longer in the channel');
+    }
+    return _serve(
+      track.id,
+      fileId,
+      found.track.size,
+      mediaContentTypeFor(track.fileName) ?? 'audio/mpeg',
+    );
+  }
+
+  Future<MediaStreamHandle> _serve(
+    String id,
+    int fileId,
+    int size,
+    String contentType,
+  ) async {
     final server = LocalStreamServer();
     await server.start();
     final version = FileVersion(
-      id: item.id,
-      nodeId: item.id,
-      size: found.item.size,
+      id: id,
+      nodeId: id,
+      size: size,
       // The server reads only the id and size; the rest describes vault
       // encryption, which channel files do not have.
       blockSize: 0,
@@ -250,11 +364,11 @@ class TdlibMediaSource implements MediaChannelSource {
     );
     server.registerVersion(
       version,
-      _ChannelFileSource(_router, fileId, found.item.size, _activeDownloads),
+      _ChannelFileSource(_router, fileId, size, _activeDownloads),
     );
     return MediaStreamHandle(
       url: server.streamUrl(version.id),
-      contentType: 'video/mp4',
+      contentType: contentType,
       stop: server.stop,
     );
   }

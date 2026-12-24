@@ -5142,6 +5142,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Data via MDBList'**
   String get mdblistAttribution;
+
+  /// No description provided for @musicTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Music'**
+  String get musicTitle;
+
+  /// No description provided for @musicSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Music channels'**
+  String get musicSources;
+
+  /// No description provided for @musicEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a channel or group that posts songs to start your music library.'**
+  String get musicEmpty;
+
+  /// No description provided for @musicSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs'**
+  String get musicSongs;
+
+  /// No description provided for @musicAlbums.
+  ///
+  /// In en, this message translates to:
+  /// **'Albums'**
+  String get musicAlbums;
+
+  /// No description provided for @musicArtists.
+  ///
+  /// In en, this message translates to:
+  /// **'Artists'**
+  String get musicArtists;
+
+  /// No description provided for @musicLiked.
+  ///
+  /// In en, this message translates to:
+  /// **'Liked'**
+  String get musicLiked;
+
+  /// No description provided for @musicShuffle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle'**
+  String get musicShuffle;
+
+  /// No description provided for @musicPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get musicPlay;
+
+  /// No description provided for @musicPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get musicPause;
+
+  /// No description provided for @musicNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next song'**
+  String get musicNext;
+
+  /// No description provided for @musicPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous song'**
+  String get musicPrevious;
+
+  /// No description provided for @musicRepeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat'**
+  String get musicRepeat;
+
+  /// No description provided for @musicLike.
+  ///
+  /// In en, this message translates to:
+  /// **'Like'**
+  String get musicLike;
+
+  /// No description provided for @musicUnlike.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove like'**
+  String get musicUnlike;
+
+  /// No description provided for @musicUnknownArtist.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown artist'**
+  String get musicUnknownArtist;
+
+  /// No description provided for @musicSongCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} songs'**
+  String musicSongCount(int count);
+
+  /// No description provided for @musicSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search songs'**
+  String get musicSearch;
+
+  /// No description provided for @musicNoSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'No songs here yet.'**
+  String get musicNoSongs;
+
+  /// No description provided for @musicCannotPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'This song could not be played.'**
+  String get musicCannotPlay;
+
+  /// No description provided for @musicRemoveSourceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its songs leave your music library. Nothing changes in Telegram.'**
+  String get musicRemoveSourceBody;
+
+  /// No description provided for @musicAttribution.
+  ///
+  /// In en, this message translates to:
+  /// **'Album details from MusicBrainz and the Cover Art Archive'**
+  String get musicAttribution;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

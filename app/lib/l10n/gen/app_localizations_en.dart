@@ -2780,4 +2780,72 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mdblistAttribution => 'Data via MDBList';
+
+  @override
+  String get musicTitle => 'Music';
+
+  @override
+  String get musicSources => 'Music channels';
+
+  @override
+  String get musicEmpty => 'Add a channel or group that posts songs to start your music library.';
+
+  @override
+  String get musicSongs => 'Songs';
+
+  @override
+  String get musicAlbums => 'Albums';
+
+  @override
+  String get musicArtists => 'Artists';
+
+  @override
+  String get musicLiked => 'Liked';
+
+  @override
+  String get musicShuffle => 'Shuffle';
+
+  @override
+  String get musicPlay => 'Play';
+
+  @override
+  String get musicPause => 'Pause';
+
+  @override
+  String get musicNext => 'Next song';
+
+  @override
+  String get musicPrevious => 'Previous song';
+
+  @override
+  String get musicRepeat => 'Repeat';
+
+  @override
+  String get musicLike => 'Like';
+
+  @override
+  String get musicUnlike => 'Remove like';
+
+  @override
+  String get musicUnknownArtist => 'Unknown artist';
+
+  @override
+  String musicSongCount(int count) {
+    return '$count songs';
+  }
+
+  @override
+  String get musicSearch => 'Search songs';
+
+  @override
+  String get musicNoSongs => 'No songs here yet.';
+
+  @override
+  String get musicCannotPlay => 'This song could not be played.';
+
+  @override
+  String get musicRemoveSourceBody => 'Its songs leave your music library. Nothing changes in Telegram.';
+
+  @override
+  String get musicAttribution => 'Album details from MusicBrainz and the Cover Art Archive';
 }
