@@ -906,5 +906,9 @@
   "musicYtSignedOut": "YouTube Music ने आपको साइन आउट कर दिया। फिर से साइन इन करें।",
   "musicYtFailed": "YouTube Music तक नहीं पहुँचा जा सका। फिर कोशिश करें।",
   "musicYtLiked": "YouTube Music पर पसंद किए गए",
-  "musicYtSynced": "{playlists} प्लेलिस्ट सिंक हुईं। {total} में से {found} गाने आपकी लाइब्रेरी में हैं।"
+  "musicYtSynced": "{playlists} प्लेलिस्ट सिंक हुईं। {total} में से {found} गाने आपकी लाइब्रेरी में हैं।",
+  "musicFromYouTube": "YouTube Music से",
+  "musicStartRadio": "रेडियो शुरू करें",
+  "musicRadioFailed": "इस गाने के लिए रेडियो शुरू नहीं हो सका।",
+  "musicSyncNotification": "Orbit संगीत सिंक कर रहा है"
 }

@@ -173,8 +173,11 @@ YtSong? _song(Map<dynamic, dynamic> item) {
         );
   final title = column(0);
   if (title == null || title.isEmpty) return null;
-  // Several artists read "A, B & C"; the first is the main one.
-  final artists = column(1) ?? '';
+  // The second column reads "Artists" in a playlist and
+  // "Artists • Album • 3:38" in search results.
+  final details = (column(1) ?? '').split(' • ');
+  final artists = details.first;
+  final timed = details.length > 1 ? _seconds(details.last) : 0;
   final artist = artists.split(RegExp(r',| & ')).first.trim();
   final fixed = item['fixedColumns'];
   final length = fixed is List && fixed.isNotEmpty
@@ -186,7 +189,7 @@ YtSong? _song(Map<dynamic, dynamic> item) {
   final videoId = (item['playlistItemData'] as Map?)?['videoId'];
   return (
     videoId: videoId is String ? videoId : null,
-    seconds: _seconds(length),
+    seconds: timed > 0 ? timed : _seconds(length),
     song: (
       label: artists.isEmpty ? title : '$artists - $title',
       guesses: [
@@ -368,3 +371,97 @@ Future<String> ytStreamUrl(
   if (url == null) throw const YtMusicException();
   return url;
 }
+
+const _webClient = {'client': _client};
+const _webHeaders = {
+  'Content-Type': 'application/json',
+  'Origin': _origin,
+  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
+      'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36',
+};
+
+Map<dynamic, dynamic> _decode(String text) {
+  final Object? json;
+  try {
+    json = jsonDecode(text);
+  } on FormatException {
+    throw const YtMusicException();
+  }
+  if (json is! Map) throw const YtMusicException();
+  return json;
+}
+
+/// The songs in a YouTube Music search answer.
+List<YtSong> parseYtSearch(Map<dynamic, dynamic> json) {
+  final songs = <YtSong>[];
+  _walk(json, 'musicResponsiveListItemRenderer', (item) {
+    final song = _song(item);
+    if (song != null && song.videoId != null) songs.add(song);
+  });
+  return songs;
+}
+
+/// Songs on YouTube Music matching [query]. Needs no account.
+Future<List<YtSong>> ytSearch(String query,
+        {JsonPost post = httpJsonPost}) async =>
+    parseYtSearch(
+      _decode(
+        await post(
+          Uri.parse('$_origin/youtubei/v1/search?prettyPrint=false'),
+          _webHeaders,
+          jsonEncode({
+            'context': _webClient,
+            'query': query,
+            // Songs only.
+            'params': 'EgWKAQIIAWoKEAkQBRAKEAMQBA%3D%3D',
+          }),
+        ),
+      ),
+    );
+
+/// The songs of a radio queue.
+List<YtSong> parseYtRadio(Map<dynamic, dynamic> json) {
+  final songs = <YtSong>[];
+  _walk(json, 'playlistPanelVideoRenderer', (item) {
+    final videoId = item['videoId'];
+    final title = _runs(item['title']);
+    if (videoId is! String || title == null || title.isEmpty) return;
+    // "Artists • Album • Year".
+    final artists = (_runs(item['longBylineText']) ?? '').split(' • ').first;
+    songs.add(
+      (
+        videoId: videoId,
+        seconds: _seconds(_runs(item['lengthText'])),
+        song: (
+          label: artists.isEmpty ? title : '$artists - $title',
+          guesses: [
+            (
+              title: title,
+              artist: artists.split(RegExp(r',| & ')).first.trim()
+            ),
+          ],
+        ),
+      ),
+    );
+  });
+  return songs;
+}
+
+/// The radio YouTube Music builds around one song: that song, then ones
+/// like it. Needs no account.
+Future<List<YtSong>> ytRadio(String videoId,
+        {JsonPost post = httpJsonPost}) async =>
+    parseYtRadio(
+      _decode(
+        await post(
+          Uri.parse('$_origin/youtubei/v1/next?prettyPrint=false'),
+          _webHeaders,
+          jsonEncode({
+            'context': _webClient,
+            'videoId': videoId,
+            'playlistId': 'RDAMVM$videoId',
+            'isAudioOnly': true,
+          }),
+        ),
+      ),
+    );

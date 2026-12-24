@@ -73,6 +73,15 @@ void showTrackMenu(
                 showAddToPlaylist(context, ref, track);
               },
             ),
+            ListTile(
+              key: const ValueKey('music-menu-radio'),
+              leading: const Icon(Icons.sensors_rounded),
+              title: Text(l10n.musicStartRadio),
+              onTap: () {
+                Navigator.of(sheet).pop();
+                startRadio(context, ref, track);
+              },
+            ),
             if (onRemove != null)
               ListTile(
                 key: const ValueKey('music-menu-remove'),
@@ -88,6 +97,20 @@ void showTrackMenu(
       ),
     ),
   );
+}
+
+/// Plays [track], then songs like it chosen by YouTube Music.
+Future<void> startRadio(
+    BuildContext context, WidgetRef ref, Track track) async {
+  final l10n = context.l10n;
+  final messenger = ScaffoldMessenger.of(context);
+  final player = ref.read(musicPlayerProvider);
+  final songs = await ytRadioFor(ref, track);
+  if (songs.length < 2) {
+    messenger.showSnackBar(SnackBar(content: Text(l10n.musicRadioFailed)));
+    return;
+  }
+  await player.playAll(songs);
 }
 
 void showAddToPlaylist(BuildContext context, WidgetRef ref, Track track) {

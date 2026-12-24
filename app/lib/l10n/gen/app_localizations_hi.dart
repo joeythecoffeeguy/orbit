@@ -2990,4 +2990,16 @@ class AppLocalizationsHi extends AppLocalizations {
   String musicYtSynced(int playlists, int found, int total) {
     return '$playlists प्लेलिस्ट सिंक हुईं। $total में से $found गाने आपकी लाइब्रेरी में हैं।';
   }
+
+  @override
+  String get musicFromYouTube => 'YouTube Music से';
+
+  @override
+  String get musicStartRadio => 'रेडियो शुरू करें';
+
+  @override
+  String get musicRadioFailed => 'इस गाने के लिए रेडियो शुरू नहीं हो सका।';
+
+  @override
+  String get musicSyncNotification => 'Orbit संगीत सिंक कर रहा है';
 }

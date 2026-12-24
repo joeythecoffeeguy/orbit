@@ -17,6 +17,14 @@ import 'ytmusic.dart';
 const _musicKey = 'media.music';
 const _ytMusicKey = 'media.music.ytmusic';
 
+/// Shows [text] in a notification that keeps the app working off screen;
+/// null ends it.
+typedef BackgroundHold = Future<void> Function(String? text);
+
+Future<void> _noHold(String? text) async {}
+
+String _plainProgress(int done, int total) => '$done / $total';
+
 /// What a YouTube Music sync brought in.
 typedef YtSyncResult = ({int playlists, int found, int total});
 
@@ -42,7 +50,7 @@ const _commonAlbumNames = {
 };
 
 /// How many song files are read for their tags at once.
-const _tagReaders = 6;
+const _tagReaders = 8;
 
 /// How many plays are remembered.
 const _historyLimit = 300;
@@ -57,7 +65,10 @@ class MusicLibrary extends ChangeNotifier {
     Future<Directory> Function()? artDirectory,
     DateTime Function() now = DateTime.now,
     JsonPost post = httpJsonPost,
+    BackgroundHold hold = _noHold,
+    this.progressText = _plainProgress,
   })  : _db = db,
+        _hold = hold,
         _post = post,
         _fetch = fetch,
         _wait = wait,
@@ -73,6 +84,9 @@ class MusicLibrary extends ChangeNotifier {
   final Future<Directory> Function()? _artDirectory;
   final DateTime Function() _now;
   final JsonPost _post;
+
+  /// Words for the notification shown while song details are read.
+  String Function(int done, int total) progressText;
 
   /// The YouTube cookies of a signed-in YouTube Music account.
   String? _ytCookies;
@@ -217,7 +231,6 @@ class MusicLibrary extends ChangeNotifier {
 
   Future<void> _readTags() async {
     var failures = 0;
-    var unsaved = 0;
     tagsRead = 0;
     tagsTotal = tracks.where((t) => !t.tagged).length;
     if (tagsTotal == 0) return;
@@ -267,15 +280,19 @@ class MusicLibrary extends ChangeNotifier {
           year: tags?.year,
           art: art,
         );
-        if (++unsaved >= 40) {
-          unsaved = 0;
-          await _save();
-        }
-        _notify();
+        _holdBackground(progressText(tagsRead, tagsTotal));
+        await _saveSometimes();
+        _notifySoon();
       }
     }
 
-    await Future.wait([for (var i = 0; i < _tagReaders; i++) worker()]);
+    try {
+      await Future.wait([for (var i = 0; i < _tagReaders; i++) worker()]);
+    } finally {
+      _releaseBackground();
+      _notifyTimer?.cancel();
+      _notifyTimer = null;
+    }
     tagsTotal = 0;
     if (_disposed) return;
     await _save();
@@ -324,6 +341,7 @@ class MusicLibrary extends ChangeNotifier {
         // The list may have changed while waiting.
         final at = tracks.indexWhere((t) => t.id == track.id);
         if (at < 0) continue;
+        _touch();
         tracks[at] = tracks[at].withAlbum(
           album: match?.album,
           albumId: match?.albumId,
@@ -346,6 +364,7 @@ class MusicLibrary extends ChangeNotifier {
   bool isLiked(Track track) => _liked.contains(track.id);
 
   Future<void> setLiked(Track track, bool liked) async {
+    _keepRemote(track);
     liked ? _liked.add(track.id) : _liked.remove(track.id);
     _notify();
     await _save();
@@ -355,17 +374,28 @@ class MusicLibrary extends ChangeNotifier {
       a.title.toLowerCase().compareTo(b.title.toLowerCase());
 
   /// Every song, by title.
-  List<Track> get songs => [...tracks]..sort(_byTitle);
+  List<Track> get songs => _songsCache ??= List.unmodifiable(
+        // Lower-cased once, not on every comparison.
+        ([
+          for (final track in tracks)
+            (key: track.title.toLowerCase(), track: track),
+        ]..sort((a, b) => a.key.compareTo(b.key)))
+            .map((entry) => entry.track),
+      );
 
   /// Liked songs, by title.
-  List<Track> get liked =>
-      [...tracks.where((t) => _liked.contains(t.id))]..sort(_byTitle);
+  List<Track> get liked => [
+        ...tracks.where((t) => _liked.contains(t.id)),
+        ..._remote.values.where((t) => _liked.contains(t.id)),
+      ]..sort(_byTitle);
 
   /// Songs newest first, as the channels posted them.
   List<Track> get recent => [...tracks]..sort((a, b) => b.date - a.date);
 
   /// Albums by name. Songs without a known album are in none.
-  List<Album> get albums {
+  List<Album> get albums => _albumsCache ??= List.unmodifiable(_buildAlbums());
+
+  List<Album> _buildAlbums() {
     final byKey = <String, List<Track>>{};
     for (final track in tracks) {
       final name = track.album?.toLowerCase();
@@ -404,7 +434,10 @@ class MusicLibrary extends ChangeNotifier {
   }
 
   /// Artists by name, the unknown artist last.
-  List<Artist> get artists {
+  List<Artist> get artists =>
+      _artistsCache ??= List.unmodifiable(_buildArtists());
+
+  List<Artist> _buildArtists() {
     final byName = <String, List<Track>>{};
     final spelled = <String, String>{};
     for (final track in tracks) {
@@ -427,24 +460,63 @@ class MusicLibrary extends ChangeNotifier {
   List<Track> search(String query) {
     final needle = query.trim().toLowerCase();
     if (needle.isEmpty) return songs;
-    return [
+    // The text of every song is lower-cased once, not on every key press.
+    final texts = _searchCache ??= [
       for (final track in songs)
-        if (track.title.toLowerCase().contains(needle) ||
-            track.artist.toLowerCase().contains(needle) ||
-            (track.album ?? '').toLowerCase().contains(needle))
-          track,
+        (
+          text: '${track.title}\n${track.artist}\n${track.album ?? ''}'
+              .toLowerCase(),
+          track: track,
+        ),
+    ];
+    return [
+      for (final entry in texts)
+        if (entry.text.contains(needle)) entry.track,
     ];
   }
 
-  Track? _byId(String id) {
-    for (final track in tracks) {
-      if (track.id == id) return track;
-    }
-    return _remote[id];
+  Track? _byId(String id) =>
+      (_idsCache ??= {for (final track in tracks) track.id: track})[id] ??
+      _remote[id];
+
+  /// Keeps a YouTube song that is played, liked or put in a playlist.
+  void _keepRemote(Track track) {
+    if (track.isRemote) _remote[track.id] = track;
+  }
+
+  /// Drops YouTube songs nothing refers to any more.
+  void _pruneRemote() {
+    final used = {
+      ..._history,
+      ..._liked,
+      for (final playlist in playlists) ...playlist.trackIds,
+    };
+    _remote.removeWhere((id, _) => !used.contains(id));
+  }
+
+  /// A YouTube song as a song that can be queued. The library's own copy
+  /// is given when it has the song.
+  Track fromYouTube(YtSong song) {
+    final own = _matchOne(_titleIndex(), song.song);
+    if (own != null) return own;
+    final guess = song.song.guesses.first;
+    return Track(
+      chatId: 0,
+      messageId: 0,
+      fileName: '',
+      title: guess.title,
+      artist: guess.artist,
+      size: 0,
+      durationSeconds: song.seconds,
+      tagged: true,
+      lookedUp: true,
+      videoId: song.videoId,
+    );
   }
 
   /// Remembers that [track] was played, for Home.
   Future<void> recordPlay(Track track) async {
+    _keepRemote(track);
     _plays[track.id] = (_plays[track.id] ?? 0) + 1;
     _history.insert(0, track.id);
     if (_history.length > _historyLimit) {
@@ -465,7 +537,9 @@ class MusicLibrary extends ChangeNotifier {
 
   /// Songs ordered for a mix: liked and often played songs tend to come
   /// first, with chance deciding the rest. The same all day for one [salt].
-  List<Track> _mix(int salt) {
+  List<Track> _mix(int salt) => _mixCache[salt] ??= _buildMix(salt);
+
+  List<Track> _buildMix(int salt) {
     final today = _now();
     final random =
         Random(today.year * 10000 + today.month * 100 + today.day + salt);
@@ -514,6 +588,7 @@ class MusicLibrary extends ChangeNotifier {
   /// Adds [track] to [playlist] unless it is already in it.
   Future<bool> addToPlaylist(Playlist playlist, Track track) async {
     if (playlist.trackIds.contains(track.id)) return false;
+    _keepRemote(track);
     playlist.trackIds.add(track.id);
     _notify();
     await _save();
@@ -538,7 +613,7 @@ class MusicLibrary extends ChangeNotifier {
     _ytCookies = null;
     await _db.setSetting(_ytMusicKey, '');
     playlists.removeWhere((p) => p.source?.startsWith('ytm:') ?? false);
-    _remote.clear();
+    _pruneRemote();
     _notify();
     await _save();
   }
@@ -561,8 +636,6 @@ class MusicLibrary extends ChangeNotifier {
       var found = 0;
       var total = 0;
       final kept = <String>{};
-      final used = <String>{};
-      final index = _titleIndex();
       for (final entry in remote) {
         final songs = await client.songs(entry.id);
         // An empty liked list is not worth a playlist.
@@ -574,29 +647,15 @@ class MusicLibrary extends ChangeNotifier {
         // from YouTube.
         final ids = <String>[];
         for (final song in songs) {
-          final own = _matchOne(index, song.song);
-          final videoId = song.videoId;
-          if (own != null) {
+          final track = fromYouTube(song);
+          if (!track.isRemote) {
             found++;
-            if (!ids.contains(own.id)) ids.add(own.id);
-          } else if (videoId != null) {
-            final guess = song.song.guesses.first;
-            final track = Track(
-              chatId: 0,
-              messageId: 0,
-              fileName: '',
-              title: guess.title,
-              artist: guess.artist,
-              size: 0,
-              durationSeconds: song.seconds,
-              tagged: true,
-              lookedUp: true,
-              videoId: videoId,
-            );
+          } else if (song.videoId == null) {
+            continue;
+          } else {
             _remote[track.id] = track;
-            used.add(track.id);
-            if (!ids.contains(track.id)) ids.add(track.id);
           }
+          if (!ids.contains(track.id)) ids.add(track.id);
         }
         final existing = playlists.where((p) => p.source == source).firstOrNull;
         if (existing != null) {
@@ -620,7 +679,7 @@ class MusicLibrary extends ChangeNotifier {
         (p) =>
             (p.source?.startsWith('ytm:') ?? false) && !kept.contains(p.source),
       );
-      _remote.removeWhere((id, _) => !used.contains(id));
+      _pruneRemote();
       await _save();
       return (playlists: kept.length, found: found, total: total);
     } finally {
@@ -653,7 +712,10 @@ class MusicLibrary extends ChangeNotifier {
   }
 
   /// The library's songs by the bare form of their title.
-  Map<String, List<({Track track, String artist})>> _titleIndex() {
+  Map<String, List<({Track track, String artist})>> _titleIndex() =>
+      _indexCache ??= _buildTitleIndex();
+
+  Map<String, List<({Track track, String artist})>> _buildTitleIndex() {
     final byTitle = <String, List<({Track track, String artist})>>{};
     for (final track in songs) {
       (byTitle[matchKey(track.title)] ??= [])
@@ -683,8 +745,67 @@ class MusicLibrary extends ChangeNotifier {
     return null;
   }
 
+  List<Track>? _songsCache;
+  List<({String text, Track track})>? _searchCache;
+  List<Album>? _albumsCache;
+  List<Artist>? _artistsCache;
+  Map<String, Track>? _idsCache;
+  Map<String, List<({Track track, String artist})>>? _indexCache;
+  final Map<int, List<Track>> _mixCache = {};
+
+  /// Forgets the lists worked out from the songs; they are rebuilt when
+  /// next asked for.
+  void _touch() {
+    _songsCache = null;
+    _searchCache = null;
+    _albumsCache = null;
+    _artistsCache = null;
+    _idsCache = null;
+    _indexCache = null;
+    _mixCache.clear();
+  }
+
   void _notify() {
+    _touch();
     if (!_disposed) notifyListeners();
+  }
+
+  Timer? _notifyTimer;
+
+  /// Tells the screens soon, but not for every single song: redrawing the
+  /// library hundreds of times a minute makes the app stutter.
+  void _notifySoon() {
+    _touch();
+    _notifyTimer ??= Timer(const Duration(milliseconds: 800), () {
+      _notifyTimer = null;
+      _notify();
+    });
+  }
+
+  DateTime? _savedAt;
+
+  /// Saves during long work, at most every ten seconds.
+  Future<void> _saveSometimes() async {
+    final now = DateTime.now();
+    if (_savedAt != null && now.difference(_savedAt!).inSeconds < 10) return;
+    _savedAt = now;
+    await _save();
+  }
+
+  /// Keeps the app working while it is not on screen; replaced in tests.
+  final BackgroundHold _hold;
+  DateTime? _heldAt;
+
+  void _holdBackground(String text) {
+    final now = DateTime.now();
+    if (_heldAt != null && now.difference(_heldAt!).inSeconds < 2) return;
+    _heldAt = now;
+    unawaited(_hold(text));
+  }
+
+  void _releaseBackground() {
+    _heldAt = null;
+    unawaited(_hold(null));
   }
 
   @override

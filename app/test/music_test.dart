@@ -401,6 +401,7 @@ void main() {
       )
       ..tags['Harbour'] = const AudioTags(album: 'Shoreline');
     final asked = <String>[];
+    final held = <String?>[];
     MusicLibrary open() => MusicLibrary(
           db: db,
           source: source,
@@ -410,10 +411,14 @@ void main() {
           },
           wait: (_) async {},
           artDirectory: () async => art,
+          hold: (text) async => held.add(text),
         );
     final library = open();
     await library.addChannel(const MusicChannel(chatId: 1, title: 'Mixtapes'));
     await library.readTags();
+    // The app is kept alive while files are read, and let go after.
+    expect(held.first, isNotNull);
+    expect(held.last, isNull);
     await library.lookUpAlbums();
 
     final album = library.albums.single;
@@ -893,6 +898,86 @@ void main() {
     expect(source.closed.last, 'Three');
   });
 
+  test('YouTube Music search and radio give songs to play', () async {
+    final search = {
+      'musicResponsiveListItemRenderer': {
+        'playlistItemData': {'videoId': 'abc'},
+        'flexColumns': [
+          for (final text in ['Ember', 'Mira Vale • Shoreline • 3:38'])
+            {
+              'musicResponsiveListItemFlexColumnRenderer': {
+                'text': {
+                  'runs': [
+                    {'text': text},
+                  ],
+                },
+              },
+            },
+        ],
+      },
+    };
+    final found = parseYtSearch(search).single;
+    expect(found.videoId, 'abc');
+    expect(found.seconds, 218);
+    expect(found.song.guesses.first, (title: 'Ember', artist: 'Mira Vale'));
+
+    Map<String, Object?> runs(String text) => {
+          'runs': [
+            {'text': text},
+          ],
+        };
+    final radio = parseYtRadio({
+      'contents': [
+        {
+          'playlistPanelVideoRenderer': {
+            'videoId': 'abc',
+            'title': runs('Ember'),
+            'longBylineText': runs('Mira Vale • Shoreline • 2024'),
+            'lengthText': runs('3:38'),
+          },
+        },
+        {
+          'playlistPanelVideoRenderer': {
+            'videoId': 'def',
+            'title': runs('Low Tide'),
+            'longBylineText': runs('Mira Vale, Ana & Co • Shoreline'),
+            'lengthText': runs('1:02:03'),
+          },
+        },
+        {
+          'playlistPanelVideoRenderer': {'title': runs('No video')},
+        },
+      ],
+    });
+    expect([for (final s in radio) s.videoId], ['abc', 'def']);
+    expect(radio.last.seconds, 3723);
+    expect(radio.last.song.guesses.first.artist, 'Mira Vale');
+
+    // A song the library has plays from Telegram, not from YouTube.
+    final db = OrbitDatabase.memory();
+    addTearDown(db.close);
+    final library = MusicLibrary(
+      db: db,
+      source: _FakeSource([_track(1, 'Low Tide'), _track(2, 'Harbour')]),
+      fetch: (url) async => _answer(const []),
+      wait: (_) async {},
+    );
+    addTearDown(library.dispose);
+    await library.addChannel(const MusicChannel(chatId: 1, title: 'Mixtapes'));
+    await library.lookUpAlbums();
+    expect(library.fromYouTube(radio.last).isRemote, isFalse);
+    final ember = library.fromYouTube(radio.first);
+    expect(ember.id, 'yt:abc');
+    // Liking a YouTube song keeps it.
+    await library.setLiked(ember, true);
+    expect(library.liked.map((t) => t.id), contains('yt:abc'));
+    expect(library.search('low').single.title, 'Low Tide');
+    await expectLater(
+      ytSearch('x', post: (url, headers, body) async => 'no'),
+      throwsA(isA<YtMusicException>()),
+    );
+  });
+
   test('a YouTube song streams from YouTube, the rest from Telegram', () async {
     const remote = Track(
       chatId: 0,
@@ -985,6 +1070,37 @@ void main() {
         musicArtDirectoryProvider.overrideWithValue(null),
         ytMusicSignInProvider.overrideWithValue(() async => 'SAPISID=x'),
         ytMusicPostProvider.overrideWithValue((url, headers, body) async {
+          if (url.path.endsWith('/search')) {
+            return jsonEncode({
+              'musicResponsiveListItemRenderer': {
+                'playlistItemData': {'videoId': 'abc'},
+                'flexColumns': [
+                  for (final text in ['Tidewater', 'Ana Sol • 3:38'])
+                    {
+                      'musicResponsiveListItemFlexColumnRenderer': {
+                        'text': {
+                          'runs': [
+                            {'text': text},
+                          ],
+                        },
+                      },
+                    },
+                ],
+              },
+            });
+          }
+          if (url.path.endsWith('/player')) {
+            return jsonEncode({
+              'streamingData': {
+                'adaptiveFormats': [
+                  {
+                    'mimeType': 'audio/mp4',
+                    'url': 'https://a.googlevideo.com/aac',
+                  },
+                ],
+              },
+            });
+          }
           final id = (jsonDecode(body) as Map)['browseId'];
           if (id == 'FEmusic_liked_playlists') {
             return jsonEncode({
@@ -1167,6 +1283,19 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('music-tab-home')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('music-recent-0')), findsOneWidget);
+
+    // Searching also looks on YouTube Music; a result streams from there.
+    await tester.tap(find.byKey(const ValueKey('music-search-toggle')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('music-search')), 'tide');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(find.text('Low Tide'), findsWidgets);
+    expect(find.text('Harbour'), findsNothing);
+    expect(find.byKey(const ValueKey('music-yt-results')), findsOneWidget);
+    await tester.tap(find.text('Tidewater'));
+    await tester.pumpAndSettle();
+    expect(engine.played.last, 'Tidewater');
     await stopUi(tester);
   });
 }

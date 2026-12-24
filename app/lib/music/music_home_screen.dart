@@ -40,6 +40,7 @@ class _LibraryState extends ConsumerState<_Library> {
   var _tab = _Tab.home;
   var _searching = false;
   final _query = TextEditingController();
+  Timer? _typing;
 
   @override
   void initState() {
@@ -49,6 +50,7 @@ class _LibraryState extends ConsumerState<_Library> {
 
   @override
   void dispose() {
+    _typing?.cancel();
     _query.dispose();
     super.dispose();
   }
@@ -122,6 +124,12 @@ class _LibraryState extends ConsumerState<_Library> {
                               onPressed: () => setState(() {
                                 _searching = !_searching;
                                 if (!_searching) _query.clear();
+                                // Search looks through the songs.
+                                if (_searching &&
+                                    (_tab == _Tab.home ||
+                                        _tab == _Tab.playlists)) {
+                                  _tab = _Tab.songs;
+                                }
                               }),
                             ),
                           MusicRoundButton(
@@ -204,7 +212,16 @@ class _LibraryState extends ConsumerState<_Library> {
                             key: const ValueKey('music-search'),
                             controller: _query,
                             autofocus: true,
-                            onChanged: (_) => setState(() {}),
+                            // Wait for a pause in typing before searching.
+                            onChanged: (_) {
+                              _typing?.cancel();
+                              _typing = Timer(
+                                const Duration(milliseconds: 250),
+                                () {
+                                  if (mounted) setState(() {});
+                                },
+                              );
+                            },
                             decoration: InputDecoration(
                               hintText: l10n.musicSearch,
                               prefixIcon: const Icon(Icons.search_rounded),
@@ -286,21 +303,41 @@ class _LibraryState extends ConsumerState<_Library> {
                 for (final track in found)
                   if (library.isLiked(track)) track,
               ];
-        if (tracks.isEmpty) return empty;
+        // A search of all songs also looks on YouTube Music.
+        final online = _tab == _Tab.songs && query.length >= 2
+            ? ref.watch(ytSearchProvider(query)).valueOrNull ?? const <Track>[]
+            : const <Track>[];
+        if (tracks.isEmpty && online.isEmpty) return empty;
+        final own = tracks.isEmpty ? 0 : tracks.length + 1;
+        final extra = online.isEmpty ? 0 : online.length + 1;
         return ListView.builder(
           padding: const EdgeInsets.only(top: 8, bottom: miniPlayerRoom),
-          itemCount: tracks.length + 2,
+          itemCount: own + extra + 1,
           itemBuilder: (context, row) {
-            if (row == 0) {
-              return MusicActionRow(
-                onShuffle: () => ref
-                    .read(musicPlayerProvider)
-                    .playAll(tracks, shuffled: true),
-                onPlay: () => ref.read(musicPlayerProvider).playAll(tracks),
+            if (row < own) {
+              if (row == 0) {
+                return MusicActionRow(
+                  onShuffle: () => ref
+                      .read(musicPlayerProvider)
+                      .playAll(tracks, shuffled: true),
+                  onPlay: () => ref.read(musicPlayerProvider).playAll(tracks),
+                );
+              }
+              return TrackTile(tracks: tracks, index: row - 1);
+            }
+            final at = row - own;
+            if (at >= extra) return const _Attribution();
+            if (at == 0) {
+              return Padding(
+                key: const ValueKey('music-yt-results'),
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
+                child: Text(
+                  l10n.musicFromYouTube,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
               );
             }
-            if (row == tracks.length + 1) return const _Attribution();
-            return TrackTile(tracks: tracks, index: row - 1);
+            return TrackTile(tracks: online, index: at - 1);
           },
         );
       case _Tab.albums:

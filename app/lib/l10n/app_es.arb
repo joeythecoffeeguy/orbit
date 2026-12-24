@@ -906,5 +906,9 @@
   "musicYtSignedOut": "YouTube Music cerró tu sesión. Inicia sesión de nuevo.",
   "musicYtFailed": "No se pudo conectar con YouTube Music. Inténtalo de nuevo.",
   "musicYtLiked": "Me gusta en YouTube Music",
-  "musicYtSynced": "{playlists} listas sincronizadas. {found} de {total} canciones están en tu biblioteca."
+  "musicYtSynced": "{playlists} listas sincronizadas. {found} de {total} canciones están en tu biblioteca.",
+  "musicFromYouTube": "De YouTube Music",
+  "musicStartRadio": "Iniciar radio",
+  "musicRadioFailed": "No se pudo iniciar una radio para esta canción.",
+  "musicSyncNotification": "Orbit está sincronizando música"
 }

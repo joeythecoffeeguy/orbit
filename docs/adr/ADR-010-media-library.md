@@ -80,4 +80,9 @@ change.
   address, which the playback service accepts only on `*.googlevideo.com`
   over HTTPS. This is outside YouTube's terms, could not be exercised from
   the build machine, and stops working whenever YouTube changes it. Song
-  tags are read six files at a time.
+  tags are read eight files at a time, behind the transfers' foreground
+  service so the reading goes on after the app leaves the screen; the
+  screens are told at most every 800 ms and the sorted lists are cached.
+  A search of the songs also asks YouTube Music's search (songs only, no
+  account), and "Start radio" plays the queue its `next` interface builds
+  around a song. Both parsers were checked against live answers.

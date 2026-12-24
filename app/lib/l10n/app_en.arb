@@ -1649,5 +1649,9 @@
   "musicYtFailed": "Could not reach YouTube Music. Try again.",
   "musicYtLiked": "Liked on YouTube Music",
   "musicYtSynced": "{playlists} playlists synced. {found} of {total} songs are in your library.",
-  "@musicYtSynced": {"placeholders": {"playlists": {"type": "int"}, "found": {"type": "int"}, "total": {"type": "int"}}}
+  "@musicYtSynced": {"placeholders": {"playlists": {"type": "int"}, "found": {"type": "int"}, "total": {"type": "int"}}},
+  "musicFromYouTube": "From YouTube Music",
+  "musicStartRadio": "Start radio",
+  "musicRadioFailed": "Could not start a radio for this song.",
+  "musicSyncNotification": "Orbit is syncing music"
 }

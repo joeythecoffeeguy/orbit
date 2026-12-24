@@ -2990,4 +2990,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String musicYtSynced(int playlists, int found, int total) {
     return '$playlists listas sincronizadas. $found de $total canciones están en tu biblioteca.';
   }
+
+  @override
+  String get musicFromYouTube => 'De YouTube Music';
+
+  @override
+  String get musicStartRadio => 'Iniciar radio';
+
+  @override
+  String get musicRadioFailed => 'No se pudo iniciar una radio para esta canción.';
+
+  @override
+  String get musicSyncNotification => 'Orbit está sincronizando música';
 }

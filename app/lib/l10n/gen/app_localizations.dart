@@ -5538,6 +5538,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{playlists} playlists synced. {found} of {total} songs are in your library.'**
   String musicYtSynced(int playlists, int found, int total);
+
+  /// No description provided for @musicFromYouTube.
+  ///
+  /// In en, this message translates to:
+  /// **'From YouTube Music'**
+  String get musicFromYouTube;
+
+  /// No description provided for @musicStartRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Start radio'**
+  String get musicStartRadio;
+
+  /// No description provided for @musicRadioFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start a radio for this song.'**
+  String get musicRadioFailed;
+
+  /// No description provided for @musicSyncNotification.
+  ///
+  /// In en, this message translates to:
+  /// **'Orbit is syncing music'**
+  String get musicSyncNotification;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

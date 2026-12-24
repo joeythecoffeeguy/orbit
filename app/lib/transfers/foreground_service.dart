@@ -222,7 +222,8 @@ Future<bool> _startWithPlatform({
       notificationTitle: title,
       notificationText: text,
     );
-    return result is ServiceRequestSuccess;
+    _transfersHold = result is ServiceRequestSuccess;
+    return _transfersHold;
   }
   final result = await FlutterForegroundTask.startService(
     serviceId: _foregroundServiceId,
@@ -230,7 +231,8 @@ Future<bool> _startWithPlatform({
     notificationText: text,
     callback: startCallback,
   );
-  return result is ServiceRequestSuccess;
+  _transfersHold = result is ServiceRequestSuccess;
+  return _transfersHold;
 }
 
 Future<bool> _updateWithPlatform({
@@ -246,7 +248,67 @@ Future<bool> _updateWithPlatform({
 }
 
 Future<void> _stopWithPlatform() async {
+  _transfersHold = false;
+  final other = _otherHolds.values.firstOrNull;
+  if (other != null) {
+    // Something else still needs the app kept alive.
+    await FlutterForegroundTask.updateService(
+      notificationTitle: other.title,
+      notificationText: other.text,
+    );
+    return;
+  }
   await FlutterForegroundTask.stopService();
+}
+
+bool _transfersHold = false;
+final _otherHolds = <String, ({String title, String text})>{};
+
+/// Keeps the app working off screen for [owner], with a notification
+/// saying what it is doing. Shares the service with transfers, whose
+/// notification wins while both are busy. Failures are swallowed: the work
+/// goes on while the app is open either way.
+Future<void> holdForeground(
+  String owner, {
+  required String title,
+  required String text,
+}) async {
+  _otherHolds[owner] = (title: title, text: text);
+  if (_transfersHold) return;
+  try {
+    _initPlatformOnce();
+    if (await FlutterForegroundTask.isRunningService) {
+      await FlutterForegroundTask.updateService(
+        notificationTitle: title,
+        notificationText: text,
+      );
+      return;
+    }
+    try {
+      await FlutterForegroundTask.requestNotificationPermission();
+    } on Object {
+      // The service may still run without a visible notification.
+    }
+    await FlutterForegroundTask.startService(
+      serviceId: _foregroundServiceId,
+      notificationTitle: title,
+      notificationText: text,
+      callback: startCallback,
+    );
+  } on Object {
+    // No platform service, as in tests.
+  }
+}
+
+/// Ends [owner]'s hold; the service stops when nothing else needs it.
+Future<void> releaseForeground(String owner) async {
+  if (_otherHolds.remove(owner) == null) return;
+  if (_transfersHold || _otherHolds.isNotEmpty) return;
+  try {
+    await FlutterForegroundTask.stopService();
+  } on Object {
+    // Nothing was running.
+  }
 }
 
 // The task isolate only keeps the engine alive; transfers run in the main isolate.
