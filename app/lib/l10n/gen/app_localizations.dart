@@ -5274,6 +5274,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Album details from MusicBrainz and the Cover Art Archive'**
   String get musicAttribution;
+
+  /// No description provided for @musicNowPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Now Playing'**
+  String get musicNowPlaying;
+
+  /// No description provided for @musicQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Queue'**
+  String get musicQueue;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -238,6 +238,13 @@ class MusicPlayer extends ChangeNotifier {
     }
   }
 
+  /// Jumps to a song already in the queue.
+  Future<void> playAt(int at) async {
+    if (at < 0 || at >= queue.length) return;
+    _failures = 0;
+    await _start(at);
+  }
+
   /// Restarts the song, or goes to the one before when it has just begun.
   Future<void> previous() async {
     if (current == null) return;

@@ -13,6 +13,7 @@ import 'package:orbit/music/music_metadata.dart';
 import 'package:orbit/music/music_models.dart';
 import 'package:orbit/music/music_player.dart';
 import 'package:orbit/music/music_providers.dart';
+import 'package:orbit/music/music_theme.dart';
 import 'package:orbit/vault/vault_service.dart';
 
 import 'ui_harness.dart';
@@ -430,6 +431,9 @@ void main() {
       overrides: [
         mediaChannelSourceProvider.overrideWithValue(source),
         musicEngineProvider.overrideWithValue(engine),
+        musicPaletteLoaderProvider.overrideWithValue((id, brightness) async {
+          return null;
+        }),
         mediaTextFetchProvider.overrideWithValue(
           (url) async => throw const MediaHttpException(0),
         ),
@@ -471,13 +475,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Otto Brandt'), findsOneWidget);
 
-    // The full player shows the song and likes it.
+    // The full player shows the song and likes it. Its seek bar keeps
+    // moving while the song plays, so the screen never settles.
+    Future<void> pumpAWhile() async {
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+    }
+
     await tester.tap(find.byKey(const ValueKey('music-mini')));
-    await tester.pumpAndSettle();
+    await pumpAWhile();
     expect(find.byKey(const ValueKey('music-now-title')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('music-like')));
-    await tester.pumpAndSettle();
-    await tester.pageBack();
+    await pumpAWhile();
+    await tester.tap(find.byKey(const ValueKey('music-queue')));
+    await pumpAWhile();
+    expect(find.byKey(const ValueKey('music-queue-1')), findsOneWidget);
+    await tester.tapAt(const Offset(200, 40));
+    await pumpAWhile();
+    await tester.tap(find.byKey(const ValueKey('music-close')));
+    await pumpAWhile();
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const ValueKey('music-tab-liked')));
     await tester.tap(find.byKey(const ValueKey('music-tab-liked')));

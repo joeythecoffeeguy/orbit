@@ -10,6 +10,7 @@ import '../ui/orbit_feedback.dart';
 import '../ui/tokens.dart';
 import 'music_models.dart';
 import 'music_providers.dart';
+import 'music_theme.dart';
 
 /// The music channels in use, and a picker for more.
 class MusicSourcesScreen extends ConsumerStatefulWidget {
@@ -67,7 +68,10 @@ class _MusicSourcesScreenState extends ConsumerState<MusicSourcesScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      MusicTheme(child: Builder(builder: _page));
+
+  Widget _page(BuildContext context) {
     final library = ref.watch(musicLibraryProvider);
     final l10n = context.l10n;
     final text = Theme.of(context).textTheme;

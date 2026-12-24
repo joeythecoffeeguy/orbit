@@ -862,5 +862,7 @@
   "musicNoSongs": "Aún no hay canciones aquí.",
   "musicCannotPlay": "No se pudo reproducir esta canción.",
   "musicRemoveSourceBody": "Sus canciones salen de tu biblioteca de música. Nada cambia en Telegram.",
-  "musicAttribution": "Datos de álbumes de MusicBrainz y Cover Art Archive"
+  "musicAttribution": "Datos de álbumes de MusicBrainz y Cover Art Archive",
+  "musicNowPlaying": "Reproduciendo",
+  "musicQueue": "Cola"
 }

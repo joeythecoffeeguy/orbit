@@ -2848,4 +2848,10 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get musicAttribution => 'एल्बम की जानकारी MusicBrainz और Cover Art Archive से';
+
+  @override
+  String get musicNowPlaying => 'अभी चल रहा है';
+
+  @override
+  String get musicQueue => 'कतार';
 }

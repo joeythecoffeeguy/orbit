@@ -1600,5 +1600,7 @@
   "musicNoSongs": "No songs here yet.",
   "musicCannotPlay": "This song could not be played.",
   "musicRemoveSourceBody": "Its songs leave your music library. Nothing changes in Telegram.",
-  "musicAttribution": "Album details from MusicBrainz and the Cover Art Archive"
+  "musicAttribution": "Album details from MusicBrainz and the Cover Art Archive",
+  "musicNowPlaying": "Now Playing",
+  "musicQueue": "Queue"
 }

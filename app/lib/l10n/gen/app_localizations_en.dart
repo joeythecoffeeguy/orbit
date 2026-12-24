@@ -2848,4 +2848,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get musicAttribution => 'Album details from MusicBrainz and the Cover Art Archive';
+
+  @override
+  String get musicNowPlaying => 'Now Playing';
+
+  @override
+  String get musicQueue => 'Queue';
 }

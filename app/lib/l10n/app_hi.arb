@@ -862,5 +862,7 @@
   "musicNoSongs": "यहाँ अभी कोई गाना नहीं है।",
   "musicCannotPlay": "यह गाना नहीं चल सका।",
   "musicRemoveSourceBody": "इसके गाने आपकी संगीत लाइब्रेरी से हट जाएँगे। Telegram में कुछ नहीं बदलेगा।",
-  "musicAttribution": "एल्बम की जानकारी MusicBrainz और Cover Art Archive से"
+  "musicAttribution": "एल्बम की जानकारी MusicBrainz और Cover Art Archive से",
+  "musicNowPlaying": "अभी चल रहा है",
+  "musicQueue": "कतार"
 }
