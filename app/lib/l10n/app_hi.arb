@@ -910,5 +910,15 @@
   "musicFromYouTube": "YouTube Music से",
   "musicStartRadio": "रेडियो शुरू करें",
   "musicRadioFailed": "इस गाने के लिए रेडियो शुरू नहीं हो सका।",
-  "musicSyncNotification": "Orbit संगीत सिंक कर रहा है"
+  "musicSyncNotification": "Orbit संगीत सिंक कर रहा है",
+  "mediaContinueWatching": "देखना जारी रखें",
+  "mediaSeeAll": "सभी देखें",
+  "mediaWatchlist": "वॉचलिस्ट",
+  "mediaTrailer": "ट्रेलर",
+  "mediaMovie": "फ़िल्म",
+  "mediaSeries": "सीरीज़",
+  "mediaSeriesTab": "सीरीज़",
+  "mediaNothingHere": "यहाँ अभी कुछ नहीं है।",
+  "mediaContinueEpisode": "जारी रखें S{season} E{episode}",
+  "mediaPlayEpisode": "चलाएँ S{season} E{episode}"
 }

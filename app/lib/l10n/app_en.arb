@@ -1653,5 +1653,15 @@
   "musicFromYouTube": "From YouTube Music",
   "musicStartRadio": "Start radio",
   "musicRadioFailed": "Could not start a radio for this song.",
-  "musicSyncNotification": "Orbit is syncing music"
+  "musicSyncNotification": "Orbit is syncing music",
+  "mediaContinueWatching": "Continue watching",
+  "mediaSeeAll": "See all",
+  "mediaWatchlist": "Watchlist",
+  "mediaTrailer": "Trailer",
+  "mediaMovie": "Movie",
+  "mediaSeries": "Series",
+  "mediaSeriesTab": "Series",
+  "mediaNothingHere": "Nothing here yet.",
+  "mediaContinueEpisode": "Continue S{season} E{episode}", "@mediaContinueEpisode": {"placeholders": {"season": {"type": "int"}, "episode": {"type": "int"}}},
+  "mediaPlayEpisode": "Play S{season} E{episode}", "@mediaPlayEpisode": {"placeholders": {"season": {"type": "int"}, "episode": {"type": "int"}}}
 }

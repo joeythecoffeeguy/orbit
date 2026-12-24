@@ -155,8 +155,17 @@ class TitleInfo {
 
 /// One episode listed by TMDB for a season.
 class EpisodeInfo {
-  const EpisodeInfo({required this.number, required this.name});
+  const EpisodeInfo({
+    required this.number,
+    required this.name,
+    this.stillPath,
+    this.runtimeMinutes,
+  });
 
   final int number;
   final String name;
+
+  /// A frame from the episode, on TMDB.
+  final String? stillPath;
+  final int? runtimeMinutes;
 }

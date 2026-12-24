@@ -5562,6 +5562,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Orbit is syncing music'**
   String get musicSyncNotification;
+
+  /// No description provided for @mediaContinueWatching.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue watching'**
+  String get mediaContinueWatching;
+
+  /// No description provided for @mediaSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get mediaSeeAll;
+
+  /// No description provided for @mediaWatchlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Watchlist'**
+  String get mediaWatchlist;
+
+  /// No description provided for @mediaTrailer.
+  ///
+  /// In en, this message translates to:
+  /// **'Trailer'**
+  String get mediaTrailer;
+
+  /// No description provided for @mediaMovie.
+  ///
+  /// In en, this message translates to:
+  /// **'Movie'**
+  String get mediaMovie;
+
+  /// No description provided for @mediaSeries.
+  ///
+  /// In en, this message translates to:
+  /// **'Series'**
+  String get mediaSeries;
+
+  /// No description provided for @mediaSeriesTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Series'**
+  String get mediaSeriesTab;
+
+  /// No description provided for @mediaNothingHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet.'**
+  String get mediaNothingHere;
+
+  /// No description provided for @mediaContinueEpisode.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue S{season} E{episode}'**
+  String mediaContinueEpisode(int season, int episode);
+
+  /// No description provided for @mediaPlayEpisode.
+  ///
+  /// In en, this message translates to:
+  /// **'Play S{season} E{episode}'**
+  String mediaPlayEpisode(int season, int episode);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

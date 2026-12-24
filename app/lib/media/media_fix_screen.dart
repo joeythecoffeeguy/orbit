@@ -20,7 +20,7 @@ class FixMatchButton extends StatelessWidget {
         tooltip: context.l10n.mediaFixMatch,
         icon: const Icon(Icons.edit_rounded),
         onPressed: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => MediaFixScreen(item: item)),
+          mediaRoute<void>(MediaFixScreen(item: item)),
         ),
       );
 }

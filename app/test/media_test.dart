@@ -10,6 +10,9 @@ import 'package:orbit/media/media_providers.dart';
 import 'package:orbit/media/simkl.dart';
 import 'package:orbit/media/title_parser.dart';
 import 'package:orbit/media/tmdb_client.dart';
+import 'package:orbit/music/music_theme.dart';
+import 'package:orbit/main.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:orbit/vault/vault_service.dart';
 import 'package:orbit/viewer/media_tracks.dart';
 
@@ -141,8 +144,19 @@ void main() {
       ['The Salt Road', 'Northbound'],
     );
 
+    // What the Movies tab lists, what Play starts, and the watchlist.
+    expect(library.owned(MediaKind.movie).single.name, 'The Salt Road');
+    expect(library.owned(MediaKind.tv), isEmpty);
+    expect(library.nextToPlay('movie:1')!.messageId, 10);
+    expect(library.nextToPlay('movie:2'), isNull);
+    await library.setWatchlist('movie:2', true);
+    expect(library.watchlist.single.name, 'Northbound');
+
     final reopened = open();
     await reopened.load();
+    expect(reopened.inWatchlist('movie:2'), isTrue);
+    await reopened.setWatchlist('movie:2', false);
+    expect(reopened.watchlist, isEmpty);
     expect(reopened.versionsOf('movie:1').single.messageId, 10);
     expect(reopened.channels.single.title, 'Film Club');
   });
@@ -411,6 +425,61 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('tab-media')));
     await tester.pumpAndSettle();
     expect(find.text('No channels yet'), findsOneWidget);
+    await stopUi(tester);
+  });
+
+  testWidgets('the Media tab lists titles and keeps a watchlist',
+      (tester) async {
+    await startUi(
+      tester,
+      width: 400,
+      overrides: [
+        mediaChannelSourceProvider.overrideWithValue(_FakeSource([_video])),
+        musicPaletteLoaderProvider.overrideWithValue((c, b) async => null),
+        mediaLibraryProvider.overrideWith(
+          (ref) => MediaLibrary(
+            db: ref.watch(databaseProvider),
+            source: _FakeSource([_video]),
+            tmdb: (token) => TmdbClient(token: token, fetch: _fakeTmdb),
+          ),
+        ),
+      ],
+    );
+    await tester.tap(find.byKey(const ValueKey('tab-media')));
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byKey(const ValueKey('media-channels'))),
+    );
+    final library = container.read(mediaLibraryProvider);
+    await library.setToken('token');
+    await library.addChannel(
+      const MediaChannel(chatId: 1, title: 'Film Club', kind: MediaKind.movie),
+    );
+    await tester.pumpAndSettle();
+
+    // Home shows the rows; a title the library lacks is marked.
+    expect(find.text('The Salt Road'), findsWidgets);
+    expect(find.text('Not added'), findsWidgets);
+    expect(find.byKey(const ValueKey('media-tab-watchlist')), findsNothing);
+
+    // The Movies tab lists only what is owned.
+    await tester.tap(find.byKey(const ValueKey('media-tab-movies')));
+    await tester.pumpAndSettle();
+    expect(find.text('The Salt Road'), findsOneWidget);
+    expect(find.text('Northbound'), findsNothing);
+
+    // A movie's page plays it and can put it on the watchlist.
+    await tester.tap(find.text('The Salt Road'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('media-play-title')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('media-watchlist')));
+    await tester.pumpAndSettle();
+    expect(library.inWatchlist('movie:1'), isTrue);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('media-tab-watchlist')));
+    await tester.pumpAndSettle();
+    expect(find.text('The Salt Road'), findsOneWidget);
     await stopUi(tester);
   });
 

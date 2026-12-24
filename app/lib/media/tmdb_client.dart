@@ -120,6 +120,8 @@ class TmdbClient {
           EpisodeInfo(
             number: episode['episode_number'] as int,
             name: episode['name'] as String? ?? '',
+            stillPath: episode['still_path'] as String?,
+            runtimeMinutes: episode['runtime'] as int?,
           ),
     ];
   }

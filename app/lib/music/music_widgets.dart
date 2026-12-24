@@ -386,3 +386,56 @@ class MiniPlayer extends ConsumerWidget {
     );
   }
 }
+
+/// A tab drawn as a pill, filled in the accent colour when selected.
+class MusicPillTab extends StatelessWidget {
+  const MusicPillTab({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final weight = selected ? FontWeight.w700 : FontWeight.w500;
+    return Padding(
+      padding: const EdgeInsets.all(5),
+      child: Semantics(
+        selected: selected,
+        button: true,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 250),
+          clipBehavior: Clip.antiAlias,
+          decoration: ShapeDecoration(
+            color: selected ? scheme.primary : scheme.surface,
+            shape: const StadiumBorder(),
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                child: Text(
+                  label.toUpperCase(),
+                  style: roundedSans(15, weight, spacing: 0.1).copyWith(
+                    color: selected
+                        ? scheme.onPrimary
+                        : scheme.onSurface.withOpacity(0.9),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

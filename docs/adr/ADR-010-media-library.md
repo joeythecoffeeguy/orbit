@@ -87,3 +87,13 @@ change.
   A search of the songs also asks YouTube Music's search (songs only, no
   account), and "Start radio" plays the queue its `next` interface builds
   around a song. Both parsers were checked against live answers.
+
+## Look of the Movies and TV screens
+
+The Media home, the title page and the screens opened from them use the
+same PixelMusic-derived theme as Music (`MediaTheme` wraps `MusicTheme`):
+a tinted header with pill tabs over a rounded sheet, large pill actions,
+and on a title page a colour scheme worked out from its TMDB poster. The
+watchlist is kept locally in the library setting; it is not sent to
+Simkl, Trakt or MDBList.
+

@@ -2,11 +2,40 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/l10n.dart';
-import '../ui/orbit_icons.dart';
-import '../ui/tokens.dart';
+import '../music/music_models.dart';
+import '../music/music_theme.dart';
 import 'media_models.dart';
 import 'media_providers.dart';
 import 'tmdb_client.dart';
+
+/// Gives a Media screen PixelMusic's type and colours. With a
+/// [posterPath], the colours follow that poster.
+class MediaTheme extends StatelessWidget {
+  const MediaTheme({super.key, required this.child, this.posterPath});
+
+  final Widget child;
+  final String? posterPath;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = tmdbImageUrl(posterPath, size: 'w154');
+    return MusicTheme(
+      cover: url == null ? null : Cover(url: url),
+      child: child,
+    );
+  }
+}
+
+/// A route to another Media screen, in the same look.
+MaterialPageRoute<T> mediaRoute<T>(Widget screen) => MaterialPageRoute<T>(
+      builder: (_) => MediaTheme(child: screen),
+    );
+
+/// The tinted colour behind a Media screen's header.
+Color mediaHeaderColor(ColorScheme scheme) => Color.alphaBlend(
+      scheme.primaryContainer.withOpacity(0.4),
+      scheme.surface,
+    );
 
 /// Artwork from TMDB, or a calm block while it is missing.
 class MediaArtwork extends StatelessWidget {
@@ -17,10 +46,11 @@ class MediaArtwork extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final placeholder = ColoredBox(
-      color: OrbitColors.surfaceRaised,
+      color: scheme.surfaceContainerHighest,
       child: Center(
-        child: OrbitIcon(OrbitGlyph.play, color: OrbitColors.textSecondary),
+        child: Icon(Icons.movie_rounded, color: scheme.onSurfaceVariant),
       ),
     );
     final url = tmdbImageUrl(path, size: size);
@@ -41,10 +71,13 @@ class PosterCard extends StatelessWidget {
     required this.owned,
     required this.onTap,
     this.watched = false,
+    this.width = 128,
   });
 
-  static const width = 128.0;
+  /// Height of the poster for a card this wide.
+  static double posterHeight(double width) => width * 1.47;
 
+  final double width;
   final TitleInfo title;
   final bool owned;
   final bool watched;
@@ -52,7 +85,9 @@ class PosterCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final text = theme.textTheme;
     final l10n = context.l10n;
     final year = title.year?.toString() ?? '';
     return Semantics(
@@ -61,16 +96,16 @@ class PosterCard extends StatelessWidget {
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(OrbitRadii.medium),
+        borderRadius: BorderRadius.circular(24),
         child: SizedBox(
           width: width,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(OrbitRadii.tile),
+                borderRadius: BorderRadius.circular(24),
                 child: SizedBox(
-                  height: 188,
+                  height: posterHeight(width),
                   width: width,
                   child: Stack(
                     fit: StackFit.expand,
@@ -81,33 +116,29 @@ class PosterCard extends StatelessWidget {
                       ),
                       if (watched)
                         Positioned(
-                          right: OrbitSpacing.two,
-                          top: OrbitSpacing.two,
-                          child: Icon(
-                            Icons.check_circle_rounded,
-                            color: OrbitColors.success,
-                            semanticLabel: l10n.mediaWatched,
-                          ),
+                          right: 8,
+                          top: 8,
+                          child: WatchedDot(label: l10n.mediaWatched),
                         ),
                       if (!owned)
                         Positioned(
-                          left: OrbitSpacing.two,
-                          bottom: OrbitSpacing.two,
+                          left: 8,
+                          top: 8,
                           child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: OrbitColors.toastBackground,
-                              borderRadius:
-                                  BorderRadius.circular(OrbitSpacing.two),
+                            decoration: const ShapeDecoration(
+                              color: Colors.black54,
+                              shape: StadiumBorder(),
                             ),
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: OrbitSpacing.two,
-                                vertical: OrbitSpacing.one,
+                                horizontal: 9,
+                                vertical: 4,
                               ),
                               child: Text(
                                 l10n.mediaNotAdded,
                                 style: text.labelSmall?.copyWith(
-                                  color: OrbitColors.toastForeground,
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ),
@@ -117,23 +148,145 @@ class PosterCard extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: OrbitSpacing.two),
+              const SizedBox(height: 7),
               Text(
                 title.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: text.titleSmall?.copyWith(
-                  color: owned
-                      ? OrbitColors.textPrimary
-                      : OrbitColors.textSecondary,
+                  fontWeight: FontWeight.w700,
+                  color: owned ? scheme.onSurface : scheme.onSurfaceVariant,
                 ),
               ),
               Text(
                 year,
-                style:
-                    text.bodySmall?.copyWith(color: OrbitColors.textSecondary),
+                style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The small green tick on something already watched.
+class WatchedDot extends StatelessWidget {
+  const WatchedDot({super.key, required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        label: label,
+        child: const DecoratedBox(
+          decoration: ShapeDecoration(
+            color: Color(0xFFB8F0C8),
+            shape: CircleBorder(),
+          ),
+          child: Padding(
+            padding: EdgeInsets.all(3),
+            child:
+                Icon(Icons.check_rounded, size: 18, color: Color(0xFF0B3A1C)),
+          ),
+        ),
+      );
+}
+
+/// A large pill button with an icon and, when there is room, a label.
+class MediaPill extends StatelessWidget {
+  const MediaPill({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.accent = false,
+    this.stacked = false,
+    this.height = 84,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+
+  /// The main action, in the tertiary colour as Music's play button.
+  final bool accent;
+
+  /// Icon above the label, for the narrow side pills.
+  final bool stacked;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final enabled = onPressed != null;
+    final background = accent ? scheme.tertiaryFixedDim : scheme.primary;
+    final foreground = accent ? scheme.onTertiaryFixed : scheme.onPrimary;
+    final style = roundedSans(stacked ? 14 : 20, FontWeight.w800)
+        .copyWith(color: foreground);
+    final text = Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: style,
+    );
+    return Opacity(
+      opacity: enabled ? 1 : 0.4,
+      child: Material(
+        color: background,
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          child: SizedBox(
+            height: height,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: stacked
+                  ? Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(icon, color: foreground, size: 26),
+                        const SizedBox(height: 2),
+                        text,
+                      ],
+                    )
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(icon, color: foreground, size: 30),
+                        const SizedBox(width: 8),
+                        Flexible(child: text),
+                      ],
+                    ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A small rounded label for a fact about a title.
+class MediaChip extends StatelessWidget {
+  const MediaChip(this.label, {super.key});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        color: theme.colorScheme.onSurface.withOpacity(0.11),
+        shape: const StadiumBorder(),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        child: Text(
+          label,
+          style: theme.textTheme.labelLarge?.copyWith(
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),
@@ -158,7 +311,7 @@ class WatchedButton extends ConsumerWidget {
         watched
             ? Icons.check_circle_rounded
             : Icons.check_circle_outline_rounded,
-        color: watched ? OrbitColors.success : null,
+        color: watched ? const Color(0xFFB8F0C8) : null,
       ),
       onPressed: () => library.setWatched(item, !watched),
     );

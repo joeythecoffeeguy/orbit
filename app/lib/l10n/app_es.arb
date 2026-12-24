@@ -910,5 +910,15 @@
   "musicFromYouTube": "De YouTube Music",
   "musicStartRadio": "Iniciar radio",
   "musicRadioFailed": "No se pudo iniciar una radio para esta canción.",
-  "musicSyncNotification": "Orbit está sincronizando música"
+  "musicSyncNotification": "Orbit está sincronizando música",
+  "mediaContinueWatching": "Seguir viendo",
+  "mediaSeeAll": "Ver todo",
+  "mediaWatchlist": "Pendientes",
+  "mediaTrailer": "Tráiler",
+  "mediaMovie": "Película",
+  "mediaSeries": "Serie",
+  "mediaSeriesTab": "Series",
+  "mediaNothingHere": "Aún no hay nada aquí.",
+  "mediaContinueEpisode": "Seguir T{season} E{episode}",
+  "mediaPlayEpisode": "Reproducir T{season} E{episode}"
 }

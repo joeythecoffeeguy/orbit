@@ -1196,6 +1196,8 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('tab-media')));
     await tester.pumpAndSettle();
+    // Music is the last pill; it may be scrolled out of view.
+    await tester.ensureVisible(find.byKey(const ValueKey('media-music')));
     await tester.tap(find.byKey(const ValueKey('media-music')));
     await tester.pumpAndSettle();
 

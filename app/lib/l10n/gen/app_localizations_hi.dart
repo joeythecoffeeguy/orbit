@@ -3002,4 +3002,38 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get musicSyncNotification => 'Orbit संगीत सिंक कर रहा है';
+
+  @override
+  String get mediaContinueWatching => 'देखना जारी रखें';
+
+  @override
+  String get mediaSeeAll => 'सभी देखें';
+
+  @override
+  String get mediaWatchlist => 'वॉचलिस्ट';
+
+  @override
+  String get mediaTrailer => 'ट्रेलर';
+
+  @override
+  String get mediaMovie => 'फ़िल्म';
+
+  @override
+  String get mediaSeries => 'सीरीज़';
+
+  @override
+  String get mediaSeriesTab => 'सीरीज़';
+
+  @override
+  String get mediaNothingHere => 'यहाँ अभी कुछ नहीं है।';
+
+  @override
+  String mediaContinueEpisode(int season, int episode) {
+    return 'जारी रखें S$season E$episode';
+  }
+
+  @override
+  String mediaPlayEpisode(int season, int episode) {
+    return 'चलाएँ S$season E$episode';
+  }
 }

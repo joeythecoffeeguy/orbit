@@ -100,6 +100,7 @@ class MediaLibrary extends ChangeNotifier {
       _watched.addAll(
         (json['watched'] as Map<String, dynamic>? ?? const {}).cast(),
       );
+      _watchlist.addAll((json['watchlist'] as List? ?? const []).cast());
     }
     await reloadPositions();
   }
@@ -112,6 +113,7 @@ class MediaLibrary extends ChangeNotifier {
           'titles': [for (final t in titles.values) t.toJson()],
           'rows': {for (final e in rows.entries) e.key.name: e.value},
           'watched': _watched,
+          'watchlist': [..._watchlist],
         }),
       );
 
@@ -403,6 +405,61 @@ class MediaLibrary extends ChangeNotifier {
         ..sort((a, b) => b.size.compareTo(a.size));
 
   bool owns(String titleKey) => items.any((i) => i.titleKey == titleKey);
+
+  /// Titles kept to watch later, by [TitleInfo.key], oldest first.
+  final Set<String> _watchlist = {};
+
+  bool inWatchlist(String titleKey) => _watchlist.contains(titleKey);
+
+  Future<void> setWatchlist(String titleKey, bool listed) async {
+    if (listed ? !_watchlist.add(titleKey) : !_watchlist.remove(titleKey)) {
+      return;
+    }
+    _notify();
+    await _save();
+  }
+
+  /// The watchlist, newest first.
+  List<TitleInfo> get watchlist => [
+        for (final key in _watchlist.toList().reversed)
+          if (titles[key] != null) titles[key]!,
+      ];
+
+  /// The movies or the shows in the library, by name.
+  List<TitleInfo> owned(MediaKind kind) {
+    final keys = {
+      for (final item in items)
+        if (item.titleKey != null) item.titleKey!,
+    };
+    return [
+      for (final key in keys)
+        if (titles[key]?.kind == kind) titles[key]!,
+    ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+  }
+
+  /// Where a title was left off, when it is part-watched or up next.
+  Resume? resumeOf(String titleKey) =>
+      continueWatching.where((r) => r.item.titleKey == titleKey).firstOrNull;
+
+  /// What Play starts: where the title was left, else the first episode
+  /// not yet watched, else the first file. Null when it is not owned.
+  MediaItem? nextToPlay(String titleKey) {
+    final resume = resumeOf(titleKey);
+    if (resume != null) return resume.item;
+    final versions = versionsOf(titleKey);
+    if (versions.isEmpty) return null;
+    if (titles[titleKey]?.kind != MediaKind.tv) return versions.first;
+    final episodes = [
+      for (final item in versions)
+        if (item.season != null && item.episode != null) item,
+    ]..sort(
+        (a, b) => a.season != b.season
+            ? a.season!.compareTo(b.season!)
+            : a.episode!.compareTo(b.episode!),
+      );
+    if (episodes.isEmpty) return versions.first;
+    return episodes.where((e) => !isWatched(e)).firstOrNull ?? episodes.first;
+  }
 
   List<TitleInfo> rowTitles(DiscoverRow row) => [
         for (final key in rows[row] ?? const <String>[])
