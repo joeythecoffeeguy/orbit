@@ -66,12 +66,13 @@ typedef PaletteLoader = Future<ColorScheme?> Function(
 Future<ColorScheme?> _fromCover(Cover cover, Brightness brightness) async {
   final file = cover.file;
   final id = cover.albumId;
-  if (file == null && id == null) return null;
+  final url = cover.url ?? (id == null ? null : coverUrl(id));
+  if (file == null && url == null) return null;
   try {
     return await ColorScheme.fromImageProvider(
       provider: file != null
           ? ResizeImage(FileImage(File(file)), width: 112)
-          : NetworkImage(coverUrl(id!)) as ImageProvider,
+          : NetworkImage(url!) as ImageProvider,
       brightness: brightness,
     );
   } on Object {

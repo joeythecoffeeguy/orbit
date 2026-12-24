@@ -156,6 +156,9 @@ class MusicPlayer extends ChangeNotifier {
   final MusicEngine engine;
   final Random _random;
 
+  /// Finds the stream of a song that is not in Telegram.
+  Future<MediaStreamHandle> Function(Track track)? openRemote;
+
   /// Told each time a song starts to play.
   void Function(Track track)? onStarted;
 
@@ -294,7 +297,10 @@ class MusicPlayer extends ChangeNotifier {
     _notify();
     await _release();
     try {
-      final handle = await source.openTrack(track);
+      final remote = openRemote;
+      final handle = track.isRemote && remote != null
+          ? await remote(track)
+          : await source.openTrack(track);
       if (generation != _generation) {
         await handle.stop();
         return;
@@ -308,9 +314,7 @@ class MusicPlayer extends ChangeNotifier {
         artist: track.artist,
         artUrl: art != null
             ? Uri.file(art).toString()
-            : albumId == null
-                ? null
-                : coverUrl(albumId),
+            : track.cover.url ?? (albumId == null ? null : coverUrl(albumId)),
       );
       if (generation != _generation) return;
       if (started) {

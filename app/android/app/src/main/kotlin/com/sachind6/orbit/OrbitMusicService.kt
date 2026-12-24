@@ -17,7 +17,9 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -98,7 +100,16 @@ class OrbitMusicService : MediaSessionService() {
             .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
             .build()
         val exo = ExoPlayer.Builder(this)
-            .setMediaSourceFactory(orbitStreamMediaSourceFactory())
+            .setMediaSourceFactory(
+                DefaultMediaSourceFactory(
+                    DefaultHttpDataSource.Factory()
+                        .setConnectTimeoutMs(15_000)
+                        .setReadTimeoutMs(120_000)
+                        .setAllowCrossProtocolRedirects(false)
+                        // YouTube serves a stream to the client that asked for it.
+                        .setUserAgent(YOUTUBE_USER_AGENT),
+                ),
+            )
             .setAudioAttributes(attributes, true)
             .setHandleAudioBecomingNoisy(true)
             // Keeps the processor awake while a song plays with the screen off.
@@ -240,6 +251,9 @@ class OrbitMusicService : MediaSessionService() {
     }
 
     companion object {
+        const val YOUTUBE_USER_AGENT =
+            "com.google.android.apps.youtube.vr.oculus/1.60.19 " +
+                "(Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip"
         const val ACTION_PLAY = "com.sachind6.orbit.action.PLAY_MUSIC"
         private const val CHANNEL_ID = "orbit_playback"
         private const val SESSION_ID = "orbit_music"
@@ -296,9 +310,13 @@ class OrbitMusicBridge(context: Context, messenger: BinaryMessenger) {
 
     private fun play(call: MethodCall): Boolean {
         val url = call.argument<String>("url") ?: return false
-        // Only the app's own loopback server may be played.
-        val host = Uri.parse(url).host
-        if (host != "127.0.0.1" && host != "localhost") return false
+        // Only the app's own loopback server and YouTube's stream servers
+        // may be played.
+        val uri = Uri.parse(url)
+        val host = uri.host ?: return false
+        val own = host == "127.0.0.1" || host == "localhost"
+        val youtube = uri.scheme == "https" && host.endsWith(".googlevideo.com")
+        if (!own && !youtube) return false
         OrbitMusicHub.pending = OrbitMusicRequest(
             url = url,
             title = call.argument<String>("title") ?: "",

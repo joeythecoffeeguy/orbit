@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import '../main.dart';
 import '../media/channel_source.dart';
 import '../media/media_providers.dart';
+import '../vault/vault_service.dart';
 import 'music_library.dart';
 import 'music_player.dart';
 import 'ytmusic.dart';
@@ -41,7 +42,16 @@ final musicPlayerProvider = ChangeNotifierProvider<MusicPlayer>(
   (ref) => MusicPlayer(
     source: _source(ref),
     engine: ref.watch(musicEngineProvider),
-  )..onStarted = ref.read(musicLibraryProvider).recordPlay,
+  )
+    ..onStarted = ref.read(musicLibraryProvider).recordPlay
+    ..openRemote = (track) async => MediaStreamHandle(
+          url: await ytStreamUrl(
+            track.videoId!,
+            post: ref.read(ytMusicPostProvider),
+          ),
+          contentType: 'audio/mp4',
+          stop: () async {},
+        ),
 );
 
 /// Talks to YouTube Music; replaced in tests.

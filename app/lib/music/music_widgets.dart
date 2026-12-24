@@ -50,10 +50,11 @@ class MusicCover extends StatelessWidget {
     );
     final file = cover?.file;
     final id = cover?.albumId;
-    final online = id == null
+    final url = cover?.url ?? (id == null ? null : coverUrl(id));
+    final online = url == null
         ? placeholder
         : Image.network(
-            coverUrl(id),
+            url,
             fit: BoxFit.cover,
             errorBuilder: (_, __, ___) => placeholder,
           );
@@ -185,7 +186,11 @@ class TrackTile extends ConsumerWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          album == null ? artist : '$artist · $album',
+                          track.isRemote
+                              ? '$artist · YouTube'
+                              : album == null
+                                  ? artist
+                                  : '$artist · $album',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodyMedium?.copyWith(

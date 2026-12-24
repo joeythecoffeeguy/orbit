@@ -29,19 +29,25 @@ class MusicChannel {
 /// Where a cover comes from: a picture saved on the phone, or an album id
 /// the Cover Art Archive knows.
 class Cover {
-  const Cover({this.file, this.albumId});
+  const Cover({this.file, this.albumId, this.url});
 
   final String? file;
   final String? albumId;
 
-  bool get isEmpty => file == null && albumId == null;
+  /// A picture on the web, for a song from YouTube Music.
+  final String? url;
+
+  bool get isEmpty => file == null && albumId == null && url == null;
 
   @override
   bool operator ==(Object other) =>
-      other is Cover && other.file == file && other.albumId == albumId;
+      other is Cover &&
+      other.file == file &&
+      other.albumId == albumId &&
+      other.url == url;
 
   @override
-  int get hashCode => Object.hash(file, albumId);
+  int get hashCode => Object.hash(file, albumId, url);
 }
 
 /// One song posted in a source channel.
@@ -61,6 +67,7 @@ class Track {
     this.art,
     this.tagged = false,
     this.lookedUp = false,
+    this.videoId,
   });
 
   final int chatId;
@@ -89,9 +96,16 @@ class Track {
   /// Whether MusicBrainz was asked for the album, found or not.
   final bool lookedUp;
 
-  String get id => 'music:$chatId:$messageId';
+  /// Set for a song streamed from YouTube Music rather than Telegram.
+  final String? videoId;
 
-  Cover get cover => Cover(file: art, albumId: albumId);
+  bool get isRemote => videoId != null;
+
+  String get id => videoId == null ? 'music:$chatId:$messageId' : 'yt:$videoId';
+
+  Cover get cover => videoId == null
+      ? Cover(file: art, albumId: albumId)
+      : Cover(url: 'https://i.ytimg.com/vi/$videoId/hqdefault.jpg');
 
   Track _copy({
     String? title,
@@ -118,6 +132,7 @@ class Track {
         art: art ?? this.art,
         tagged: tagged ?? this.tagged,
         lookedUp: lookedUp ?? this.lookedUp,
+        videoId: videoId,
       );
 
   /// With what the file's own tags say; they win over earlier guesses.
@@ -156,6 +171,7 @@ class Track {
         if (art != null) 'art': art,
         if (tagged) 'tagged': true,
         if (lookedUp) 'looked': true,
+        if (videoId != null) 'yt': videoId,
       };
 
   static Track fromJson(Map<String, dynamic> json) => Track(
@@ -173,6 +189,7 @@ class Track {
         art: json['art'] as String?,
         tagged: json['tagged'] as bool? ?? false,
         lookedUp: json['looked'] as bool? ?? false,
+        videoId: json['yt'] as String?,
       );
 }
 

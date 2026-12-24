@@ -152,7 +152,16 @@ List<YtPlaylist> parseYtLibrary(Map<dynamic, dynamic> json) {
   return found;
 }
 
-ImportedSong? _song(Map<dynamic, dynamic> item) {
+/// A playlist's song, with what is needed to stream it.
+typedef YtSong = ({ImportedSong song, String? videoId, int seconds});
+
+/// `3:22` or `1:02:03` as seconds; 0 when it is neither.
+int _seconds(String? text) {
+  if (text == null || !RegExp(r'^\d+(:\d+)+$').hasMatch(text)) return 0;
+  return text.split(':').fold(0, (sum, part) => sum * 60 + int.parse(part));
+}
+
+YtSong? _song(Map<dynamic, dynamic> item) {
   final columns = item['flexColumns'];
   if (columns is! List || columns.isEmpty) return null;
   String? column(int index) => index >= columns.length
@@ -167,23 +176,35 @@ ImportedSong? _song(Map<dynamic, dynamic> item) {
   // Several artists read "A, B & C"; the first is the main one.
   final artists = column(1) ?? '';
   final artist = artists.split(RegExp(r',| & ')).first.trim();
+  final fixed = item['fixedColumns'];
+  final length = fixed is List && fixed.isNotEmpty
+      ? _runs(
+          ((fixed.first as Map?)?['musicResponsiveListItemFixedColumnRenderer']
+              as Map?)?['text'],
+        )
+      : null;
+  final videoId = (item['playlistItemData'] as Map?)?['videoId'];
   return (
-    label: artists.isEmpty ? title : '$artists - $title',
-    guesses: [
-      (title: title, artist: artist),
-      // Uploaded videos keep "Artist - Song" in the title.
-      if (title.contains(' - ')) ...[
-        (
-          title: title.substring(title.indexOf(' - ') + 3),
-          artist: title.substring(0, title.indexOf(' - ')),
-        ),
+    videoId: videoId is String ? videoId : null,
+    seconds: _seconds(length),
+    song: (
+      label: artists.isEmpty ? title : '$artists - $title',
+      guesses: [
+        (title: title, artist: artist),
+        // Uploaded videos keep "Artist - Song" in the title.
+        if (title.contains(' - ')) ...[
+          (
+            title: title.substring(title.indexOf(' - ') + 3),
+            artist: title.substring(0, title.indexOf(' - ')),
+          ),
+        ],
       ],
-    ],
+    ),
   );
 }
 
 /// One page of a playlist: its songs and the token for the next page.
-({List<ImportedSong> songs, String? next}) parseYtPlaylistPage(
+({List<YtSong> songs, String? next}) parseYtPlaylistPage(
   Map<dynamic, dynamic> json, {
   required bool first,
 }) {
@@ -194,7 +215,7 @@ ImportedSong? _song(Map<dynamic, dynamic> item) {
     _walk(json, 'musicPlaylistShelfRenderer', (found) => shelf ??= found);
     scope = shelf ?? json;
   }
-  final songs = <ImportedSong>[];
+  final songs = <YtSong>[];
   _walk(scope, 'musicResponsiveListItemRenderer', (item) {
     final song = _song(item);
     if (song != null) songs.add(song);
@@ -259,7 +280,7 @@ class YtMusicClient {
       parseYtLibrary(await _browse({'browseId': 'FEmusic_liked_playlists'}));
 
   /// The songs of one playlist, up to about two thousand.
-  Future<List<ImportedSong>> songs(String playlistId) async {
+  Future<List<YtSong>> songs(String playlistId) async {
     var page = parseYtPlaylistPage(
       await _browse({'browseId': 'VL$playlistId'}),
       first: true,
@@ -275,4 +296,75 @@ class YtMusicClient {
     }
     return songs;
   }
+}
+
+const _streamClient = {
+  'clientName': 'ANDROID_VR',
+  'clientVersion': '1.60.19',
+  'deviceMake': 'Oculus',
+  'deviceModel': 'Quest 3',
+  'androidSdkVersion': 32,
+  'osName': 'Android',
+  'osVersion': '12L',
+  'hl': 'en',
+};
+
+/// Must match the user agent the playback service sends.
+const ytStreamUserAgent = 'com.google.android.apps.youtube.vr.oculus/1.60.19 '
+    '(Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip';
+
+/// The audio stream in a YouTube player answer: AAC when offered, since
+/// every phone plays it, else the best other audio. Null when the answer
+/// has no stream that can be played as it is.
+String? parseYtStream(String body) {
+  final Object? json;
+  try {
+    json = jsonDecode(body);
+  } on FormatException {
+    return null;
+  }
+  if (json is! Map) return null;
+  final formats = (json['streamingData'] as Map?)?['adaptiveFormats'];
+  if (formats is! List) return null;
+  Map<dynamic, dynamic>? best;
+  int rank(Map<dynamic, dynamic> format) =>
+      ((format['mimeType'] as String).startsWith('audio/mp4') ? 1 << 30 : 0) +
+      (format['bitrate'] as int? ?? 0);
+  for (final format in formats.whereType<Map<dynamic, dynamic>>()) {
+    final mime = format['mimeType'];
+    final url = format['url'];
+    if (mime is! String || !mime.startsWith('audio/') || url is! String) {
+      continue;
+    }
+    final uri = Uri.tryParse(url);
+    if (uri == null ||
+        uri.scheme != 'https' ||
+        !uri.host.endsWith('.googlevideo.com')) {
+      continue;
+    }
+    if (best == null || rank(format) > rank(best)) best = format;
+  }
+  return best?['url'] as String?;
+}
+
+/// Asks YouTube where the audio of a video is streamed from. The address
+/// lasts a few hours, so it is asked for each time a song starts.
+Future<String> ytStreamUrl(
+  String videoId, {
+  JsonPost post = httpJsonPost,
+}) async {
+  final url = parseYtStream(
+    await post(
+      Uri.parse('https://www.youtube.com/youtubei/v1/player?prettyPrint=false'),
+      {'Content-Type': 'application/json', 'User-Agent': ytStreamUserAgent},
+      jsonEncode({
+        'context': {'client': _streamClient},
+        'videoId': videoId,
+        'contentCheckOk': true,
+        'racyCheckOk': true,
+      }),
+    ),
+  );
+  if (url == null) throw const YtMusicException();
+  return url;
 }

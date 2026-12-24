@@ -74,3 +74,10 @@ change.
   through YouTube Music's private web interface, which YouTube does not
   offer to other apps and may change or refuse. Nothing is written to the
   account. Verified against a public playlist only, not a signed-in one.
+  A synced playlist's songs that the library lacks are kept as YouTube
+  songs and streamed: each time one starts, YouTube's player interface is
+  asked (as its Android VR client, without the account) for the audio
+  address, which the playback service accepts only on `*.googlevideo.com`
+  over HTTPS. This is outside YouTube's terms, could not be exercised from
+  the build machine, and stops working whenever YouTube changes it. Song
+  tags are read six files at a time.

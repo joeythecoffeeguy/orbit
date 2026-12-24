@@ -624,6 +624,18 @@ void main() {
 
     Map<String, Object?> row(String title, String artist) => {
           'musicResponsiveListItemRenderer': {
+            'playlistItemData': {'videoId': 'v-$title'},
+            'fixedColumns': [
+              {
+                'musicResponsiveListItemFixedColumnRenderer': {
+                  'text': {
+                    'runs': [
+                      {'text': '3:22'},
+                    ],
+                  },
+                },
+              },
+            ],
             'flexColumns': [
               for (final text in [title, artist])
                 {
@@ -737,10 +749,56 @@ void main() {
       },
       {
         'Liked on YouTube': ['Low Tide', 'Night Bus'],
-        'Road Trip': ['Night Bus'],
+        // Ember is not in the library, so it streams from YouTube.
+        'Road Trip': ['Night Bus', 'Ember'],
       },
     );
     expect(library.playlists.last.total, 2);
+    final ember = library.tracksOf(library.playlists.last).last;
+    expect(ember.isRemote, isTrue);
+    expect(ember.id, 'yt:v-Ember');
+    expect(ember.durationSeconds, 202);
+    expect(ember.cover.url, 'https://i.ytimg.com/vi/v-Ember/hqdefault.jpg');
+    expect(library.songs, hasLength(3), reason: 'not part of the library');
+
+    // A stream address is taken only from YouTube's own servers.
+    String player(List<Map<String, Object?>> formats) => jsonEncode({
+          'streamingData': {'adaptiveFormats': formats},
+        });
+    expect(
+      parseYtStream(
+        player([
+          {'mimeType': 'video/mp4', 'url': 'https://a.googlevideo.com/v'},
+          {
+            'mimeType': 'audio/webm; codecs="opus"',
+            'bitrate': 160000,
+            'url': 'https://a.googlevideo.com/opus',
+          },
+          {
+            'mimeType': 'audio/mp4; codecs="mp4a.40.2"',
+            'bitrate': 128000,
+            'url': 'https://a.googlevideo.com/aac',
+          },
+          {
+            'mimeType': 'audio/mp4',
+            'bitrate': 999999,
+            'signatureCipher': 's=x'
+          },
+          {
+            'mimeType': 'audio/mp4',
+            'bitrate': 999999,
+            'url': 'https://evil.example/aac',
+          },
+        ]),
+      ),
+      'https://a.googlevideo.com/aac',
+    );
+    expect(parseYtStream(player(const [])), isNull);
+    expect(parseYtStream('{"playabilityStatus":{"status":"ERROR"}}'), isNull);
+    await expectLater(
+      ytStreamUrl('x', post: (url, headers, body) async => '{}'),
+      throwsA(isA<YtMusicException>()),
+    );
 
     // A second sync updates in place; a playlist made here is left alone.
     await library.createPlaylist('Mine');
@@ -768,6 +826,10 @@ void main() {
     );
     expect(reopened.ytSyncing, isFalse);
     expect(reopened.playlists, hasLength(3), reason: 'nothing is lost');
+    expect(
+      reopened.tracksOf(reopened.playlists.first).first.title,
+      'Low Tide',
+    );
 
     await reopened.disconnectYtMusic();
     expect(reopened.ytConnected, isFalse);
@@ -829,6 +891,40 @@ void main() {
     expect(player.current, isNull);
     expect(engine.calls.last, 'stop');
     expect(source.closed.last, 'Three');
+  });
+
+  test('a YouTube song streams from YouTube, the rest from Telegram', () async {
+    const remote = Track(
+      chatId: 0,
+      messageId: 0,
+      fileName: '',
+      title: 'Ember',
+      size: 0,
+      videoId: 'abc',
+    );
+    final songs = [_track(1, 'One'), remote];
+    final source = _FakeSource(songs);
+    final engine = _FakeEngine();
+    final asked = <String>[];
+    final started = <String>[];
+    final player = MusicPlayer(source: source, engine: engine)
+      ..onStarted = ((track) => started.add(track.id))
+      ..openRemote = (track) async {
+        asked.add(track.videoId!);
+        return MediaStreamHandle(
+          url: 'https://a.googlevideo.com/aac',
+          contentType: 'audio/mp4',
+          stop: () async {},
+        );
+      };
+    addTearDown(player.dispose);
+
+    await player.playAll(songs);
+    await engine.send(const MusicEnded());
+    expect(source.opened, ['One']);
+    expect(asked, ['abc']);
+    expect(engine.played, ['One', 'Ember']);
+    expect(started, ['music:1:1', 'yt:abc']);
   });
 
   test('a song that will not open is skipped', () async {

@@ -41,6 +41,9 @@ const _commonAlbumNames = {
   'unknown album',
 };
 
+/// How many song files are read for their tags at once.
+const _tagReaders = 6;
+
 /// How many plays are remembered.
 const _historyLimit = 300;
 
@@ -80,6 +83,10 @@ class MusicLibrary extends ChangeNotifier {
   List<Track> tracks = [];
   final Set<String> _liked = {};
   final List<Playlist> playlists = [];
+
+  /// Songs streamed from YouTube Music, by [Track.id]. They fill synced
+  /// playlists but are not part of the library's songs, albums or artists.
+  final Map<String, Track> _remote = {};
 
   /// How often each song was played, by [Track.id].
   final Map<String, int> _plays = {};
@@ -121,6 +128,10 @@ class MusicLibrary extends ChangeNotifier {
       for (final p in json['playlists'] as List? ?? const [])
         Playlist.fromJson(p as Map<String, dynamic>),
     ]);
+    for (final entry in json['remote'] as List? ?? const []) {
+      final track = Track.fromJson(entry as Map<String, dynamic>);
+      _remote[track.id] = track;
+    }
     _plays.addAll((json['plays'] as Map? ?? const {}).cast());
     _history.addAll((json['history'] as List? ?? const []).cast());
   }
@@ -132,6 +143,7 @@ class MusicLibrary extends ChangeNotifier {
           'tracks': [for (final t in tracks) t.toJson()],
           'liked': [..._liked],
           'playlists': [for (final p in playlists) p.toJson()],
+          'remote': [for (final t in _remote.values) t.toJson()],
           'plays': _plays,
           'history': _history,
         }),
@@ -204,7 +216,6 @@ class MusicLibrary extends ChangeNotifier {
       _readingTags ??= _readTags().whenComplete(() => _readingTags = null);
 
   Future<void> _readTags() async {
-    final skipped = <String>{};
     var failures = 0;
     var unsaved = 0;
     tagsRead = 0;
@@ -219,49 +230,67 @@ class MusicLibrary extends ChangeNotifier {
       // Nowhere to keep covers; the tags are still worth reading.
       directory = null;
     }
-    while (!_disposed && failures < 5) {
-      final index =
-          tracks.indexWhere((t) => !t.tagged && !skipped.contains(t.id));
-      if (index < 0) break;
-      final track = tracks[index];
-      AudioTags? tags;
-      String? art;
-      try {
-        tags = await source.readTags(track);
-        final picture = tags?.picture;
-        if (picture != null && directory != null) {
-          final file =
-              File('${directory.path}/${track.chatId}_${track.messageId}');
-          await file.writeAsBytes(picture, flush: true);
-          art = file.path;
+    final waiting = [
+      for (final track in tracks)
+        if (!track.tagged) track,
+    ];
+    var next = 0;
+    // Several files at a time: each costs a round trip to Telegram, and
+    // most of the wait is the network.
+    Future<void> worker() async {
+      while (!_disposed && failures < 8 && next < waiting.length) {
+        final track = waiting[next++];
+        AudioTags? tags;
+        String? art;
+        try {
+          tags = await source.readTags(track);
+          final picture = tags?.picture;
+          if (picture != null && directory != null) {
+            final file =
+                File('${directory.path}/${track.chatId}_${track.messageId}');
+            await file.writeAsBytes(picture, flush: true);
+            art = file.path;
+          }
+          failures = 0;
+        } on Object {
+          failures++;
+          continue;
         }
-        failures = 0;
-      } on Object {
-        skipped.add(track.id);
-        failures++;
-        continue;
+        tagsRead++;
+        // The list may have changed while the file was read.
+        final at = tracks.indexWhere((t) => t.id == track.id);
+        if (at < 0) continue;
+        tracks[at] = tracks[at].withTags(
+          title: tags?.title,
+          artist: tags?.artist,
+          album: tags?.album,
+          year: tags?.year,
+          art: art,
+        );
+        if (++unsaved >= 40) {
+          unsaved = 0;
+          await _save();
+        }
+        _notify();
       }
-      tagsRead++;
-      // The list may have changed while the file was read.
-      final at = tracks.indexWhere((t) => t.id == track.id);
-      if (at < 0) continue;
-      tracks[at] = tracks[at].withTags(
-        title: tags?.title,
-        artist: tags?.artist,
-        album: tags?.album,
-        year: tags?.year,
-        art: art,
-      );
-      if (++unsaved >= 10) {
-        unsaved = 0;
-        await _save();
-      }
-      _notify();
     }
+
+    await Future.wait([for (var i = 0; i < _tagReaders; i++) worker()]);
     tagsTotal = 0;
     if (_disposed) return;
     await _save();
     _notify();
+    // Real titles and artists are known now: match the YouTube Music
+    // playlists against them again.
+    final liked =
+        playlists.where((p) => p.source == 'ytm:$ytMusicLikedId').firstOrNull;
+    if (ytConnected && tagsRead > 0) {
+      try {
+        await syncYtMusic(likedName: liked?.name ?? 'Liked on YouTube Music');
+      } on YtMusicException {
+        // The Accounts screen says so when asked to sync.
+      }
+    }
   }
 
   /// Asks MusicBrainz for the album of each song not asked about yet, one a
@@ -411,7 +440,7 @@ class MusicLibrary extends ChangeNotifier {
     for (final track in tracks) {
       if (track.id == id) return track;
     }
-    return null;
+    return _remote[id];
   }
 
   /// Remembers that [track] was played, for Home.
@@ -509,6 +538,7 @@ class MusicLibrary extends ChangeNotifier {
     _ytCookies = null;
     await _db.setSetting(_ytMusicKey, '');
     playlists.removeWhere((p) => p.source?.startsWith('ytm:') ?? false);
+    _remote.clear();
     _notify();
     await _save();
   }
@@ -531,16 +561,43 @@ class MusicLibrary extends ChangeNotifier {
       var found = 0;
       var total = 0;
       final kept = <String>{};
+      final used = <String>{};
+      final index = _titleIndex();
       for (final entry in remote) {
         final songs = await client.songs(entry.id);
         // An empty liked list is not worth a playlist.
         if (songs.isEmpty && entry.id == ytMusicLikedId) continue;
-        final matched = matchImported(songs);
         final source = 'ytm:${entry.id}';
         kept.add(source);
-        found += matched.found.length;
         total += songs.length;
-        final ids = [for (final track in matched.found) track.id];
+        // A song the library has plays from Telegram; any other streams
+        // from YouTube.
+        final ids = <String>[];
+        for (final song in songs) {
+          final own = _matchOne(index, song.song);
+          final videoId = song.videoId;
+          if (own != null) {
+            found++;
+            if (!ids.contains(own.id)) ids.add(own.id);
+          } else if (videoId != null) {
+            final guess = song.song.guesses.first;
+            final track = Track(
+              chatId: 0,
+              messageId: 0,
+              fileName: '',
+              title: guess.title,
+              artist: guess.artist,
+              size: 0,
+              durationSeconds: song.seconds,
+              tagged: true,
+              lookedUp: true,
+              videoId: videoId,
+            );
+            _remote[track.id] = track;
+            used.add(track.id);
+            if (!ids.contains(track.id)) ids.add(track.id);
+          }
+        }
         final existing = playlists.where((p) => p.source == source).firstOrNull;
         if (existing != null) {
           existing
@@ -563,6 +620,7 @@ class MusicLibrary extends ChangeNotifier {
         (p) =>
             (p.source?.startsWith('ytm:') ?? false) && !kept.contains(p.source),
       );
+      _remote.removeWhere((id, _) => !used.contains(id));
       await _save();
       return (playlists: kept.length, found: found, total: total);
     } finally {
@@ -580,31 +638,11 @@ class MusicLibrary extends ChangeNotifier {
   ({List<Track> found, List<String> missing}) matchImported(
     List<ImportedSong> wanted,
   ) {
-    final byTitle = <String, List<Track>>{};
-    for (final track in songs) {
-      (byTitle[matchKey(track.title)] ??= []).add(track);
-    }
+    final index = _titleIndex();
     final found = <Track>[];
     final missing = <String>[];
     for (final song in wanted) {
-      Track? match;
-      for (final guess in song.guesses) {
-        final title = matchKey(guess.title);
-        final same = title.isEmpty ? null : byTitle[title];
-        if (same == null) continue;
-        final artist = matchKey(guess.artist);
-        for (final track in same) {
-          final have = matchKey(track.artist);
-          if (artist.isEmpty ||
-              have.isEmpty ||
-              have.contains(artist) ||
-              artist.contains(have)) {
-            match = track;
-            break;
-          }
-        }
-        if (match != null) break;
-      }
+      final match = _matchOne(index, song);
       if (match == null) {
         missing.add(song.label);
       } else if (!found.contains(match)) {
@@ -612,6 +650,37 @@ class MusicLibrary extends ChangeNotifier {
       }
     }
     return (found: found, missing: missing);
+  }
+
+  /// The library's songs by the bare form of their title.
+  Map<String, List<({Track track, String artist})>> _titleIndex() {
+    final byTitle = <String, List<({Track track, String artist})>>{};
+    for (final track in songs) {
+      (byTitle[matchKey(track.title)] ??= [])
+          .add((track: track, artist: matchKey(track.artist)));
+    }
+    return byTitle;
+  }
+
+  Track? _matchOne(
+    Map<String, List<({Track track, String artist})>> index,
+    ImportedSong song,
+  ) {
+    for (final guess in song.guesses) {
+      final title = matchKey(guess.title);
+      final same = title.isEmpty ? null : index[title];
+      if (same == null) continue;
+      final artist = matchKey(guess.artist);
+      for (final entry in same) {
+        if (artist.isEmpty ||
+            entry.artist.isEmpty ||
+            entry.artist.contains(artist) ||
+            artist.contains(entry.artist)) {
+          return entry.track;
+        }
+      }
+    }
+    return null;
   }
 
   void _notify() {
