@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/l10n.dart';
 import '../media/media_providers.dart';
+import 'music_accounts_screen.dart';
 import 'music_list_screen.dart';
 import 'music_models.dart';
 import 'music_providers.dart';
@@ -414,6 +415,19 @@ class PlaylistsTab extends ConsumerWidget {
                     const BorderRadius.horizontal(left: inner, right: outer),
                 onPressed: () => showPlaylistImport(context, ref),
               ),
+              action(
+                key: const ValueKey('music-accounts'),
+                icon: Icons.account_circle_rounded,
+                label: l10n.musicYtMusic,
+                color: scheme.primaryContainer,
+                onColor: scheme.onPrimaryContainer,
+                radius: const BorderRadius.all(outer),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const MusicAccountsScreen(),
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -462,9 +476,15 @@ class PlaylistsTab extends ConsumerWidget {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              l10n.musicSongCount(
-                                library.tracksOf(playlist).length,
-                              ),
+                              playlist.total == null
+                                  ? l10n.musicSongCount(
+                                      library.tracksOf(playlist).length,
+                                    )
+                                  : l10n.musicImportResult(
+                                      library.tracksOf(playlist).length,
+                                      playlist.total!,
+                                    ),
+                              maxLines: 2,
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 color: scheme.onSurface.withOpacity(0.7),
                               ),

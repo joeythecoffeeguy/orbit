@@ -178,21 +178,42 @@ class Track {
 
 /// A list of songs the person put together.
 class Playlist {
-  Playlist({required this.id, required this.name, List<String>? trackIds})
-      : trackIds = trackIds ?? [];
+  Playlist({
+    required this.id,
+    required this.name,
+    List<String>? trackIds,
+    this.source,
+    this.total,
+  }) : trackIds = trackIds ?? [];
 
   final String id;
   String name;
 
   /// [Track.id] of each song, in order.
-  final List<String> trackIds;
+  List<String> trackIds;
 
-  Map<String, Object?> toJson() => {'id': id, 'name': name, 'tracks': trackIds};
+  /// Where a synced playlist comes from, such as `ytm:PL…`; null for one
+  /// made here.
+  final String? source;
+
+  /// How many songs the playlist has where it comes from, of which
+  /// [trackIds] are the ones the library holds.
+  int? total;
+
+  Map<String, Object?> toJson() => {
+        'id': id,
+        'name': name,
+        'tracks': trackIds,
+        if (source != null) 'source': source,
+        if (total != null) 'total': total,
+      };
 
   static Playlist fromJson(Map<String, dynamic> json) => Playlist(
         id: json['id'] as String,
         name: json['name'] as String,
         trackIds: (json['tracks'] as List).cast<String>().toList(),
+        source: json['source'] as String?,
+        total: json['total'] as int?,
       );
 }
 

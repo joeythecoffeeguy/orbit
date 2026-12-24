@@ -5466,6 +5466,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reading song details: {done} of {total}'**
   String musicReadingTags(int done, int total);
+
+  /// No description provided for @musicAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts'**
+  String get musicAccounts;
+
+  /// No description provided for @musicYtMusic.
+  ///
+  /// In en, this message translates to:
+  /// **'YouTube Music'**
+  String get musicYtMusic;
+
+  /// No description provided for @musicYtBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to bring your YouTube Music playlists and liked songs into Orbit. They are matched to the songs in your music channels; nothing is played from YouTube.'**
+  String get musicYtBody;
+
+  /// No description provided for @musicYtPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'You sign in on Google\'s own page; Orbit never sees your password. The sign-in is kept encrypted on this phone and sent only to YouTube.'**
+  String get musicYtPrivacy;
+
+  /// No description provided for @musicYtConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Google'**
+  String get musicYtConnect;
+
+  /// No description provided for @musicYtConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get musicYtConnected;
+
+  /// No description provided for @musicYtSyncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync Library Now'**
+  String get musicYtSyncNow;
+
+  /// No description provided for @musicYtDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get musicYtDisconnect;
+
+  /// No description provided for @musicYtSignedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'YouTube Music signed you out. Sign in again.'**
+  String get musicYtSignedOut;
+
+  /// No description provided for @musicYtFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach YouTube Music. Try again.'**
+  String get musicYtFailed;
+
+  /// No description provided for @musicYtLiked.
+  ///
+  /// In en, this message translates to:
+  /// **'Liked on YouTube Music'**
+  String get musicYtLiked;
+
+  /// No description provided for @musicYtSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'{playlists} playlists synced. {found} of {total} songs are in your library.'**
+  String musicYtSynced(int playlists, int found, int total);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

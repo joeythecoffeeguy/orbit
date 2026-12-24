@@ -39,6 +39,8 @@ class MainActivity : FlutterActivity() {
     private var thumbnailBridge: ThumbnailBridge? = null
     private var media3Bridge: OrbitMedia3Bridge? = null
     private var musicBridge: OrbitMusicBridge? = null
+    private var ytMusicChannel: MethodChannel? = null
+    private var ytMusicResult: MethodChannel.Result? = null
     private var outboundChannel: MethodChannel? = null
     private var dynamicColorChannel: MethodChannel? = null
     private var shareChannelReady = false
@@ -84,6 +86,12 @@ class MainActivity : FlutterActivity() {
             return
         }
         if (appLockBridge?.onActivityResult(requestCode, resultCode, data) == true) {
+            return
+        }
+        if (requestCode == YtMusicLoginActivity.REQUEST_CODE) {
+            val cookie = data?.getStringExtra(YtMusicLoginActivity.EXTRA_COOKIE)
+            ytMusicResult?.success(if (resultCode == RESULT_OK) cookie else null)
+            ytMusicResult = null
             return
         }
         super.onActivityResult(requestCode, resultCode, data)
@@ -162,6 +170,26 @@ class MainActivity : FlutterActivity() {
             this,
             flutterEngine.dartExecutor.binaryMessenger,
         )
+        ytMusicChannel?.setMethodCallHandler(null)
+        val ytMusic = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "orbit/ytmusic",
+        )
+        ytMusicChannel = ytMusic
+        ytMusic.setMethodCallHandler { call, result ->
+            if (call.method == "signIn") {
+                // One sign-in at a time; an earlier one is answered as cancelled.
+                ytMusicResult?.success(null)
+                ytMusicResult = result
+                @Suppress("DEPRECATION")
+                startActivityForResult(
+                    Intent(this, YtMusicLoginActivity::class.java),
+                    YtMusicLoginActivity.REQUEST_CODE,
+                )
+            } else {
+                result.notImplemented()
+            }
+        }
         outboundChannel?.setMethodCallHandler(null)
         val outbound = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,

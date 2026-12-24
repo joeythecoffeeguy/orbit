@@ -2952,4 +2952,42 @@ class AppLocalizationsEs extends AppLocalizations {
   String musicReadingTags(int done, int total) {
     return 'Leyendo datos de las canciones: $done de $total';
   }
+
+  @override
+  String get musicAccounts => 'Cuentas';
+
+  @override
+  String get musicYtMusic => 'YouTube Music';
+
+  @override
+  String get musicYtBody => 'Inicia sesión para traer a Orbit tus listas y canciones que te gustan de YouTube Music. Se emparejan con las canciones de tus canales de música; no se reproduce nada desde YouTube.';
+
+  @override
+  String get musicYtPrivacy => 'Inicias sesión en la página de Google; Orbit nunca ve tu contraseña. El inicio de sesión se guarda cifrado en este teléfono y solo se envía a YouTube.';
+
+  @override
+  String get musicYtConnect => 'Iniciar sesión con Google';
+
+  @override
+  String get musicYtConnected => 'Conectado';
+
+  @override
+  String get musicYtSyncNow => 'Sincronizar biblioteca ahora';
+
+  @override
+  String get musicYtDisconnect => 'Desconectar';
+
+  @override
+  String get musicYtSignedOut => 'YouTube Music cerró tu sesión. Inicia sesión de nuevo.';
+
+  @override
+  String get musicYtFailed => 'No se pudo conectar con YouTube Music. Inténtalo de nuevo.';
+
+  @override
+  String get musicYtLiked => 'Me gusta en YouTube Music';
+
+  @override
+  String musicYtSynced(int playlists, int found, int total) {
+    return '$playlists listas sincronizadas. $found de $total canciones están en tu biblioteca.';
+  }
 }

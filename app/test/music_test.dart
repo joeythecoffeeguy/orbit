@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit/db/database.dart';
@@ -19,6 +20,7 @@ import 'package:orbit/music/music_player.dart';
 import 'package:orbit/music/music_providers.dart';
 import 'package:orbit/music/music_theme.dart';
 import 'package:orbit/music/playlist_import.dart';
+import 'package:orbit/music/ytmusic.dart';
 import 'package:orbit/vault/vault_service.dart';
 
 import 'ui_harness.dart';
@@ -52,6 +54,8 @@ final _spotifyPage = '<html><script id="__NEXT_DATA__" '
         },
       },
     })}</script></html>';
+
+String _sha1(String text) => sha1.convert(utf8.encode(text)).toString();
 
 RangeRead _reader(Uint8List bytes) => (start, length) async =>
     Uint8List.sublistView(bytes, start, min(start + length, bytes.length));
@@ -606,6 +610,173 @@ void main() {
     expect(matched.missing, ['Somebody Else - Their Song']);
   });
 
+  test('YouTube Music playlists and likes sync into playlists', () async {
+    const cookies = 'SID=a; SAPISID=secret/abc; HSID=b';
+    expect(cookieValue(cookies, 'SAPISID'), 'secret/abc');
+    expect(cookieValue(cookies, 'APISID'), isNull);
+    // The time, then SHA-1 of "time SAPISID origin".
+    expect(
+      sapisidHash(cookies, DateTime.fromMillisecondsSinceEpoch(1700000000000)),
+      'SAPISIDHASH 1700000000_'
+      '${_sha1('1700000000 secret/abc https://music.youtube.com')}',
+    );
+    expect(sapisidHash('SID=a', DateTime(2026)), isNull);
+
+    Map<String, Object?> row(String title, String artist) => {
+          'musicResponsiveListItemRenderer': {
+            'flexColumns': [
+              for (final text in [title, artist])
+                {
+                  'musicResponsiveListItemFlexColumnRenderer': {
+                    'text': {
+                      'runs': [
+                        {'text': text},
+                      ],
+                    },
+                  },
+                },
+            ],
+          },
+        };
+    Map<String, Object?> tile(String name, String id) => {
+          'musicTwoRowItemRenderer': {
+            'title': {
+              'runs': [
+                {'text': name},
+              ],
+            },
+            'navigationEndpoint': {
+              'browseEndpoint': {'browseId': id},
+            },
+          },
+        };
+    var signedIn = true;
+    var roadTrip = [row('Night Bus', 'Otto Brandt'), row('Ember', 'Sena')];
+    final asked = <String>[];
+    Future<String> post(
+        Uri url, Map<String, String> headers, String body) async {
+      expect(headers['Cookie'], cookies);
+      expect(headers['Authorization'], startsWith('SAPISIDHASH '));
+      final request = jsonDecode(body) as Map<String, dynamic>;
+      final id = (request['browseId'] ?? request['continuation']) as String;
+      asked.add(id);
+      if (!signedIn) {
+        return jsonEncode({
+          'responseContext': {
+            'serviceTrackingParams': [
+              {
+                'params': [
+                  {'key': 'logged_in', 'value': '0'},
+                ],
+              },
+            ],
+          },
+        });
+      }
+      return jsonEncode(switch (id) {
+        'FEmusic_liked_playlists' => {
+            'items': [
+              tile('New playlist', 'FEnew'),
+              tile('Liked Music', 'VLLM'),
+              tile('Road Trip', 'VLPLroad'),
+            ],
+          },
+        'VLLM' => {
+            'musicPlaylistShelfRenderer': {
+              'contents': [
+                row('Low Tide', 'Mira Vale & Friends'),
+                {
+                  'continuationItemRenderer': {
+                    'continuationEndpoint': {
+                      'continuationCommand': {'token': 'more-likes'},
+                    },
+                  },
+                },
+              ],
+            },
+            // Suggestions outside the shelf are not part of the playlist.
+            'related': [row('Harbour', 'Mira Vale')],
+          },
+        'more-likes' => {
+            'continuationItems': [row('Otto Brandt - Night Bus', '')],
+          },
+        'VLPLroad' => {
+            'musicPlaylistShelfRenderer': {'contents': roadTrip},
+          },
+        _ => <String, Object?>{},
+      });
+    }
+
+    final db = OrbitDatabase.memory();
+    addTearDown(db.close);
+    MusicLibrary open() => MusicLibrary(
+          db: db,
+          source: _FakeSource([
+            _track(1, 'Low Tide'),
+            _track(2, 'Harbour'),
+            _track(3, 'Night Bus', artist: 'Otto Brandt'),
+          ]),
+          fetch: (url) async => throw const MediaHttpException(0),
+          wait: (_) async {},
+          post: post,
+        );
+    final library = open();
+    await library.addChannel(const MusicChannel(chatId: 1, title: 'Mixtapes'));
+    await library.readTags();
+    expect(library.ytConnected, isFalse);
+    await library.connectYtMusic(cookies);
+
+    final first = await library.syncYtMusic(likedName: 'Liked on YouTube');
+    expect(
+        asked, ['FEmusic_liked_playlists', 'VLLM', 'more-likes', 'VLPLroad']);
+    expect(first, (playlists: 2, found: 3, total: 4));
+    expect(
+      {
+        for (final p in library.playlists)
+          p.name: [for (final t in library.tracksOf(p)) t.title],
+      },
+      {
+        'Liked on YouTube': ['Low Tide', 'Night Bus'],
+        'Road Trip': ['Night Bus'],
+      },
+    );
+    expect(library.playlists.last.total, 2);
+
+    // A second sync updates in place; a playlist made here is left alone.
+    await library.createPlaylist('Mine');
+    roadTrip = [row('Harbour', 'Mira Vale')];
+    await library.syncYtMusic(likedName: 'Liked on YouTube');
+    expect(library.playlists, hasLength(3));
+    expect(
+      library
+          .tracksOf(library.playlists.firstWhere((p) => p.name == 'Road Trip'))
+          .single
+          .title,
+      'Harbour',
+    );
+
+    // The sign-in survives a restart, and is refused once Google ends it.
+    final reopened = open();
+    await reopened.load();
+    expect(reopened.ytConnected, isTrue);
+    signedIn = false;
+    await expectLater(
+      reopened.syncYtMusic(likedName: 'Liked on YouTube'),
+      throwsA(
+        isA<YtMusicException>().having((e) => e.signedOut, 'signedOut', true),
+      ),
+    );
+    expect(reopened.ytSyncing, isFalse);
+    expect(reopened.playlists, hasLength(3), reason: 'nothing is lost');
+
+    await reopened.disconnectYtMusic();
+    expect(reopened.ytConnected, isFalse);
+    expect([for (final p in reopened.playlists) p.name], ['Mine']);
+    final again = open();
+    await again.load();
+    expect(again.ytConnected, isFalse);
+  });
+
   test('the queue moves on by itself and follows the controls', () async {
     final songs = [_track(1, 'One'), _track(2, 'Two'), _track(3, 'Three')];
     final source = _FakeSource(songs);
@@ -716,6 +887,41 @@ void main() {
           return null;
         }),
         musicArtDirectoryProvider.overrideWithValue(null),
+        ytMusicSignInProvider.overrideWithValue(() async => 'SAPISID=x'),
+        ytMusicPostProvider.overrideWithValue((url, headers, body) async {
+          final id = (jsonDecode(body) as Map)['browseId'];
+          if (id == 'FEmusic_liked_playlists') {
+            return jsonEncode({
+              'musicTwoRowItemRenderer': {
+                'title': {
+                  'runs': [
+                    {'text': 'Morning'},
+                  ],
+                },
+                'navigationEndpoint': {
+                  'browseEndpoint': {'browseId': 'VLPLmorning'},
+                },
+              },
+            });
+          }
+          if (id != 'VLPLmorning') return '{}';
+          return jsonEncode({
+            'musicResponsiveListItemRenderer': {
+              'flexColumns': [
+                for (final text in ['Low Tide', 'Mira Vale'])
+                  {
+                    'musicResponsiveListItemFlexColumnRenderer': {
+                      'text': {
+                        'runs': [
+                          {'text': text},
+                        ],
+                      },
+                    },
+                  },
+              ],
+            },
+          });
+        }),
         mediaTextFetchProvider.overrideWithValue((url) async {
           if (url.host == 'lrclib.net') {
             return jsonEncode({
@@ -844,6 +1050,21 @@ void main() {
       find.byKey(const ValueKey('music-playlist-Coastal')),
       findsOneWidget,
     );
+
+    // Signing in to YouTube Music syncs its playlists.
+    await tester.tap(find.byKey(const ValueKey('music-accounts')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('music-yt-sign-in')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('music-yt-connected')), findsOneWidget);
+    expect(
+      find.text('1 playlists synced. 1 of 1 songs are in your library.'),
+      findsOneWidget,
+    );
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(
+        find.byKey(const ValueKey('music-playlist-Morning')), findsOneWidget);
 
     // Home now remembers what was played.
     await tester.ensureVisible(find.byKey(const ValueKey('music-tab-home')));

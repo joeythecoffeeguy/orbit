@@ -1636,5 +1636,18 @@
   "musicAlreadyIn": "Already in {name}",
   "@musicAlreadyIn": {"placeholders": {"name": {"type": "String"}}},
   "musicReadingTags": "Reading song details: {done} of {total}",
-  "@musicReadingTags": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}}
+  "@musicReadingTags": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+  "musicAccounts": "Accounts",
+  "musicYtMusic": "YouTube Music",
+  "musicYtBody": "Sign in to bring your YouTube Music playlists and liked songs into Orbit. They are matched to the songs in your music channels; nothing is played from YouTube.",
+  "musicYtPrivacy": "You sign in on Google's own page; Orbit never sees your password. The sign-in is kept encrypted on this phone and sent only to YouTube.",
+  "musicYtConnect": "Sign in with Google",
+  "musicYtConnected": "Connected",
+  "musicYtSyncNow": "Sync Library Now",
+  "musicYtDisconnect": "Disconnect",
+  "musicYtSignedOut": "YouTube Music signed you out. Sign in again.",
+  "musicYtFailed": "Could not reach YouTube Music. Try again.",
+  "musicYtLiked": "Liked on YouTube Music",
+  "musicYtSynced": "{playlists} playlists synced. {found} of {total} songs are in your library.",
+  "@musicYtSynced": {"placeholders": {"playlists": {"type": "int"}, "found": {"type": "int"}, "total": {"type": "int"}}}
 }

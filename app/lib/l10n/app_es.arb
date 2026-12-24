@@ -894,5 +894,17 @@
   "musicImportResult": "Se encontraron {found} de {total} canciones en tu biblioteca",
   "musicAddedTo": "Añadida a {name}",
   "musicAlreadyIn": "Ya está en {name}",
-  "musicReadingTags": "Leyendo datos de las canciones: {done} de {total}"
+  "musicReadingTags": "Leyendo datos de las canciones: {done} de {total}",
+  "musicAccounts": "Cuentas",
+  "musicYtMusic": "YouTube Music",
+  "musicYtBody": "Inicia sesión para traer a Orbit tus listas y canciones que te gustan de YouTube Music. Se emparejan con las canciones de tus canales de música; no se reproduce nada desde YouTube.",
+  "musicYtPrivacy": "Inicias sesión en la página de Google; Orbit nunca ve tu contraseña. El inicio de sesión se guarda cifrado en este teléfono y solo se envía a YouTube.",
+  "musicYtConnect": "Iniciar sesión con Google",
+  "musicYtConnected": "Conectado",
+  "musicYtSyncNow": "Sincronizar biblioteca ahora",
+  "musicYtDisconnect": "Desconectar",
+  "musicYtSignedOut": "YouTube Music cerró tu sesión. Inicia sesión de nuevo.",
+  "musicYtFailed": "No se pudo conectar con YouTube Music. Inténtalo de nuevo.",
+  "musicYtLiked": "Me gusta en YouTube Music",
+  "musicYtSynced": "{playlists} listas sincronizadas. {found} de {total} canciones están en tu biblioteca."
 }

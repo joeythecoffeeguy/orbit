@@ -894,5 +894,17 @@
   "musicImportResult": "आपकी लाइब्रेरी में {total} में से {found} गाने मिले",
   "musicAddedTo": "{name} में जोड़ा गया",
   "musicAlreadyIn": "पहले से {name} में है",
-  "musicReadingTags": "गानों की जानकारी पढ़ी जा रही है: {total} में से {done}"
+  "musicReadingTags": "गानों की जानकारी पढ़ी जा रही है: {total} में से {done}",
+  "musicAccounts": "खाते",
+  "musicYtMusic": "YouTube Music",
+  "musicYtBody": "अपनी YouTube Music प्लेलिस्ट और पसंद किए गए गाने Orbit में लाने के लिए साइन इन करें। उन्हें आपके संगीत चैनलों के गानों से मिलाया जाता है; YouTube से कुछ नहीं चलाया जाता।",
+  "musicYtPrivacy": "आप Google के अपने पेज पर साइन इन करते हैं; Orbit आपका पासवर्ड कभी नहीं देखता। साइन-इन इस फ़ोन पर एन्क्रिप्ट होकर रहता है और केवल YouTube को भेजा जाता है।",
+  "musicYtConnect": "Google से साइन इन करें",
+  "musicYtConnected": "जुड़ा हुआ",
+  "musicYtSyncNow": "लाइब्रेरी अभी सिंक करें",
+  "musicYtDisconnect": "डिस्कनेक्ट करें",
+  "musicYtSignedOut": "YouTube Music ने आपको साइन आउट कर दिया। फिर से साइन इन करें।",
+  "musicYtFailed": "YouTube Music तक नहीं पहुँचा जा सका। फिर कोशिश करें।",
+  "musicYtLiked": "YouTube Music पर पसंद किए गए",
+  "musicYtSynced": "{playlists} प्लेलिस्ट सिंक हुईं। {total} में से {found} गाने आपकी लाइब्रेरी में हैं।"
 }

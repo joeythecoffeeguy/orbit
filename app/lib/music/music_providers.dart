@@ -8,6 +8,7 @@ import '../media/channel_source.dart';
 import '../media/media_providers.dart';
 import 'music_library.dart';
 import 'music_player.dart';
+import 'ytmusic.dart';
 
 MusicSource _source(Ref ref) {
   final source = ref.watch(mediaChannelSourceProvider);
@@ -21,6 +22,7 @@ final musicLibraryProvider = ChangeNotifierProvider<MusicLibrary>(
     source: _source(ref),
     fetch: ref.watch(mediaTextFetchProvider),
     artDirectory: ref.watch(musicArtDirectoryProvider),
+    post: ref.watch(ytMusicPostProvider),
   ),
 );
 
@@ -41,3 +43,9 @@ final musicPlayerProvider = ChangeNotifierProvider<MusicPlayer>(
     engine: ref.watch(musicEngineProvider),
   )..onStarted = ref.read(musicLibraryProvider).recordPlay,
 );
+
+/// Talks to YouTube Music; replaced in tests.
+final ytMusicPostProvider = Provider<JsonPost>((ref) => httpJsonPost);
+
+/// Shows Google's sign-in page; replaced in tests.
+final ytMusicSignInProvider = Provider<YtMusicSignIn>((ref) => ytMusicSignIn);

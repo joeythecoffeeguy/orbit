@@ -2952,4 +2952,42 @@ class AppLocalizationsHi extends AppLocalizations {
   String musicReadingTags(int done, int total) {
     return 'गानों की जानकारी पढ़ी जा रही है: $total में से $done';
   }
+
+  @override
+  String get musicAccounts => 'खाते';
+
+  @override
+  String get musicYtMusic => 'YouTube Music';
+
+  @override
+  String get musicYtBody => 'अपनी YouTube Music प्लेलिस्ट और पसंद किए गए गाने Orbit में लाने के लिए साइन इन करें। उन्हें आपके संगीत चैनलों के गानों से मिलाया जाता है; YouTube से कुछ नहीं चलाया जाता।';
+
+  @override
+  String get musicYtPrivacy => 'आप Google के अपने पेज पर साइन इन करते हैं; Orbit आपका पासवर्ड कभी नहीं देखता। साइन-इन इस फ़ोन पर एन्क्रिप्ट होकर रहता है और केवल YouTube को भेजा जाता है।';
+
+  @override
+  String get musicYtConnect => 'Google से साइन इन करें';
+
+  @override
+  String get musicYtConnected => 'जुड़ा हुआ';
+
+  @override
+  String get musicYtSyncNow => 'लाइब्रेरी अभी सिंक करें';
+
+  @override
+  String get musicYtDisconnect => 'डिस्कनेक्ट करें';
+
+  @override
+  String get musicYtSignedOut => 'YouTube Music ने आपको साइन आउट कर दिया। फिर से साइन इन करें।';
+
+  @override
+  String get musicYtFailed => 'YouTube Music तक नहीं पहुँचा जा सका। फिर कोशिश करें।';
+
+  @override
+  String get musicYtLiked => 'YouTube Music पर पसंद किए गए';
+
+  @override
+  String musicYtSynced(int playlists, int found, int total) {
+    return '$playlists प्लेलिस्ट सिंक हुईं। $total में से $found गाने आपकी लाइब्रेरी में हैं।';
+  }
 }

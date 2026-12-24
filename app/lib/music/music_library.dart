@@ -12,8 +12,13 @@ import 'audio_tags.dart';
 import 'music_metadata.dart';
 import 'music_models.dart';
 import 'playlist_import.dart';
+import 'ytmusic.dart';
 
 const _musicKey = 'media.music';
+const _ytMusicKey = 'media.music.ytmusic';
+
+/// What a YouTube Music sync brought in.
+typedef YtSyncResult = ({int playlists, int found, int total});
 
 /// MusicBrainz asks for no more than one request a second.
 const _lookupPause = Duration(milliseconds: 1100);
@@ -48,7 +53,9 @@ class MusicLibrary extends ChangeNotifier {
     Future<void> Function(Duration) wait = _sleep,
     Future<Directory> Function()? artDirectory,
     DateTime Function() now = DateTime.now,
+    JsonPost post = httpJsonPost,
   })  : _db = db,
+        _post = post,
         _fetch = fetch,
         _wait = wait,
         _artDirectory = artDirectory,
@@ -62,6 +69,12 @@ class MusicLibrary extends ChangeNotifier {
   /// Where covers taken from song files are kept; without it none are.
   final Future<Directory> Function()? _artDirectory;
   final DateTime Function() _now;
+  final JsonPost _post;
+
+  /// The YouTube cookies of a signed-in YouTube Music account.
+  String? _ytCookies;
+  bool get ytConnected => _ytCookies != null;
+  bool ytSyncing = false;
 
   final List<MusicChannel> channels = [];
   List<Track> tracks = [];
@@ -90,6 +103,8 @@ class MusicLibrary extends ChangeNotifier {
   Future<void> load() => _loading ??= _load();
 
   Future<void> _load() async {
+    final account = await _db.getSetting(_ytMusicKey);
+    if (account != null && account.isNotEmpty) _ytCookies = account;
     final raw = await _db.getSetting(_musicKey);
     if (raw == null) return;
     final json = jsonDecode(raw) as Map<String, dynamic>;
@@ -480,6 +495,80 @@ class MusicLibrary extends ChangeNotifier {
     playlist.trackIds.remove(track.id);
     _notify();
     await _save();
+  }
+
+  Future<void> connectYtMusic(String cookies) async {
+    await load();
+    _ytCookies = cookies;
+    await _db.setSetting(_ytMusicKey, cookies);
+    _notify();
+  }
+
+  /// Forgets the sign-in and removes the playlists it brought.
+  Future<void> disconnectYtMusic() async {
+    _ytCookies = null;
+    await _db.setSetting(_ytMusicKey, '');
+    playlists.removeWhere((p) => p.source?.startsWith('ytm:') ?? false);
+    _notify();
+    await _save();
+  }
+
+  /// Brings the account's playlists and liked songs in as playlists of the
+  /// songs the library has. A playlist synced before is updated in place;
+  /// one deleted on YouTube Music is removed here.
+  Future<YtSyncResult> syncYtMusic({required String likedName}) async {
+    final cookies = _ytCookies;
+    if (cookies == null) throw const YtMusicException(signedOut: true);
+    if (ytSyncing) return (playlists: 0, found: 0, total: 0);
+    ytSyncing = true;
+    _notify();
+    try {
+      final client = YtMusicClient(cookies: cookies, post: _post, now: _now);
+      final remote = [
+        (id: ytMusicLikedId, name: likedName),
+        ...await client.playlists(),
+      ];
+      var found = 0;
+      var total = 0;
+      final kept = <String>{};
+      for (final entry in remote) {
+        final songs = await client.songs(entry.id);
+        // An empty liked list is not worth a playlist.
+        if (songs.isEmpty && entry.id == ytMusicLikedId) continue;
+        final matched = matchImported(songs);
+        final source = 'ytm:${entry.id}';
+        kept.add(source);
+        found += matched.found.length;
+        total += songs.length;
+        final ids = [for (final track in matched.found) track.id];
+        final existing = playlists.where((p) => p.source == source).firstOrNull;
+        if (existing != null) {
+          existing
+            ..name = entry.name
+            ..trackIds = ids
+            ..total = songs.length;
+        } else {
+          playlists.add(
+            Playlist(
+              id: 'p${_now().microsecondsSinceEpoch}-${entry.id}',
+              name: entry.name,
+              trackIds: ids,
+              source: source,
+              total: songs.length,
+            ),
+          );
+        }
+      }
+      playlists.removeWhere(
+        (p) =>
+            (p.source?.startsWith('ytm:') ?? false) && !kept.contains(p.source),
+      );
+      await _save();
+      return (playlists: kept.length, found: found, total: total);
+    } finally {
+      ytSyncing = false;
+      _notify();
+    }
   }
 
   /// The songs of [playlist] still in the library, in its order.

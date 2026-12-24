@@ -62,6 +62,10 @@
                 <action android:name="androidx.media3.session.MediaSessionService" />
             </intent-filter>
         </service>
+        <activity
+            android:name=".YtMusicLoginActivity"
+            android:exported="false"
+            android:excludeFromRecents="true" />
         <service
             android:name=".OrbitMusicService"
             android:exported="false"

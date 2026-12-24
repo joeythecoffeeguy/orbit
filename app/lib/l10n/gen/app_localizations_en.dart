@@ -2952,4 +2952,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String musicReadingTags(int done, int total) {
     return 'Reading song details: $done of $total';
   }
+
+  @override
+  String get musicAccounts => 'Accounts';
+
+  @override
+  String get musicYtMusic => 'YouTube Music';
+
+  @override
+  String get musicYtBody => 'Sign in to bring your YouTube Music playlists and liked songs into Orbit. They are matched to the songs in your music channels; nothing is played from YouTube.';
+
+  @override
+  String get musicYtPrivacy => 'You sign in on Google\'s own page; Orbit never sees your password. The sign-in is kept encrypted on this phone and sent only to YouTube.';
+
+  @override
+  String get musicYtConnect => 'Sign in with Google';
+
+  @override
+  String get musicYtConnected => 'Connected';
+
+  @override
+  String get musicYtSyncNow => 'Sync Library Now';
+
+  @override
+  String get musicYtDisconnect => 'Disconnect';
+
+  @override
+  String get musicYtSignedOut => 'YouTube Music signed you out. Sign in again.';
+
+  @override
+  String get musicYtFailed => 'Could not reach YouTube Music. Try again.';
+
+  @override
+  String get musicYtLiked => 'Liked on YouTube Music';
+
+  @override
+  String musicYtSynced(int playlists, int found, int total) {
+    return '$playlists playlists synced. $found of $total songs are in your library.';
+  }
 }

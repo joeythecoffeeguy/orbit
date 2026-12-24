@@ -67,3 +67,10 @@ change.
   LRCLIB by artist and title. A Spotify or YouTube playlist link is imported
   by reading its public page and matching the song names against the
   library; neither service is played from.
+  A YouTube Music account can be signed in to on Google's own page in a
+  web view (`YtMusicLoginActivity`); only the YouTube cookies are kept, in
+  the encrypted settings, and the web view's cookie store is wiped on
+  close. They are used to read the account's playlists and liked songs
+  through YouTube Music's private web interface, which YouTube does not
+  offer to other apps and may change or refuse. Nothing is written to the
+  account. Verified against a public playlist only, not a signed-in one.
