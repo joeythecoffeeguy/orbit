@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import '../l10n/l10n.dart';
+import 'music_lyrics.dart';
 import 'music_player.dart';
 import 'music_providers.dart';
 import 'music_theme.dart';
@@ -20,10 +21,10 @@ class MusicNowPlayingScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final albumId = ref.watch(
-      musicPlayerProvider.select((player) => player.current?.albumId),
+    final cover = ref.watch(
+      musicPlayerProvider.select((player) => player.current?.cover),
     );
-    return MusicTheme(albumId: albumId, child: const _NowPlaying());
+    return MusicTheme(cover: cover, child: const _NowPlaying());
   }
 }
 
@@ -48,7 +49,7 @@ class _NowPlaying extends ConsumerWidget {
                 selected: current,
                 leading: SizedBox(
                   width: 44,
-                  child: MusicCover(albumId: track.albumId),
+                  child: MusicCover(cover: track.cover),
                 ),
                 title: Text(
                   track.title,
@@ -132,6 +133,15 @@ class _NowPlaying extends ConsumerWidget {
                       ),
                     ),
                     _Chip(
+                      key: const ValueKey('music-lyrics'),
+                      tooltip: l10n.musicLyrics,
+                      icon: Icons.lyrics_rounded,
+                      color: chip,
+                      width: 50,
+                      onTap: () => showLyrics(context),
+                    ),
+                    const SizedBox(width: 8),
+                    _Chip(
                       key: const ValueKey('music-queue'),
                       tooltip: l10n.musicQueue,
                       icon: Icons.queue_music_rounded,
@@ -148,7 +158,7 @@ class _NowPlaying extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 26),
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 420),
-                      child: MusicCover(albumId: track.albumId, radius: 22),
+                      child: MusicCover(cover: track.cover, radius: 22),
                     ),
                   ),
                 ),

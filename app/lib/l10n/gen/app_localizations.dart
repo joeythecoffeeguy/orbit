@@ -5286,6 +5286,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Queue'**
   String get musicQueue;
+
+  /// No description provided for @musicHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get musicHome;
+
+  /// No description provided for @musicPlaylists.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlists'**
+  String get musicPlaylists;
+
+  /// No description provided for @musicYourMix.
+  ///
+  /// In en, this message translates to:
+  /// **'Your\nMix'**
+  String get musicYourMix;
+
+  /// No description provided for @musicDailyMix.
+  ///
+  /// In en, this message translates to:
+  /// **'DAILY MIX'**
+  String get musicDailyMix;
+
+  /// No description provided for @musicBasedOnHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Based on History'**
+  String get musicBasedOnHistory;
+
+  /// No description provided for @musicSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get musicSeeAll;
+
+  /// No description provided for @musicRecentlyPlayed.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently Played'**
+  String get musicRecentlyPlayed;
+
+  /// No description provided for @musicNewPlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'New playlist'**
+  String get musicNewPlaylist;
+
+  /// No description provided for @musicPlaylistName.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist name'**
+  String get musicPlaylistName;
+
+  /// No description provided for @musicCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get musicCreate;
+
+  /// No description provided for @musicImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get musicImport;
+
+  /// No description provided for @musicImportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from Spotify or YouTube'**
+  String get musicImportTitle;
+
+  /// No description provided for @musicImportBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a playlist link. Songs you already have in your music channels are added to a new playlist.'**
+  String get musicImportBody;
+
+  /// No description provided for @musicImportHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist link'**
+  String get musicImportHint;
+
+  /// No description provided for @musicImportBadLink.
+  ///
+  /// In en, this message translates to:
+  /// **'That is not a Spotify or YouTube playlist link.'**
+  String get musicImportBadLink;
+
+  /// No description provided for @musicImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read that playlist. Check that it is public and try again.'**
+  String get musicImportFailed;
+
+  /// No description provided for @musicImportMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in your library'**
+  String get musicImportMissing;
+
+  /// No description provided for @musicAddToPlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to playlist'**
+  String get musicAddToPlaylist;
+
+  /// No description provided for @musicRemoveFromPlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from playlist'**
+  String get musicRemoveFromPlaylist;
+
+  /// No description provided for @musicRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get musicRename;
+
+  /// No description provided for @musicDeletePlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete playlist'**
+  String get musicDeletePlaylist;
+
+  /// No description provided for @musicNoPlaylists.
+  ///
+  /// In en, this message translates to:
+  /// **'No playlists yet.'**
+  String get musicNoPlaylists;
+
+  /// No description provided for @musicLyrics.
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics'**
+  String get musicLyrics;
+
+  /// No description provided for @musicNoLyrics.
+  ///
+  /// In en, this message translates to:
+  /// **'No lyrics found for this song.'**
+  String get musicNoLyrics;
+
+  /// No description provided for @musicLyricsAttribution.
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics from LRCLIB'**
+  String get musicLyricsAttribution;
+
+  /// No description provided for @musicDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get musicDone;
+
+  /// No description provided for @musicImportResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Found {found} of {total} songs in your library'**
+  String musicImportResult(int found, int total);
+
+  /// No description provided for @musicAddedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to {name}'**
+  String musicAddedTo(String name);
+
+  /// No description provided for @musicAlreadyIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Already in {name}'**
+  String musicAlreadyIn(String name);
+
+  /// No description provided for @musicReadingTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading song details: {done} of {total}'**
+  String musicReadingTags(int done, int total);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

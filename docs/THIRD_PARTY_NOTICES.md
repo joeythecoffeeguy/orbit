@@ -4,7 +4,8 @@
 
 The Music screens in `app/lib/music/` (the library header and tabs, song
 rows, album and artist cards, the mini player, the full player and its seek
-bar, and the type and colour setup) are a Flutter port of the design of
+bar, the Home tab, playlist cards, the lyrics sheet, and the type and colour
+setup) are a Flutter port of the design of
 [PixelMusic](https://github.com/ianshulyadav/PixelMusic), which is licensed
 under the GNU General Public License v3.0.
 
@@ -23,3 +24,6 @@ under the SIL Open Font License 1.1; see
 
 Album names, years and covers come from MusicBrainz and the Cover Art
 Archive.
+ Lyrics come from LRCLIB. Playlist import reads the public
+page of a Spotify or YouTube playlist to learn its song names; nothing is
+played or downloaded from either service.

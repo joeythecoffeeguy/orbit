@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../main.dart';
 import '../media/channel_source.dart';
@@ -17,8 +20,16 @@ final musicLibraryProvider = ChangeNotifierProvider<MusicLibrary>(
     db: ref.watch(databaseProvider),
     source: _source(ref),
     fetch: ref.watch(mediaTextFetchProvider),
+    artDirectory: ref.watch(musicArtDirectoryProvider),
   ),
 );
+
+Future<Directory> _artDirectory() async =>
+    Directory('${(await getApplicationSupportDirectory()).path}/music_art');
+
+/// Where covers read from song files are kept; replaced in tests.
+final musicArtDirectoryProvider =
+    Provider<Future<Directory> Function()?>((ref) => _artDirectory);
 
 /// Talks to the playback service; replaced in tests.
 final musicEngineProvider =
@@ -28,5 +39,5 @@ final musicPlayerProvider = ChangeNotifierProvider<MusicPlayer>(
   (ref) => MusicPlayer(
     source: _source(ref),
     engine: ref.watch(musicEngineProvider),
-  ),
+  )..onStarted = ref.read(musicLibraryProvider).recordPlay,
 );

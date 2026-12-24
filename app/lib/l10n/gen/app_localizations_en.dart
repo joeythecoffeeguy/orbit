@@ -2854,4 +2854,102 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get musicQueue => 'Queue';
+
+  @override
+  String get musicHome => 'Home';
+
+  @override
+  String get musicPlaylists => 'Playlists';
+
+  @override
+  String get musicYourMix => 'Your\nMix';
+
+  @override
+  String get musicDailyMix => 'DAILY MIX';
+
+  @override
+  String get musicBasedOnHistory => 'Based on History';
+
+  @override
+  String get musicSeeAll => 'See all';
+
+  @override
+  String get musicRecentlyPlayed => 'Recently Played';
+
+  @override
+  String get musicNewPlaylist => 'New playlist';
+
+  @override
+  String get musicPlaylistName => 'Playlist name';
+
+  @override
+  String get musicCreate => 'Create';
+
+  @override
+  String get musicImport => 'Import';
+
+  @override
+  String get musicImportTitle => 'Import from Spotify or YouTube';
+
+  @override
+  String get musicImportBody => 'Paste a playlist link. Songs you already have in your music channels are added to a new playlist.';
+
+  @override
+  String get musicImportHint => 'Playlist link';
+
+  @override
+  String get musicImportBadLink => 'That is not a Spotify or YouTube playlist link.';
+
+  @override
+  String get musicImportFailed => 'Could not read that playlist. Check that it is public and try again.';
+
+  @override
+  String get musicImportMissing => 'Not in your library';
+
+  @override
+  String get musicAddToPlaylist => 'Add to playlist';
+
+  @override
+  String get musicRemoveFromPlaylist => 'Remove from playlist';
+
+  @override
+  String get musicRename => 'Rename';
+
+  @override
+  String get musicDeletePlaylist => 'Delete playlist';
+
+  @override
+  String get musicNoPlaylists => 'No playlists yet.';
+
+  @override
+  String get musicLyrics => 'Lyrics';
+
+  @override
+  String get musicNoLyrics => 'No lyrics found for this song.';
+
+  @override
+  String get musicLyricsAttribution => 'Lyrics from LRCLIB';
+
+  @override
+  String get musicDone => 'Done';
+
+  @override
+  String musicImportResult(int found, int total) {
+    return 'Found $found of $total songs in your library';
+  }
+
+  @override
+  String musicAddedTo(String name) {
+    return 'Added to $name';
+  }
+
+  @override
+  String musicAlreadyIn(String name) {
+    return 'Already in $name';
+  }
+
+  @override
+  String musicReadingTags(int done, int total) {
+    return 'Reading song details: $done of $total';
+  }
 }

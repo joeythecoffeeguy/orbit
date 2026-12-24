@@ -1,13 +1,17 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
 import '../db/database.dart';
 import '../media/channel_source.dart';
 import '../media/media_extras.dart';
+import 'audio_tags.dart';
 import 'music_metadata.dart';
 import 'music_models.dart';
+import 'playlist_import.dart';
 
 const _musicKey = 'media.music';
 
@@ -16,6 +20,25 @@ const _lookupPause = Duration(milliseconds: 1100);
 
 Future<void> _sleep(Duration time) => Future<void>.delayed(time);
 
+/// Album names many artists share, which must not be merged into one album.
+const _commonAlbumNames = {
+  'greatest hits',
+  'the greatest hits',
+  'best of',
+  'the best of',
+  'the best',
+  'hits',
+  'singles',
+  'live',
+  'gold',
+  'essentials',
+  'the collection',
+  'unknown album',
+};
+
+/// How many plays are remembered.
+const _historyLimit = 300;
+
 /// The music channels, their songs and the albums those were matched to.
 class MusicLibrary extends ChangeNotifier {
   MusicLibrary({
@@ -23,18 +46,38 @@ class MusicLibrary extends ChangeNotifier {
     required this.source,
     TextFetch fetch = httpText,
     Future<void> Function(Duration) wait = _sleep,
+    Future<Directory> Function()? artDirectory,
+    DateTime Function() now = DateTime.now,
   })  : _db = db,
         _fetch = fetch,
-        _wait = wait;
+        _wait = wait,
+        _artDirectory = artDirectory,
+        _now = now;
 
   final OrbitDatabase _db;
   final MusicSource source;
   final TextFetch _fetch;
   final Future<void> Function(Duration) _wait;
 
+  /// Where covers taken from song files are kept; without it none are.
+  final Future<Directory> Function()? _artDirectory;
+  final DateTime Function() _now;
+
   final List<MusicChannel> channels = [];
   List<Track> tracks = [];
   final Set<String> _liked = {};
+  final List<Playlist> playlists = [];
+
+  /// How often each song was played, by [Track.id].
+  final Map<String, int> _plays = {};
+
+  /// Songs as they were played, latest first.
+  final List<String> _history = [];
+
+  /// Songs whose files are being read for their tags: done and total.
+  int tagsRead = 0;
+  int tagsTotal = 0;
+  Future<void>? _readingTags;
 
   bool busy = false;
 
@@ -59,6 +102,12 @@ class MusicLibrary extends ChangeNotifier {
         Track.fromJson(t as Map<String, dynamic>),
     ];
     _liked.addAll((json['liked'] as List? ?? const []).cast());
+    playlists.addAll([
+      for (final p in json['playlists'] as List? ?? const [])
+        Playlist.fromJson(p as Map<String, dynamic>),
+    ]);
+    _plays.addAll((json['plays'] as Map? ?? const {}).cast());
+    _history.addAll((json['history'] as List? ?? const []).cast());
   }
 
   Future<void> _save() => _db.setSetting(
@@ -67,6 +116,9 @@ class MusicLibrary extends ChangeNotifier {
           'channels': [for (final c in channels) c.toJson()],
           'tracks': [for (final t in tracks) t.toJson()],
           'liked': [..._liked],
+          'playlists': [for (final p in playlists) p.toJson()],
+          'plays': _plays,
+          'history': _history,
         }),
       );
 
@@ -81,6 +133,15 @@ class MusicLibrary extends ChangeNotifier {
 
   Future<void> removeChannel(int chatId) async {
     channels.removeWhere((c) => c.chatId == chatId);
+    for (final track in tracks) {
+      final art = track.art;
+      if (track.chatId != chatId || art == null) continue;
+      try {
+        await File(art).delete();
+      } on FileSystemException {
+        // Already gone.
+      }
+    }
     tracks = tracks.where((t) => t.chatId != chatId).toList();
     await _save();
     _notify();
@@ -118,7 +179,74 @@ class MusicLibrary extends ChangeNotifier {
       await _save();
       _notify();
     }
-    unawaited(lookUpAlbums());
+    unawaited(readTags().then((_) => lookUpAlbums()));
+  }
+
+  /// Reads the tags and cover inside each song file not read yet. Only the
+  /// part of the file that holds them is fetched. A file that cannot be read
+  /// is left for the next refresh; several in a row stop the run.
+  Future<void> readTags() =>
+      _readingTags ??= _readTags().whenComplete(() => _readingTags = null);
+
+  Future<void> _readTags() async {
+    final skipped = <String>{};
+    var failures = 0;
+    var unsaved = 0;
+    tagsRead = 0;
+    tagsTotal = tracks.where((t) => !t.tagged).length;
+    if (tagsTotal == 0) return;
+    _notify();
+    Directory? directory;
+    try {
+      directory = await _artDirectory?.call();
+      await directory?.create(recursive: true);
+    } on Object {
+      // Nowhere to keep covers; the tags are still worth reading.
+      directory = null;
+    }
+    while (!_disposed && failures < 5) {
+      final index =
+          tracks.indexWhere((t) => !t.tagged && !skipped.contains(t.id));
+      if (index < 0) break;
+      final track = tracks[index];
+      AudioTags? tags;
+      String? art;
+      try {
+        tags = await source.readTags(track);
+        final picture = tags?.picture;
+        if (picture != null && directory != null) {
+          final file =
+              File('${directory.path}/${track.chatId}_${track.messageId}');
+          await file.writeAsBytes(picture, flush: true);
+          art = file.path;
+        }
+        failures = 0;
+      } on Object {
+        skipped.add(track.id);
+        failures++;
+        continue;
+      }
+      tagsRead++;
+      // The list may have changed while the file was read.
+      final at = tracks.indexWhere((t) => t.id == track.id);
+      if (at < 0) continue;
+      tracks[at] = tracks[at].withTags(
+        title: tags?.title,
+        artist: tags?.artist,
+        album: tags?.album,
+        year: tags?.year,
+        art: art,
+      );
+      if (++unsaved >= 10) {
+        unsaved = 0;
+        await _save();
+      }
+      _notify();
+    }
+    tagsTotal = 0;
+    if (_disposed) return;
+    await _save();
+    _notify();
   }
 
   /// Asks MusicBrainz for the album of each song not asked about yet, one a
@@ -133,7 +261,11 @@ class MusicLibrary extends ChangeNotifier {
     try {
       while (!_disposed) {
         final index = tracks.indexWhere(
-          (t) => !t.lookedUp && t.artist.isNotEmpty && t.title.isNotEmpty,
+          (t) =>
+              !t.lookedUp &&
+              t.album == null &&
+              t.artist.isNotEmpty &&
+              t.title.isNotEmpty,
         );
         if (index < 0) break;
         final track = tracks[index];
@@ -148,7 +280,7 @@ class MusicLibrary extends ChangeNotifier {
         // The list may have changed while waiting.
         final at = tracks.indexWhere((t) => t.id == track.id);
         if (at < 0) continue;
-        tracks[at] = track.withAlbum(
+        tracks[at] = tracks[at].withAlbum(
           album: match?.album,
           albumId: match?.albumId,
           year: match?.year,
@@ -190,21 +322,41 @@ class MusicLibrary extends ChangeNotifier {
 
   /// Albums by name. Songs without a known album are in none.
   List<Album> get albums {
-    final byId = <String, List<Track>>{};
+    final byKey = <String, List<Track>>{};
     for (final track in tracks) {
-      final id = track.albumId;
-      if (id != null) (byId[id] ??= []).add(track);
+      final name = track.album?.toLowerCase();
+      if (name == null) continue;
+      final key = _commonAlbumNames.contains(name)
+          ? '$name\n${track.artist.toLowerCase()}'
+          : name;
+      (byKey[key] ??= []).add(track);
     }
     return [
-      for (final entry in byId.entries)
+      for (final entry in byKey.entries)
         (
           id: entry.key,
           name: entry.value.first.album ?? '',
-          artist: entry.value.first.artist,
-          year: entry.value.first.year,
+          artist: _mainArtist(entry.value),
+          year: entry.value.map((t) => t.year).whereType<int>().firstOrNull,
+          cover: Cover(
+            file: entry.value.map((t) => t.art).whereType<String>().firstOrNull,
+            albumId: entry.value
+                .map((t) => t.albumId)
+                .whereType<String>()
+                .firstOrNull,
+          ),
           tracks: entry.value..sort(_byTitle),
         ),
     ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+  }
+
+  /// The artist most of [songs] are by.
+  static String _mainArtist(List<Track> songs) {
+    final counts = <String, int>{};
+    for (final song in songs) {
+      counts[song.artist] = (counts[song.artist] ?? 0) + 1;
+    }
+    return counts.entries.reduce((a, b) => b.value > a.value ? b : a).key;
   }
 
   /// Artists by name, the unknown artist last.
@@ -238,6 +390,139 @@ class MusicLibrary extends ChangeNotifier {
             (track.album ?? '').toLowerCase().contains(needle))
           track,
     ];
+  }
+
+  Track? _byId(String id) {
+    for (final track in tracks) {
+      if (track.id == id) return track;
+    }
+    return null;
+  }
+
+  /// Remembers that [track] was played, for Home.
+  Future<void> recordPlay(Track track) async {
+    _plays[track.id] = (_plays[track.id] ?? 0) + 1;
+    _history.insert(0, track.id);
+    if (_history.length > _historyLimit) {
+      _history.removeRange(_historyLimit, _history.length);
+    }
+    _notify();
+    await _save();
+  }
+
+  /// The songs played last, each once, latest first.
+  List<Track> get recentlyPlayed {
+    final seen = <String>{};
+    return [
+      for (final id in _history)
+        if (seen.add(id)) _byId(id),
+    ].whereType<Track>().take(30).toList();
+  }
+
+  /// Songs ordered for a mix: liked and often played songs tend to come
+  /// first, with chance deciding the rest. The same all day for one [salt].
+  List<Track> _mix(int salt) {
+    final today = _now();
+    final random =
+        Random(today.year * 10000 + today.month * 100 + today.day + salt);
+    final scored = [
+      for (final track in songs)
+        (
+          track: track,
+          score: random.nextDouble() * 4 +
+              min(_plays[track.id] ?? 0, 6) +
+              (_liked.contains(track.id) ? 3 : 0),
+        ),
+    ]..sort((a, b) => b.score.compareTo(a.score));
+    return [for (final entry in scored) entry.track];
+  }
+
+  /// Up to thirty songs for today, leaning on favourites and history.
+  List<Track> get dailyMix => _mix(0).take(30).toList();
+
+  /// The whole library as one mix.
+  List<Track> get yourMix => _mix(1);
+
+  Future<Playlist> createPlaylist(String name, [List<Track>? songs]) async {
+    final playlist = Playlist(
+      id: 'p${_now().microsecondsSinceEpoch}',
+      name: name,
+      trackIds: [for (final song in songs ?? const <Track>[]) song.id],
+    );
+    playlists.add(playlist);
+    _notify();
+    await _save();
+    return playlist;
+  }
+
+  Future<void> renamePlaylist(Playlist playlist, String name) async {
+    playlist.name = name;
+    _notify();
+    await _save();
+  }
+
+  Future<void> deletePlaylist(Playlist playlist) async {
+    playlists.remove(playlist);
+    _notify();
+    await _save();
+  }
+
+  /// Adds [track] to [playlist] unless it is already in it.
+  Future<bool> addToPlaylist(Playlist playlist, Track track) async {
+    if (playlist.trackIds.contains(track.id)) return false;
+    playlist.trackIds.add(track.id);
+    _notify();
+    await _save();
+    return true;
+  }
+
+  Future<void> removeFromPlaylist(Playlist playlist, Track track) async {
+    playlist.trackIds.remove(track.id);
+    _notify();
+    await _save();
+  }
+
+  /// The songs of [playlist] still in the library, in its order.
+  List<Track> tracksOf(Playlist playlist) =>
+      playlist.trackIds.map(_byId).whereType<Track>().toList();
+
+  /// The library's song for each song of a playlist from elsewhere, and the
+  /// labels of those it does not have.
+  ({List<Track> found, List<String> missing}) matchImported(
+    List<ImportedSong> wanted,
+  ) {
+    final byTitle = <String, List<Track>>{};
+    for (final track in songs) {
+      (byTitle[matchKey(track.title)] ??= []).add(track);
+    }
+    final found = <Track>[];
+    final missing = <String>[];
+    for (final song in wanted) {
+      Track? match;
+      for (final guess in song.guesses) {
+        final title = matchKey(guess.title);
+        final same = title.isEmpty ? null : byTitle[title];
+        if (same == null) continue;
+        final artist = matchKey(guess.artist);
+        for (final track in same) {
+          final have = matchKey(track.artist);
+          if (artist.isEmpty ||
+              have.isEmpty ||
+              have.contains(artist) ||
+              artist.contains(have)) {
+            match = track;
+            break;
+          }
+        }
+        if (match != null) break;
+      }
+      if (match == null) {
+        missing.add(song.label);
+      } else if (!found.contains(match)) {
+        found.add(match);
+      }
+    }
+    return (found: found, missing: missing);
   }
 
   void _notify() {

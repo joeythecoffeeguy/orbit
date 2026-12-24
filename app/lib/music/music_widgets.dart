@@ -1,6 +1,8 @@
 // Ported from PixelMusic's song row, mini player and cover handling
 // (GPL-3.0). See docs/THIRD_PARTY_NOTICES.md.
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,6 +10,7 @@ import '../l10n/l10n.dart';
 import 'music_metadata.dart';
 import 'music_models.dart';
 import 'music_now_playing_screen.dart';
+import 'music_playlists.dart';
 import 'music_providers.dart';
 import 'music_theme.dart';
 
@@ -27,12 +30,12 @@ String formatTrackTime(Duration time) {
 class MusicCover extends StatelessWidget {
   const MusicCover({
     super.key,
-    required this.albumId,
+    required this.cover,
     this.radius = 10,
     this.aspectRatio = 1,
   });
 
-  final String? albumId;
+  final Cover? cover;
   final double radius;
   final double aspectRatio;
 
@@ -45,17 +48,27 @@ class MusicCover extends StatelessWidget {
         child: Icon(Icons.music_note_rounded, color: scheme.onSurfaceVariant),
       ),
     );
-    final id = albumId;
+    final file = cover?.file;
+    final id = cover?.albumId;
+    final online = id == null
+        ? placeholder
+        : Image.network(
+            coverUrl(id),
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => placeholder,
+          );
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: AspectRatio(
         aspectRatio: aspectRatio,
-        child: id == null
-            ? placeholder
-            : Image.network(
-                coverUrl(id),
+        child: file == null
+            ? online
+            : Image.file(
+                File(file),
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => placeholder,
+                // Small rows do not need the full picture in memory.
+                cacheWidth: 600,
+                errorBuilder: (_, __, ___) => online,
               ),
       ),
     );
@@ -93,10 +106,18 @@ class MusicRoundButton extends StatelessWidget {
 /// One song in a list. Tapping it plays [tracks] from this song on. The row
 /// turns into a pill in the accent colour while its song plays.
 class TrackTile extends ConsumerWidget {
-  const TrackTile({super.key, required this.tracks, required this.index});
+  const TrackTile({
+    super.key,
+    required this.tracks,
+    required this.index,
+    this.onRemove,
+  });
 
   final List<Track> tracks;
   final int index;
+
+  /// Set inside a playlist: takes this song out of it.
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -131,6 +152,8 @@ class TrackTile extends ConsumerWidget {
             key: ValueKey('music-track-${track.id}'),
             onTap: () =>
                 ref.read(musicPlayerProvider).playAll(tracks, start: index),
+            onLongPress: () =>
+                showTrackMenu(context, ref, track, onRemove: onRemove),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
               child: Row(
@@ -138,7 +161,7 @@ class TrackTile extends ConsumerWidget {
                   SizedBox(
                     width: 50,
                     child: MusicCover(
-                      albumId: track.albumId,
+                      cover: track.cover,
                       radius: isCurrent ? 50 : 10,
                     ),
                   ),
@@ -217,7 +240,7 @@ class MiniPlayer extends ConsumerWidget {
     final track = player.current;
     if (track == null) return const SizedBox.shrink();
     return MusicTheme(
-      albumId: track.albumId,
+      cover: track.cover,
       child: Builder(
         builder: (context) {
           final l10n = context.l10n;
@@ -278,7 +301,7 @@ class MiniPlayer extends ConsumerWidget {
                           SizedBox(
                             width: 44,
                             child: MusicCover(
-                              albumId: track.albumId,
+                              cover: track.cover,
                               radius: 22,
                             ),
                           ),

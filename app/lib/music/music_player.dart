@@ -156,6 +156,9 @@ class MusicPlayer extends ChangeNotifier {
   final MusicEngine engine;
   final Random _random;
 
+  /// Told each time a song starts to play.
+  void Function(Track track)? onStarted;
+
   List<Track> queue = const [];
   int index = -1;
   bool playing = false;
@@ -298,14 +301,23 @@ class MusicPlayer extends ChangeNotifier {
       }
       _handle = handle;
       final albumId = track.albumId;
+      final art = track.art;
       final started = await engine.play(
         url: handle.url,
         title: track.title,
         artist: track.artist,
-        artUrl: albumId == null ? null : coverUrl(albumId),
+        artUrl: art != null
+            ? Uri.file(art).toString()
+            : albumId == null
+                ? null
+                : coverUrl(albumId),
       );
       if (generation != _generation) return;
-      if (!started) await _skipBroken();
+      if (started) {
+        onStarted?.call(track);
+      } else {
+        await _skipBroken();
+      }
     } on Object {
       if (generation == _generation) await _skipBroken();
     }

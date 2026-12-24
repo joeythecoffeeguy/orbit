@@ -24,6 +24,7 @@ import androidx.media3.session.MediaSessionService
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 
 internal data class OrbitMusicRequest(
     val url: String,
@@ -283,6 +284,16 @@ class OrbitMusicBridge(context: Context, messenger: BinaryMessenger) {
         }
     }
 
+    /** A cover may come from the web, or from the app's own files. */
+    private fun isOwnArt(url: String): Boolean {
+        if (url.startsWith("https://")) return true
+        val uri = Uri.parse(url)
+        val path = uri.path
+        if (uri.scheme != "file" || path == null) return false
+        val own = appContext.filesDir.canonicalPath + File.separator
+        return File(path).canonicalPath.startsWith(own)
+    }
+
     private fun play(call: MethodCall): Boolean {
         val url = call.argument<String>("url") ?: return false
         // Only the app's own loopback server may be played.
@@ -292,8 +303,7 @@ class OrbitMusicBridge(context: Context, messenger: BinaryMessenger) {
             url = url,
             title = call.argument<String>("title") ?: "",
             artist = call.argument<String>("artist") ?: "",
-            artUrl = call.argument<String>("artUrl")
-                ?.takeIf { it.startsWith("https://") },
+            artUrl = call.argument<String>("artUrl")?.takeIf(::isOwnArt),
         )
         val running = OrbitMusicHub.service
         if (running != null) {

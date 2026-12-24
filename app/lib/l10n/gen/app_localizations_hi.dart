@@ -2854,4 +2854,102 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get musicQueue => 'कतार';
+
+  @override
+  String get musicHome => 'होम';
+
+  @override
+  String get musicPlaylists => 'प्लेलिस्ट';
+
+  @override
+  String get musicYourMix => 'आपका\nमिक्स';
+
+  @override
+  String get musicDailyMix => 'डेली मिक्स';
+
+  @override
+  String get musicBasedOnHistory => 'आपके इतिहास पर आधारित';
+
+  @override
+  String get musicSeeAll => 'सभी देखें';
+
+  @override
+  String get musicRecentlyPlayed => 'हाल ही में चलाए गए';
+
+  @override
+  String get musicNewPlaylist => 'नई प्लेलिस्ट';
+
+  @override
+  String get musicPlaylistName => 'प्लेलिस्ट का नाम';
+
+  @override
+  String get musicCreate => 'बनाएँ';
+
+  @override
+  String get musicImport => 'आयात करें';
+
+  @override
+  String get musicImportTitle => 'Spotify या YouTube से आयात करें';
+
+  @override
+  String get musicImportBody => 'प्लेलिस्ट का लिंक चिपकाएँ। जो गाने आपके संगीत चैनलों में पहले से हैं, वे नई प्लेलिस्ट में जुड़ जाते हैं।';
+
+  @override
+  String get musicImportHint => 'प्लेलिस्ट लिंक';
+
+  @override
+  String get musicImportBadLink => 'यह Spotify या YouTube प्लेलिस्ट का लिंक नहीं है।';
+
+  @override
+  String get musicImportFailed => 'वह प्लेलिस्ट पढ़ी नहीं जा सकी। जाँचें कि वह सार्वजनिक है और फिर कोशिश करें।';
+
+  @override
+  String get musicImportMissing => 'आपकी लाइब्रेरी में नहीं हैं';
+
+  @override
+  String get musicAddToPlaylist => 'प्लेलिस्ट में जोड़ें';
+
+  @override
+  String get musicRemoveFromPlaylist => 'प्लेलिस्ट से हटाएँ';
+
+  @override
+  String get musicRename => 'नाम बदलें';
+
+  @override
+  String get musicDeletePlaylist => 'प्लेलिस्ट हटाएँ';
+
+  @override
+  String get musicNoPlaylists => 'अभी कोई प्लेलिस्ट नहीं है।';
+
+  @override
+  String get musicLyrics => 'बोल';
+
+  @override
+  String get musicNoLyrics => 'इस गाने के बोल नहीं मिले।';
+
+  @override
+  String get musicLyricsAttribution => 'बोल LRCLIB से';
+
+  @override
+  String get musicDone => 'ठीक है';
+
+  @override
+  String musicImportResult(int found, int total) {
+    return 'आपकी लाइब्रेरी में $total में से $found गाने मिले';
+  }
+
+  @override
+  String musicAddedTo(String name) {
+    return '$name में जोड़ा गया';
+  }
+
+  @override
+  String musicAlreadyIn(String name) {
+    return 'पहले से $name में है';
+  }
+
+  @override
+  String musicReadingTags(int done, int total) {
+    return 'गानों की जानकारी पढ़ी जा रही है: $total में से $done';
+  }
 }

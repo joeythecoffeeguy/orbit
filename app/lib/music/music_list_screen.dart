@@ -19,7 +19,9 @@ class MusicListScreen extends StatelessWidget {
     required this.title,
     required this.tracks,
     this.subtitle,
-    this.albumId,
+    this.cover,
+    this.actions = const [],
+    this.onRemove,
   });
 
   final String title;
@@ -27,11 +29,17 @@ class MusicListScreen extends StatelessWidget {
   final List<Track> tracks;
 
   /// Set for an album, whose cover heads the page.
-  final String? albumId;
+  final Cover? cover;
+
+  /// Buttons at the end of the header.
+  final List<Widget> actions;
+
+  /// Set for a playlist: takes the song at an index out of it.
+  final void Function(int index)? onRemove;
 
   @override
   Widget build(BuildContext context) => MusicTheme(
-        albumId: albumId,
+        cover: cover,
         child: Builder(builder: _page),
       );
 
@@ -62,10 +70,10 @@ class MusicListScreen extends StatelessWidget {
                         icon: const Icon(Icons.arrow_back_rounded),
                         onPressed: () => Navigator.of(context).maybePop(),
                       ),
-                      if (albumId != null) ...[
+                      if (cover != null) ...[
                         SizedBox(
                           width: 84,
-                          child: MusicCover(albumId: albumId, radius: 18),
+                          child: MusicCover(cover: cover, radius: 18),
                         ),
                         const SizedBox(width: 14),
                       ] else
@@ -95,6 +103,7 @@ class MusicListScreen extends StatelessWidget {
                           ],
                         ),
                       ),
+                      ...actions,
                     ],
                   ),
                 ),
@@ -115,7 +124,13 @@ class MusicListScreen extends StatelessWidget {
                         itemCount: tracks.length + 1,
                         itemBuilder: (context, row) {
                           if (row > 0) {
-                            return TrackTile(tracks: tracks, index: row - 1);
+                            return TrackTile(
+                              tracks: tracks,
+                              index: row - 1,
+                              onRemove: onRemove == null
+                                  ? null
+                                  : () => onRemove!(row - 1),
+                            );
                           }
                           final player = ref.read(musicPlayerProvider);
                           return MusicActionRow(

@@ -7,6 +7,7 @@ import '../streaming_server/stream_server.dart';
 import '../telegram_gateway/tdlib_gateway.dart';
 import '../telegram_gateway/tdlib_transport.dart';
 import '../vault/vault_service.dart';
+import '../music/audio_tags.dart';
 import '../music/music_models.dart';
 import 'media_models.dart';
 
@@ -40,6 +41,10 @@ abstract class MusicSource {
   Future<List<Track>> fetchTracks(int chatId, {String? username});
 
   Future<MediaStreamHandle> openTrack(Track track);
+
+  /// What the song's file says about itself, with its cover. Null when the
+  /// file has no tags. Reads only the part of the file that holds them.
+  Future<AudioTags?> readTags(Track track);
 }
 
 const _audioExtensions = [
@@ -54,7 +59,8 @@ const _audioExtensions = [
 
 /// The song carried by a TDLib message, sent as music or as a file. Voice
 /// notes are not songs.
-({Track track, Map<String, dynamic> file})? audioFromMessage(
+({Track track, Map<String, dynamic> file, Map<String, dynamic>? thumbnail})?
+    audioFromMessage(
   int chatId,
   Map<String, dynamic> message,
 ) {
@@ -95,6 +101,10 @@ const _audioExtensions = [
       date: tdlibAsInt(message['date']),
     ),
     file: file,
+    // The small cover Telegram keeps for music sent with one.
+    thumbnail: tdlibAsMap(
+      tdlibAsMap(holder['album_cover_thumbnail'])?['file'],
+    ),
   );
 }
 
@@ -338,6 +348,42 @@ class TdlibMediaSource implements MediaChannelSource, MusicSource {
       found.track.size,
       mediaContentTypeFor(track.fileName) ?? 'audio/mpeg',
     );
+  }
+
+  @override
+  Future<AudioTags?> readTags(Track track) async {
+    await _openChat(track.chatId);
+    final message = await _router.sendRequest({
+      '@type': 'getMessage',
+      'chat_id': track.chatId,
+      'message_id': track.messageId,
+    });
+    final found = audioFromMessage(track.chatId, message);
+    final fileId = tdlibAsInt(found?.file['id']);
+    if (found == null || fileId == 0) return null;
+    final size = found.track.size;
+    final tags = await readAudioTags(
+      _ChannelFileSource(_router, fileId, size, _activeDownloads)
+          .readPlaintextRange,
+      size,
+    );
+    if (tags?.picture != null) return tags;
+    // No cover inside the file: fall back on Telegram's small one.
+    final thumbnail = found.thumbnail;
+    final thumbnailId = tdlibAsInt(thumbnail?['id']);
+    final thumbnailSize = tdlibAsInt(thumbnail?['size']) > 0
+        ? tdlibAsInt(thumbnail?['size'])
+        : tdlibAsInt(thumbnail?['expected_size']);
+    if (thumbnailId == 0 || thumbnailSize <= 0 || thumbnailSize > 1 << 20) {
+      return tags;
+    }
+    final picture = await _ChannelFileSource(
+      _router,
+      thumbnailId,
+      thumbnailSize,
+      _activeDownloads,
+    ).readPlaintextRange(0, thumbnailSize);
+    return (tags ?? const AudioTags()).withPicture(picture);
   }
 
   Future<MediaStreamHandle> _serve(

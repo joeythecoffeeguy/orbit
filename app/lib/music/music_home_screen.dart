@@ -8,17 +8,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/l10n.dart';
+import 'music_home_tab.dart';
 import 'music_library.dart';
 import 'music_list_screen.dart';
 import 'music_models.dart';
+import 'music_playlists.dart';
 import 'music_providers.dart';
 import 'music_sources_screen.dart';
 import 'music_theme.dart';
 import 'music_widgets.dart';
 
-enum _Tab { songs, albums, artists, liked }
+enum _Tab { home, songs, albums, artists, playlists, liked }
 
-/// The music library: songs, albums, artists and liked songs.
+/// Music: Home, then the library as songs, albums, artists, playlists and
+/// liked songs.
 class MusicHomeScreen extends StatelessWidget {
   const MusicHomeScreen({super.key});
 
@@ -34,7 +37,7 @@ class _Library extends ConsumerStatefulWidget {
 }
 
 class _LibraryState extends ConsumerState<_Library> {
-  var _tab = _Tab.songs;
+  var _tab = _Tab.home;
   var _searching = false;
   final _query = TextEditingController();
 
@@ -63,9 +66,11 @@ class _LibraryState extends ConsumerState<_Library> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final labels = {
+      _Tab.home: l10n.musicHome,
       _Tab.songs: l10n.musicSongs,
       _Tab.albums: l10n.musicAlbums,
       _Tab.artists: l10n.musicArtists,
+      _Tab.playlists: l10n.musicPlaylists,
       _Tab.liked: l10n.musicLiked,
     };
     final header = Color.alphaBlend(
@@ -162,6 +167,31 @@ class _LibraryState extends ConsumerState<_Library> {
                     children: [
                       if (library.busy)
                         const LinearProgressIndicator(minHeight: 3),
+                      if (library.tagsTotal > 0)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                          child: Row(
+                            children: [
+                              const SizedBox.square(
+                                dimension: 14,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  l10n.musicReadingTags(
+                                    library.tagsRead,
+                                    library.tagsTotal,
+                                  ),
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       if (library.problem)
                         Padding(
                           padding: const EdgeInsets.all(16),
@@ -244,6 +274,10 @@ class _LibraryState extends ConsumerState<_Library> {
       ],
     );
     switch (_tab) {
+      case _Tab.home:
+        return const MusicHomeTab();
+      case _Tab.playlists:
+        return const PlaylistsTab();
       case _Tab.songs || _Tab.liked:
         final found = library.search(query);
         final tracks = _tab == _Tab.songs
@@ -295,7 +329,7 @@ class _LibraryState extends ConsumerState<_Library> {
                   if (albums[index].year != null) '${albums[index].year}',
                 ].join(' · '),
                 tracks: albums[index].tracks,
-                albumId: albums[index].id,
+                cover: albums[index].cover,
               ),
             ),
           ),
@@ -461,7 +495,7 @@ class AlbumCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final scheme = ref
-            .watch(albumSchemeProvider((album.id, theme.brightness)))
+            .watch(albumSchemeProvider((album.cover, theme.brightness)))
             .valueOrNull ??
         theme.colorScheme;
     final base = scheme.primaryContainer;
@@ -480,7 +514,7 @@ class AlbumCard extends ConsumerWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  MusicCover(albumId: album.id, radius: 0, aspectRatio: 1.5),
+                  MusicCover(cover: album.cover, radius: 0, aspectRatio: 1.5),
                   DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(

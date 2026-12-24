@@ -2,10 +2,13 @@
 // (https://github.com/ianshulyadav/PixelMusic), which is licensed under the
 // GNU General Public License v3.0. See docs/THIRD_PARTY_NOTICES.md.
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'music_metadata.dart';
+import 'music_models.dart';
 
 const _family = 'GoogleSansFlex';
 
@@ -56,14 +59,19 @@ ColorScheme musicScheme(Brightness brightness) => _schemes[brightness] ??=
 
 /// Works out a colour scheme from an album cover; null when there is none.
 typedef PaletteLoader = Future<ColorScheme?> Function(
-  String albumId,
+  Cover cover,
   Brightness brightness,
 );
 
-Future<ColorScheme?> _fromCover(String albumId, Brightness brightness) async {
+Future<ColorScheme?> _fromCover(Cover cover, Brightness brightness) async {
+  final file = cover.file;
+  final id = cover.albumId;
+  if (file == null && id == null) return null;
   try {
     return await ColorScheme.fromImageProvider(
-      provider: NetworkImage(coverUrl(albumId)),
+      provider: file != null
+          ? ResizeImage(FileImage(File(file)), width: 112)
+          : NetworkImage(coverUrl(id!)) as ImageProvider,
       brightness: brightness,
     );
   } on Object {
@@ -76,24 +84,24 @@ final musicPaletteLoaderProvider = Provider<PaletteLoader>((ref) => _fromCover);
 
 /// The colours of one album's cover, worked out once and kept.
 final albumSchemeProvider =
-    FutureProvider.family<ColorScheme?, (String, Brightness)>(
+    FutureProvider.family<ColorScheme?, (Cover, Brightness)>(
   (ref, key) => ref.watch(musicPaletteLoaderProvider)(key.$1, key.$2),
 );
 
-/// Gives everything below it PixelMusic's type and colours. With an
-/// [albumId], the colours follow that album's cover.
+/// Gives everything below it PixelMusic's type and colours. With a
+/// [cover], the colours follow that picture.
 class MusicTheme extends ConsumerWidget {
-  const MusicTheme({super.key, required this.child, this.albumId});
+  const MusicTheme({super.key, required this.child, this.cover});
 
   final Widget child;
-  final String? albumId;
+  final Cover? cover;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final outer = Theme.of(context);
     final brightness = outer.brightness;
-    final id = albumId;
-    final fromCover = id == null
+    final id = cover;
+    final fromCover = id == null || id.isEmpty
         ? null
         : ref.watch(albumSchemeProvider((id, brightness))).valueOrNull;
     final scheme = fromCover ?? musicScheme(brightness);

@@ -1,5 +1,7 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,12 +10,15 @@ import 'package:orbit/media/channel_source.dart';
 import 'package:orbit/media/media_extras.dart';
 import 'package:orbit/media/media_models.dart';
 import 'package:orbit/media/media_providers.dart';
+import 'package:orbit/music/audio_tags.dart';
+import 'package:orbit/music/lyrics.dart';
 import 'package:orbit/music/music_library.dart';
 import 'package:orbit/music/music_metadata.dart';
 import 'package:orbit/music/music_models.dart';
 import 'package:orbit/music/music_player.dart';
 import 'package:orbit/music/music_providers.dart';
 import 'package:orbit/music/music_theme.dart';
+import 'package:orbit/music/playlist_import.dart';
 import 'package:orbit/vault/vault_service.dart';
 
 import 'ui_harness.dart';
@@ -29,6 +34,28 @@ Track _track(int id, String title, {String artist = 'Mira Vale'}) => Track(
       date: id,
     );
 
+final _spotifyPage = '<html><script id="__NEXT_DATA__" '
+    'type="application/json">${jsonEncode({
+      'props': {
+        'pageProps': {
+          'state': {
+            'data': {
+              'entity': {
+                'name': 'Coastal',
+                'trackList': [
+                  {'title': 'Harbour (Remastered)', 'subtitle': 'Otto Brandt'},
+                  {'title': 'Ember', 'subtitle': 'Sena Okoye'},
+                ],
+              },
+            },
+          },
+        },
+      },
+    })}</script></html>';
+
+RangeRead _reader(Uint8List bytes) => (start, length) async =>
+    Uint8List.sublistView(bytes, start, min(start + length, bytes.length));
+
 class _FakeSource implements MediaChannelSource, MusicSource {
   _FakeSource(this.songs);
 
@@ -38,6 +65,12 @@ class _FakeSource implements MediaChannelSource, MusicSource {
 
   /// Titles that cannot be opened.
   final broken = <String>{};
+
+  /// What each song's file says, by the title Telegram gave.
+  final tags = <String, AudioTags>{};
+
+  @override
+  Future<AudioTags?> readTags(Track track) async => tags[track.title];
 
   @override
   Future<List<MediaChat>> listChats() async => [(id: 1, title: 'Mixtapes')];
@@ -325,6 +358,254 @@ void main() {
     expect(library.tracks.single.album, 'Shoreline');
   });
 
+  test('song files give their own title, artist, album and cover', () async {
+    // Three seconds of tone tagged with ffmpeg, each with a 766 byte cover
+    // except the Opus file, which has none.
+    for (final name in ['a23.mp3', 'a.flac', 'a.m4a', 'a.opus']) {
+      final bytes = File('test/fixtures/music/$name').readAsBytesSync();
+      final tags = await readAudioTags(_reader(bytes), bytes.length);
+      expect(tags?.title, 'Low Tide', reason: name);
+      expect(tags?.artist, 'Mira Vale', reason: name);
+      expect(tags?.album, 'Shoreline', reason: name);
+      expect(tags?.year, 2019, reason: name);
+      expect(tags?.picture?.length, name == 'a.opus' ? null : 766,
+          reason: name);
+    }
+    // Not a song, and a song cut short: no tags, no crash.
+    final noise = Uint8List.fromList(List.generate(4000, (i) => i % 251));
+    expect(await readAudioTags(_reader(noise), noise.length), isNull);
+    final cut = File('test/fixtures/music/a.flac').readAsBytesSync();
+    await readAudioTags(_reader(Uint8List.sublistView(cut, 0, 300)), 300);
+  });
+
+  test('tags in the files name albums and save covers', () async {
+    final db = OrbitDatabase.memory();
+    addTearDown(db.close);
+    final art = Directory.systemTemp.createTempSync('orbit-art');
+    addTearDown(() => art.deleteSync(recursive: true));
+    final source = _FakeSource([
+      _track(1, 'lowtide_final', artist: ''),
+      _track(2, 'Harbour'),
+      _track(3, 'Night Bus', artist: 'Otto Brandt'),
+    ])
+      ..tags['lowtide_final'] = AudioTags(
+        title: 'Low Tide',
+        artist: 'Mira Vale',
+        album: 'Shoreline',
+        year: 2019,
+        picture: Uint8List.fromList([1, 2, 3]),
+      )
+      ..tags['Harbour'] = const AudioTags(album: 'Shoreline');
+    final asked = <String>[];
+    MusicLibrary open() => MusicLibrary(
+          db: db,
+          source: source,
+          fetch: (url) async {
+            asked.add(url.queryParameters['query']!);
+            return _answer(const []);
+          },
+          wait: (_) async {},
+          artDirectory: () async => art,
+        );
+    final library = open();
+    await library.addChannel(const MusicChannel(chatId: 1, title: 'Mixtapes'));
+    await library.readTags();
+    await library.lookUpAlbums();
+
+    final album = library.albums.single;
+    expect(album.name, 'Shoreline');
+    expect(album.artist, 'Mira Vale');
+    expect([for (final t in album.tracks) t.title], ['Harbour', 'Low Tide']);
+    expect(File(album.cover.file!).readAsBytesSync(), [1, 2, 3]);
+    // Only the song whose file named no album is asked about elsewhere.
+    expect(asked.single, contains('Night Bus'));
+
+    final reopened = open();
+    await reopened.load();
+    expect(reopened.albums.single.cover.file, album.cover.file);
+    await reopened.removeChannel(1);
+    expect(art.listSync(), isEmpty);
+  });
+
+  test('playlists, plays and mixes are kept', () async {
+    final db = OrbitDatabase.memory();
+    addTearDown(db.close);
+    final songs = [
+      for (var i = 1; i <= 40; i++) _track(i, 'Song $i'),
+    ];
+    MusicLibrary open() => MusicLibrary(
+          db: db,
+          source: _FakeSource(songs),
+          fetch: (url) async => throw const MediaHttpException(0),
+          wait: (_) async {},
+          now: () => DateTime(2026, 12, 24, 9),
+        );
+    final library = open();
+    await library.addChannel(const MusicChannel(chatId: 1, title: 'Mixtapes'));
+    await library.readTags();
+
+    final evenings = await library.createPlaylist('Evenings');
+    expect(await library.addToPlaylist(evenings, songs[2]), isTrue);
+    expect(await library.addToPlaylist(evenings, songs[2]), isFalse);
+    await library.addToPlaylist(evenings, songs[0]);
+    await library.renamePlaylist(evenings, 'Late');
+
+    for (var i = 0; i < 6; i++) {
+      await library.recordPlay(songs[7]);
+    }
+    await library.recordPlay(songs[3]);
+    await library.setLiked(songs[7], true);
+    expect([for (final t in library.recentlyPlayed) t.title],
+        ['Song 4', 'Song 8']);
+    expect(library.dailyMix, hasLength(30));
+    expect(library.dailyMix.first.title, 'Song 8');
+    expect(library.yourMix, hasLength(40));
+
+    final reopened = open();
+    await reopened.load();
+    final late = reopened.playlists.single;
+    expect(late.name, 'Late');
+    expect([for (final t in reopened.tracksOf(late)) t.title],
+        ['Song 3', 'Song 1']);
+    expect(reopened.recentlyPlayed.first.title, 'Song 4');
+    expect([for (final t in reopened.dailyMix) t.id],
+        [for (final t in library.dailyMix) t.id]);
+    await reopened.removeFromPlaylist(late, songs[2]);
+    await reopened.deletePlaylist(late);
+    expect(reopened.playlists, isEmpty);
+  });
+
+  test('lyrics are read timed or plain', () {
+    final timed = parseLyrics(jsonEncode({
+      'plainLyrics': 'one\ntwo',
+      'syncedLyrics': '[00:12.50] one\n[01:02.00][02:10.00] two\n[00:20] ',
+    }))!;
+    expect(timed.synced, isTrue);
+    expect([for (final l in timed.lines) l.text], ['one', '', 'two', 'two']);
+    expect(timed.lines.first.at, const Duration(milliseconds: 12500));
+    expect(timed.lineAt(const Duration(seconds: 5)), -1);
+    expect(timed.lineAt(const Duration(seconds: 70)), 2);
+    final plain = parseLyrics(jsonEncode({'plainLyrics': 'one\ntwo'}))!;
+    expect(plain.synced, isFalse);
+    expect(plain.lines, hasLength(2));
+    expect(parseLyrics(jsonEncode({'instrumental': true})), isNull);
+    expect(parseLyrics('<html>'), isNull);
+    expect(
+      parseLyricsSearch(jsonEncode([
+        {'plainLyrics': 'plain'},
+        {'syncedLyrics': '[00:01.00] timed'},
+      ]))!
+          .synced,
+      isTrue,
+    );
+    expect(parseLyricsSearch('[]'), isNull);
+    final url = lyricsUrl(_track(1, 'Low Tide'));
+    expect(url.queryParameters['track_name'], 'Low Tide');
+    expect(url.queryParameters['duration'], '200');
+  });
+
+  test('playlist links are recognised and their songs matched', () async {
+    expect(
+      parsePlaylistLink('https://open.spotify.com/intl-de/album/abc123?si=x')!
+          .url
+          .toString(),
+      'https://open.spotify.com/embed/album/abc123',
+    );
+    final youtube = parsePlaylistLink(
+      'https://music.youtube.com/watch?v=xyz&list=PL_abc-123',
+    )!;
+    expect(youtube.site, PlaylistSite.youtube);
+    expect(youtube.url.queryParameters['list'], 'PL_abc-123');
+    expect(parsePlaylistLink('https://example.com/playlist/abc'), isNull);
+    expect(parsePlaylistLink('https://open.spotify.com/track/abc'), isNull);
+    expect(parsePlaylistLink('lowtide'), isNull);
+
+    final spotify = parseImportedPlaylist(PlaylistSite.spotify, _spotifyPage)!;
+    expect(spotify.name, 'Coastal');
+    expect(spotify.songs.first.guesses.single.title, 'Harbour (Remastered)');
+
+    final page = 'x<script>var ytInitialData = ${jsonEncode({
+          'metadata': {
+            'playlistMetadataRenderer': {'title': 'Videos'},
+          },
+          'contents': [
+            {
+              'lockupViewModel': {
+                'metadata': {
+                  'lockupMetadataViewModel': {
+                    'title': {
+                      'content': 'Mira Vale - Low Tide (Official Video)',
+                    },
+                    'metadata': {
+                      'contentMetadataViewModel': {
+                        'metadataRows': [
+                          {
+                            'metadataParts': [
+                              {
+                                'text': {'content': 'MiraValeVEVO'},
+                              },
+                            ],
+                          },
+                        ],
+                      },
+                    },
+                  },
+                },
+              },
+            },
+            {
+              'playlistVideoRenderer': {
+                'title': {
+                  'runs': [
+                    {'text': 'Night Bus'},
+                  ],
+                },
+                'shortBylineText': {
+                  'runs': [
+                    {'text': 'Otto Brandt - Topic'},
+                  ],
+                },
+              },
+            },
+            {
+              'playlistVideoRenderer': {
+                'title': {
+                  'runs': [
+                    {'text': 'Somebody Else - Their Song'},
+                  ],
+                },
+              },
+            },
+          ],
+        })};</script>';
+    final videos = parseImportedPlaylist(PlaylistSite.youtube, page)!;
+    expect(videos.name, 'Videos');
+    expect(videos.songs, hasLength(3));
+    expect(parseImportedPlaylist(PlaylistSite.youtube, '<html>'), isNull);
+    expect(parseImportedPlaylist(PlaylistSite.spotify, '<html>'), isNull);
+
+    expect(matchKey('Low Tide (feat. Someone) [Live]'), 'low tide');
+    expect(matchKey("Don't Stop — Now"), 'don t stop now');
+
+    final db = OrbitDatabase.memory();
+    addTearDown(db.close);
+    final library = MusicLibrary(
+      db: db,
+      source: _FakeSource([
+        _track(1, 'Low Tide'),
+        _track(2, 'Night Bus', artist: 'Otto Brandt'),
+        _track(3, 'Night Bus', artist: 'Another Band'),
+      ]),
+      fetch: (url) async => throw const MediaHttpException(0),
+      wait: (_) async {},
+    );
+    await library.addChannel(const MusicChannel(chatId: 1, title: 'Mixtapes'));
+    await library.readTags();
+    final matched = library.matchImported(videos.songs);
+    expect([for (final t in matched.found) t.messageId], [1, 2]);
+    expect(matched.missing, ['Somebody Else - Their Song']);
+  });
+
   test('the queue moves on by itself and follows the controls', () async {
     final songs = [_track(1, 'One'), _track(2, 'Two'), _track(3, 'Three')];
     final source = _FakeSource(songs);
@@ -434,9 +715,17 @@ void main() {
         musicPaletteLoaderProvider.overrideWithValue((id, brightness) async {
           return null;
         }),
-        mediaTextFetchProvider.overrideWithValue(
-          (url) async => throw const MediaHttpException(0),
-        ),
+        musicArtDirectoryProvider.overrideWithValue(null),
+        mediaTextFetchProvider.overrideWithValue((url) async {
+          if (url.host == 'lrclib.net') {
+            return jsonEncode({
+              'syncedLyrics': '[00:01.00] Out with the tide\n'
+                  '[00:30.00] Back with the moon',
+            });
+          }
+          if (url.host == 'open.spotify.com') return _spotifyPage;
+          throw const MediaHttpException(0);
+        }),
       ],
     );
     await tester.tap(find.byKey(const ValueKey('tab-media')));
@@ -451,6 +740,12 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('music-chat-1')));
     await tester.pumpAndSettle();
     await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // Home opens first, with today's mix; nothing was played yet.
+    expect(find.byKey(const ValueKey('music-daily-mix')), findsOneWidget);
+    expect(find.byKey(const ValueKey('music-recent-0')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('music-tab-songs')));
     await tester.pumpAndSettle();
 
     expect(find.text('Harbour'), findsOneWidget);
@@ -471,6 +766,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('music-tab-artists')),
+    );
     await tester.tap(find.byKey(const ValueKey('music-tab-artists')));
     await tester.pumpAndSettle();
     expect(find.text('Otto Brandt'), findsOneWidget);
@@ -488,6 +786,12 @@ void main() {
     expect(find.byKey(const ValueKey('music-now-title')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('music-like')));
     await pumpAWhile();
+    await tester.tap(find.byKey(const ValueKey('music-lyrics')));
+    await pumpAWhile();
+    expect(find.text('Out with the tide'), findsOneWidget);
+    expect(find.text('Back with the moon'), findsOneWidget);
+    await tester.tapAt(const Offset(200, 40));
+    await pumpAWhile();
     await tester.tap(find.byKey(const ValueKey('music-queue')));
     await pumpAWhile();
     expect(find.byKey(const ValueKey('music-queue-1')), findsOneWidget);
@@ -501,6 +805,51 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('music-track-music:1:1')), findsOneWidget);
     expect(find.byKey(const ValueKey('music-track-music:1:2')), findsNothing);
+
+    // A long press adds the song to a new playlist.
+    await tester.longPress(find.byKey(const ValueKey('music-track-music:1:1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('music-menu-add')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('music-add-new')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('music-playlist-name')),
+      'Evenings',
+    );
+    await tester.tap(find.byKey(const ValueKey('music-playlist-save')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('music-tab-playlists')),
+    );
+    await tester.tap(find.byKey(const ValueKey('music-tab-playlists')));
+    await tester.pumpAndSettle();
+    expect(
+        find.byKey(const ValueKey('music-playlist-Evenings')), findsOneWidget);
+
+    // A Spotify link becomes a playlist of the songs the library has.
+    await tester.tap(find.byKey(const ValueKey('music-playlist-import')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('music-import-link')),
+      'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M?si=abc',
+    );
+    await tester.tap(find.byKey(const ValueKey('music-import-run')));
+    await tester.pumpAndSettle();
+    expect(find.text('Found 1 of 2 songs in your library'), findsOneWidget);
+    expect(find.text('Sena Okoye - Ember'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('music-import-done')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('music-playlist-Coastal')),
+      findsOneWidget,
+    );
+
+    // Home now remembers what was played.
+    await tester.ensureVisible(find.byKey(const ValueKey('music-tab-home')));
+    await tester.tap(find.byKey(const ValueKey('music-tab-home')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('music-recent-0')), findsOneWidget);
     await stopUi(tester);
   });
 }

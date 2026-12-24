@@ -26,6 +26,24 @@ class MusicChannel {
       );
 }
 
+/// Where a cover comes from: a picture saved on the phone, or an album id
+/// the Cover Art Archive knows.
+class Cover {
+  const Cover({this.file, this.albumId});
+
+  final String? file;
+  final String? albumId;
+
+  bool get isEmpty => file == null && albumId == null;
+
+  @override
+  bool operator ==(Object other) =>
+      other is Cover && other.file == file && other.albumId == albumId;
+
+  @override
+  int get hashCode => Object.hash(file, albumId);
+}
+
 /// One song posted in a source channel.
 class Track {
   const Track({
@@ -40,6 +58,8 @@ class Track {
     this.album,
     this.albumId,
     this.year,
+    this.art,
+    this.tagged = false,
     this.lookedUp = false,
   });
 
@@ -48,36 +68,78 @@ class Track {
   final String fileName;
   final String title;
 
-  /// Empty when neither the tag nor the file name says.
+  /// Empty when the file, Telegram and the file name all do not say.
   final String artist;
   final int size;
   final int durationSeconds;
   final int date;
 
-  /// Album name, the id its cover is found by, and the year, once looked up.
   final String? album;
+
+  /// The MusicBrainz id the album's cover is found by, when looked up there.
   final String? albumId;
   final int? year;
 
-  /// Whether the album was asked for, found or not.
+  /// Where the cover picture taken from the file is saved, if it had one.
+  final String? art;
+
+  /// Whether the file's own tags were read.
+  final bool tagged;
+
+  /// Whether MusicBrainz was asked for the album, found or not.
   final bool lookedUp;
 
   String get id => 'music:$chatId:$messageId';
 
-  Track withAlbum({String? album, String? albumId, int? year}) => Track(
+  Cover get cover => Cover(file: art, albumId: albumId);
+
+  Track _copy({
+    String? title,
+    String? artist,
+    String? album,
+    String? albumId,
+    int? year,
+    String? art,
+    bool? tagged,
+    bool? lookedUp,
+  }) =>
+      Track(
         chatId: chatId,
         messageId: messageId,
         fileName: fileName,
-        title: title,
+        title: title ?? this.title,
         size: size,
-        artist: artist,
+        artist: artist ?? this.artist,
         durationSeconds: durationSeconds,
         date: date,
-        album: album,
-        albumId: albumId,
-        year: year,
-        lookedUp: true,
+        album: album ?? this.album,
+        albumId: albumId ?? this.albumId,
+        year: year ?? this.year,
+        art: art ?? this.art,
+        tagged: tagged ?? this.tagged,
+        lookedUp: lookedUp ?? this.lookedUp,
       );
+
+  /// With what the file's own tags say; they win over earlier guesses.
+  Track withTags({
+    String? title,
+    String? artist,
+    String? album,
+    int? year,
+    String? art,
+  }) =>
+      _copy(
+        title: title,
+        artist: artist,
+        album: album,
+        year: year,
+        art: art,
+        tagged: true,
+      );
+
+  /// With the album MusicBrainz found, or none.
+  Track withAlbum({String? album, String? albumId, int? year}) =>
+      _copy(album: album, albumId: albumId, year: year, lookedUp: true);
 
   Map<String, Object?> toJson() => {
         'chat': chatId,
@@ -91,6 +153,8 @@ class Track {
         if (album != null) 'album': album,
         if (albumId != null) 'albumId': albumId,
         if (year != null) 'year': year,
+        if (art != null) 'art': art,
+        if (tagged) 'tagged': true,
         if (lookedUp) 'looked': true,
       };
 
@@ -106,7 +170,29 @@ class Track {
         album: json['album'] as String?,
         albumId: json['albumId'] as String?,
         year: json['year'] as int?,
+        art: json['art'] as String?,
+        tagged: json['tagged'] as bool? ?? false,
         lookedUp: json['looked'] as bool? ?? false,
+      );
+}
+
+/// A list of songs the person put together.
+class Playlist {
+  Playlist({required this.id, required this.name, List<String>? trackIds})
+      : trackIds = trackIds ?? [];
+
+  final String id;
+  String name;
+
+  /// [Track.id] of each song, in order.
+  final List<String> trackIds;
+
+  Map<String, Object?> toJson() => {'id': id, 'name': name, 'tracks': trackIds};
+
+  static Playlist fromJson(Map<String, dynamic> json) => Playlist(
+        id: json['id'] as String,
+        name: json['name'] as String,
+        trackIds: (json['tracks'] as List).cast<String>().toList(),
       );
 }
 
@@ -116,6 +202,7 @@ typedef Album = ({
   String name,
   String artist,
   int? year,
+  Cover cover,
   List<Track> tracks,
 });
 

@@ -58,3 +58,12 @@ change.
   a media session service that holds one song at a time; the queue stays on
   the Flutter side, so it stops when the app is swiped away. Not checked on
   a device or against live MusicBrainz.
+  Each song's own tags (ID3v2, FLAC, MP4, Ogg) are read first, fetching only
+  the part of the file that holds them; they name the title, artist and
+  album, and the embedded cover is saved under the app's private
+  `music_art` directory, unencrypted. MusicBrainz is asked only about songs
+  whose file names no album. Playlists, play counts and the play history
+  live in the same settings entry and feed the Home tab. Lyrics come from
+  LRCLIB by artist and title. A Spotify or YouTube playlist link is imported
+  by reading its public page and matching the song names against the
+  library; neither service is played from.
