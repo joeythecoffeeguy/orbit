@@ -76,7 +76,8 @@ change.
   account. Verified against a public playlist only, not a signed-in one.
   A synced playlist's songs that the library lacks are kept as YouTube
   songs and streamed: each time one starts, YouTube's player interface is
-  asked (as its Android VR client, without the account) for the audio
+  asked (as its visionOS client, then Android VR, with a minted visitor
+  and without the account; the order and values follow the Flow project) for the audio
   address, which the playback service accepts only on `*.googlevideo.com`
   over HTTPS. This is outside YouTube's terms, could not be exercised from
   the build machine, and stops working whenever YouTube changes it. Song

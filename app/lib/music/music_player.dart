@@ -8,6 +8,7 @@ import '../media/channel_source.dart';
 import '../vault/vault_service.dart';
 import 'music_metadata.dart';
 import 'music_models.dart';
+import 'ytmusic.dart';
 
 /// What the playback service reports.
 sealed class MusicEvent {
@@ -35,7 +36,10 @@ class MusicEnded extends MusicEvent {
 
 /// The song could not be played.
 class MusicFailed extends MusicEvent {
-  const MusicFailed();
+  const MusicFailed({this.reason});
+
+  /// The player's own word for what went wrong.
+  final String? reason;
 }
 
 /// Next or previous was pressed on the lock screen, a headset or a watch.
@@ -96,7 +100,7 @@ class ServiceMusicEngine implements MusicEngine {
           duration: Duration(milliseconds: number('durationMs')),
         ),
       'ended' => const MusicEnded(),
-      'error' => const MusicFailed(),
+      'error' => MusicFailed(reason: raw['message'] as String?),
       'next' => const MusicSkip(forward: true),
       'previous' => const MusicSkip(forward: false),
       'stopped' => const MusicStopped(),
@@ -158,6 +162,16 @@ class MusicPlayer extends ChangeNotifier {
 
   /// Finds the stream of a song that is not in Telegram.
   Future<MediaStreamHandle> Function(Track track)? openRemote;
+
+  /// Told when a song that is not in Telegram stops part-way or will not
+  /// start, before it is tried once more.
+  void Function()? onRemoteFailed;
+
+  /// Why the song could not be played, when the cause is known.
+  String? failReason;
+
+  /// The YouTube song already tried a second time.
+  String? _retried;
 
   /// Told each time a song starts to play.
   void Function(Track track)? onStarted;
@@ -322,8 +336,10 @@ class MusicPlayer extends ChangeNotifier {
       } else {
         await _skipBroken();
       }
-    } on Object {
-      if (generation == _generation) await _skipBroken();
+    } on Object catch (error) {
+      if (generation != _generation) return;
+      failReason = error is YtMusicException ? error.reason : null;
+      await _skipBroken();
     }
   }
 
@@ -348,7 +364,11 @@ class MusicPlayer extends ChangeNotifier {
         buffering = event.buffering;
         position = event.position;
         if (event.duration > Duration.zero) duration = event.duration;
-        if (event.playing) _failures = 0;
+        if (event.playing) {
+          _failures = 0;
+          failReason = null;
+          _retried = null;
+        }
         _notify();
       case MusicEnded():
         if (repeat == RepeatMode.one) {
@@ -356,8 +376,18 @@ class MusicPlayer extends ChangeNotifier {
         } else {
           unawaited(next());
         }
-      case MusicFailed():
-        unawaited(_skipBroken());
+      case MusicFailed(:final reason):
+        final track = current!;
+        failReason = reason;
+        if (track.isRemote && _retried != track.id) {
+          // YouTube may have stopped serving this visitor: ask again as a
+          // new one, once.
+          _retried = track.id;
+          onRemoteFailed?.call();
+          unawaited(_start(index));
+        } else {
+          unawaited(_skipBroken());
+        }
       case MusicSkip(:final forward):
         unawaited(forward ? next() : previous());
       case MusicStopped():

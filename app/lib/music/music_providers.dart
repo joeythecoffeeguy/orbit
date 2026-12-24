@@ -106,14 +106,17 @@ final musicPlayerProvider = ChangeNotifierProvider<MusicPlayer>(
     engine: ref.watch(musicEngineProvider),
   )
     ..onStarted = ref.read(musicLibraryProvider).recordPlay
+    ..onRemoteFailed = ref.read(ytStreamsProvider).reroll
     ..openRemote = (track) async => MediaStreamHandle(
-          url: await ytStreamUrl(
-            track.videoId!,
-            post: ref.read(ytMusicPostProvider),
-          ),
+          url: await ref.read(ytStreamsProvider).url(track.videoId!),
           contentType: 'audio/mp4',
           stop: () async {},
         ),
+);
+
+/// Finds YouTube's stream addresses.
+final ytStreamsProvider = Provider<YtStreams>(
+  (ref) => YtStreams(post: ref.watch(ytMusicPostProvider)),
 );
 
 /// Talks to YouTube Music; replaced in tests.

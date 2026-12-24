@@ -25,7 +25,10 @@ typedef JsonPost = Future<String> Function(
 );
 
 class YtMusicException implements Exception {
-  const YtMusicException({this.signedOut = false});
+  const YtMusicException({this.signedOut = false, this.reason});
+
+  /// What YouTube said, when it said why.
+  final String? reason;
 
   /// The saved sign-in no longer works; the person has to sign in again.
   final bool signedOut;
@@ -301,20 +304,60 @@ class YtMusicClient {
   }
 }
 
-const _streamClient = {
-  'clientName': 'ANDROID_VR',
-  'clientVersion': '1.60.19',
-  'deviceMake': 'Oculus',
-  'deviceModel': 'Quest 3',
-  'androidSdkVersion': 32,
-  'osName': 'Android',
-  'osVersion': '12L',
-  'hl': 'en',
-};
+/// An app YouTube serves streams to. The values are the ones the Flow
+/// project measured as working; a stream must be fetched with the user
+/// agent of the client that asked for it.
+typedef _StreamClient = ({
+  String id,
+  String userAgent,
+  Map<String, Object> client,
+});
 
-/// Must match the user agent the playback service sends.
-const ytStreamUserAgent = 'com.google.android.apps.youtube.vr.oculus/1.60.19 '
-    '(Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip';
+/// Asked in order until one gives a stream. Apple's Vision Pro app comes
+/// first: it is served without proof of being the real app, which the
+/// Android VR app has needed since August 2026.
+const List<_StreamClient> _streamClients = [
+  (
+    id: '101',
+    userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) '
+        'AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15',
+    client: {
+      'clientName': 'VISIONOS',
+      'clientVersion': '1.02',
+      'osName': 'visionOS',
+      'osVersion': '26.5.23O471',
+      'deviceMake': 'Apple',
+      'deviceModel': 'RealityDevice17,1',
+    },
+  ),
+  (
+    id: '101',
+    userAgent: 'com.google.visionosyoutube/1.06 (RealityDevice14,1; U; '
+        'CPU visionOS 27_2 like Mac OS X; en_US) gzip',
+    client: {
+      'clientName': 'VISIONOS',
+      'clientVersion': '1.06',
+      'osName': 'visionOS',
+      'osVersion': '27.2',
+      'deviceMake': 'Apple',
+      'deviceModel': 'RealityDevice14,1',
+    },
+  ),
+  (
+    id: '28',
+    userAgent: 'com.google.android.apps.youtube.vr.oculus/1.65.10 '
+        '(Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip',
+    client: {
+      'clientName': 'ANDROID_VR',
+      'clientVersion': '1.65.10',
+      'osName': 'Android',
+      'osVersion': '12L',
+      'deviceMake': 'Oculus',
+      'deviceModel': 'Quest 3',
+      'androidSdkVersion': '32',
+    },
+  ),
+];
 
 /// The audio stream in a YouTube player answer: AAC when offered, since
 /// every phone plays it, else the best other audio. Null when the answer
@@ -350,26 +393,107 @@ String? parseYtStream(String body) {
   return best?['url'] as String?;
 }
 
-/// Asks YouTube where the audio of a video is streamed from. The address
-/// lasts a few hours, so it is asked for each time a song starts.
-Future<String> ytStreamUrl(
-  String videoId, {
-  JsonPost post = httpJsonPost,
-}) async {
-  final url = parseYtStream(
-    await post(
-      Uri.parse('https://www.youtube.com/youtubei/v1/player?prettyPrint=false'),
-      {'Content-Type': 'application/json', 'User-Agent': ytStreamUserAgent},
-      jsonEncode({
-        'context': {'client': _streamClient},
-        'videoId': videoId,
-        'contentCheckOk': true,
-        'racyCheckOk': true,
-      }),
-    ),
-  );
-  if (url == null) throw const YtMusicException();
-  return url;
+/// Why a YouTube player answer has no stream, in YouTube's words.
+String? parseYtRefusal(String body) {
+  try {
+    final status = (jsonDecode(body) as Map)['playabilityStatus'] as Map?;
+    final reason = status?['reason'] ?? status?['status'];
+    return reason is String ? reason : null;
+  } on Object {
+    return null;
+  }
+}
+
+/// Finds where YouTube streams a song from.
+///
+/// YouTube serves a visitor, an anonymous identity it hands out, and after
+/// a while may stop serving one part-way through songs; [reroll] then asks
+/// for a new one.
+class YtStreams {
+  YtStreams({JsonPost post = httpJsonPost}) : _post = post;
+
+  final JsonPost _post;
+  String? _visitor;
+
+  Map<String, String> _headers(_StreamClient client) => {
+        'Content-Type': 'application/json',
+        'User-Agent': client.userAgent,
+        'X-Goog-Api-Format-Version': '1',
+        'X-YouTube-Client-Name': client.id,
+        'X-YouTube-Client-Version': client.client['clientVersion']! as String,
+        'X-Origin': 'https://www.youtube.com',
+        'Referer': 'https://www.youtube.com/',
+      };
+
+  Future<String?> _mint() async {
+    final client = _streamClients.first;
+    try {
+      final answer = jsonDecode(
+        await _post(
+          Uri.parse(
+            'https://www.youtube.com/youtubei/v1/visitor_id?prettyPrint=false',
+          ),
+          _headers(client),
+          jsonEncode({
+            'context': {
+              'client': {...client.client, 'gl': 'US', 'hl': 'en'},
+            },
+          }),
+        ),
+      );
+      final visitor =
+          ((answer as Map)['responseContext'] as Map?)?['visitorData'];
+      return visitor is String && visitor.startsWith('Cg') ? visitor : null;
+    } on Object {
+      // Streams are still asked for, without an identity.
+      return null;
+    }
+  }
+
+  /// Forgets the visitor, so the next song is asked for as a new one.
+  void reroll() => _visitor = null;
+
+  /// The audio address of [videoId]. It lasts a few hours, so it is asked
+  /// for each time a song starts. Throws with YouTube's reason when no
+  /// client is given a stream.
+  Future<String> url(String videoId) async {
+    final visitor = _visitor ??= await _mint();
+    String? reason;
+    for (final client in _streamClients) {
+      final String body;
+      try {
+        body = await _post(
+          Uri.parse(
+            'https://www.youtube.com/youtubei/v1/player?prettyPrint=false',
+          ),
+          {
+            ..._headers(client),
+            if (visitor != null) 'X-Goog-Visitor-Id': visitor,
+          },
+          jsonEncode({
+            'context': {
+              'client': {
+                ...client.client,
+                'gl': 'US',
+                'hl': 'en',
+                if (visitor != null) 'visitorData': visitor,
+              },
+            },
+            'videoId': videoId,
+            'contentCheckOk': true,
+            'racyCheckOk': true,
+          }),
+        );
+      } on YtMusicException {
+        reason ??= 'YouTube could not be reached';
+        continue;
+      }
+      final url = parseYtStream(body);
+      if (url != null) return url;
+      reason = parseYtRefusal(body) ?? reason ?? 'YouTube gave no stream';
+    }
+    throw YtMusicException(reason: reason);
+  }
 }
 
 const _webClient = {'client': _client};

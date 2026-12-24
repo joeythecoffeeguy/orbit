@@ -800,9 +800,44 @@ void main() {
     );
     expect(parseYtStream(player(const [])), isNull);
     expect(parseYtStream('{"playabilityStatus":{"status":"ERROR"}}'), isNull);
+    // Each client is asked in turn, as one visitor; YouTube's reason is
+    // kept when none is given a stream.
+    final clients = <String>[];
+    Future<String> answer(
+        Uri url, Map<String, String> headers, String body) async {
+      if (url.path.endsWith('/visitor_id')) {
+        return jsonEncode({
+          'responseContext': {'visitorData': 'CgtVisitor'},
+        });
+      }
+      final client =
+          ((jsonDecode(body) as Map)['context'] as Map)['client'] as Map;
+      clients.add('${client['clientName']} ${client['clientVersion']}');
+      expect(headers['X-Goog-Visitor-Id'], 'CgtVisitor');
+      expect(client['visitorData'], 'CgtVisitor');
+      if (client['clientVersion'] == '1.02') {
+        return jsonEncode({
+          'playabilityStatus': {'status': 'LOGIN_REQUIRED', 'reason': 'Nope'},
+        });
+      }
+      return player([
+        {'mimeType': 'audio/mp4', 'url': 'https://a.googlevideo.com/aac'},
+      ]);
+    }
+
+    expect(await YtStreams(post: answer).url('x'),
+        'https://a.googlevideo.com/aac');
+    expect(clients, ['VISIONOS 1.02', 'VISIONOS 1.06']);
     await expectLater(
-      ytStreamUrl('x', post: (url, headers, body) async => '{}'),
-      throwsA(isA<YtMusicException>()),
+      YtStreams(
+        post: (url, headers, body) async => jsonEncode({
+          'playabilityStatus': {'reason': 'Sign in to confirm'},
+        }),
+      ).url('x'),
+      throwsA(
+        isA<YtMusicException>()
+            .having((e) => e.reason, 'reason', 'Sign in to confirm'),
+      ),
     );
 
     // A second sync updates in place; a playlist made here is left alone.
@@ -1010,6 +1045,19 @@ void main() {
     expect(asked, ['abc']);
     expect(engine.played, ['One', 'Ember']);
     expect(started, ['music:1:1', 'yt:abc']);
+
+    // A YouTube stream that breaks is asked for once more as a new
+    // visitor, then given up on with the player's reason.
+    var rerolled = 0;
+    player.onRemoteFailed = () => rerolled++;
+    await engine.send(const MusicFailed(reason: 'Stream refused (403)'));
+    expect(asked, ['abc', 'abc']);
+    expect(rerolled, 1);
+    expect(player.failed, isFalse);
+    await engine.send(const MusicFailed(reason: 'Stream refused (403)'));
+    expect(asked, ['abc', 'abc']);
+    expect(player.failed, isTrue);
+    expect(player.failReason, 'Stream refused (403)');
   });
 
   test('a song that will not open is skipped', () async {

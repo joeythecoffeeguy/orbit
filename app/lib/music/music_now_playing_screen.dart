@@ -195,7 +195,13 @@ class _NowPlaying extends ConsumerWidget {
                       Padding(
                         padding: const EdgeInsets.only(top: 6),
                         child: Text(
-                          l10n.musicCannotPlay,
+                          // YouTube's or the player's own reason helps
+                          // tell a refusal from a broken stream.
+                          [
+                            l10n.musicCannotPlay,
+                            if (player.failReason != null) player.failReason!,
+                          ].join('\n'),
+                          key: const ValueKey('music-failed'),
                           style: theme.textTheme.bodyMedium
                               ?.copyWith(color: scheme.error),
                         ),

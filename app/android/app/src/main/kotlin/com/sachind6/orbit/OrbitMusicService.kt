@@ -18,6 +18,8 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.HttpDataSource
+import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.DefaultMediaNotificationProvider
@@ -106,8 +108,24 @@ class OrbitMusicService : MediaSessionService() {
                         .setConnectTimeoutMs(15_000)
                         .setReadTimeoutMs(120_000)
                         .setAllowCrossProtocolRedirects(false)
-                        // YouTube serves a stream to the client that asked for it.
-                        .setUserAgent(YOUTUBE_USER_AGENT),
+                        .let { http ->
+                            // YouTube serves a stream only to the app that
+                            // asked for it, named in the address.
+                            ResolvingDataSource.Factory(http) { spec ->
+                                val agent = youtubeUserAgent(spec.uri)
+                                if (agent == null) {
+                                    spec
+                                } else {
+                                    spec.withAdditionalHeaders(
+                                        mapOf(
+                                            "User-Agent" to agent,
+                                            "Accept" to "*/*",
+                                            "Accept-Encoding" to "identity",
+                                        ),
+                                    )
+                                }
+                            }
+                        },
                 ),
             )
             .setAudioAttributes(attributes, true)
@@ -126,7 +144,13 @@ class OrbitMusicService : MediaSessionService() {
             }
 
             override fun onPlayerError(error: PlaybackException) {
-                OrbitMusicHub.emit(mapOf("type" to "error"))
+                val http = error.cause as? HttpDataSource.InvalidResponseCodeException
+                val message = if (http != null) {
+                    "Stream refused (${http.responseCode})"
+                } else {
+                    error.errorCodeName
+                }
+                OrbitMusicHub.emit(mapOf("type" to "error", "message" to message))
             }
         })
         player = exo
@@ -251,9 +275,24 @@ class OrbitMusicService : MediaSessionService() {
     }
 
     companion object {
-        const val YOUTUBE_USER_AGENT =
-            "com.google.android.apps.youtube.vr.oculus/1.60.19 " +
-                "(Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip"
+        /** The user agent YouTube expects for a stream address, by its `c=`. */
+        fun youtubeUserAgent(uri: Uri): String? {
+            val host = uri.host ?: return null
+            if (!host.endsWith(".googlevideo.com")) return null
+            val version = uri.getQueryParameter("cver")
+            return when (uri.getQueryParameter("c")) {
+                "VISIONOS" -> if (version == "1.06") {
+                    "com.google.visionosyoutube/1.06 (RealityDevice14,1; U; " +
+                        "CPU visionOS 27_2 like Mac OS X; en_US) gzip"
+                } else {
+                    "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) " +
+                        "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15"
+                }
+                else -> "com.google.android.apps.youtube.vr.oculus/1.65.10 " +
+                    "(Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip"
+            }
+        }
+
         const val ACTION_PLAY = "com.sachind6.orbit.action.PLAY_MUSIC"
         private const val CHANNEL_ID = "orbit_playback"
         private const val SESSION_ID = "orbit_music"
