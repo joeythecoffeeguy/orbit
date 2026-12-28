@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/l10n.dart';
-import '../ui/tokens.dart';
 import 'mdblist.dart';
 import 'media_providers.dart';
+import 'media_widgets.dart';
 
 /// Connects an MDBList account by its API key.
 class MediaMdbListScreen extends ConsumerStatefulWidget {
@@ -73,56 +73,30 @@ class _MediaMdbListScreenState extends ConsumerState<MediaMdbListScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final text = Theme.of(context).textTheme;
-    final quiet = text.bodySmall?.copyWith(color: OrbitColors.textSecondary);
-    return Scaffold(
-      appBar: AppBar(title: const Text('MDBList')),
-      body: ListView(
-        padding: const EdgeInsets.all(OrbitSpacing.page),
-        children: [
-          if (_working) const LinearProgressIndicator(),
-          if (_mdblist.connected) ...[
-            Text(l10n.mdblistConnected, style: text.titleMedium),
-            const SizedBox(height: OrbitSpacing.two),
-            Text(l10n.mdblistHow, style: quiet),
-            const SizedBox(height: OrbitSpacing.four),
-            FilledButton(
-              key: const ValueKey('mdblist-sync'),
-              onPressed: _working ? null : _sync,
-              child: Text(l10n.simklSyncNow),
-            ),
-            TextButton(
-              key: const ValueKey('mdblist-disconnect'),
-              onPressed: () async {
-                await _mdblist.signOut();
-                if (mounted) setState(() => _message = null);
-              },
-              child: Text(l10n.simklDisconnect),
-            ),
-          ] else ...[
-            Text(l10n.mdblistIntro, style: text.bodyMedium),
-            const SizedBox(height: OrbitSpacing.four),
-            TextField(
-              key: const ValueKey('mdblist-key'),
-              controller: _key,
-              obscureText: true,
-              decoration: InputDecoration(labelText: l10n.mdblistKey),
-            ),
-            const SizedBox(height: OrbitSpacing.four),
-            FilledButton(
-              key: const ValueKey('mdblist-connect'),
-              onPressed: _working ? null : _connect,
-              child: Text(l10n.simklConnect),
-            ),
-          ],
-          if (_message != null) ...[
-            const SizedBox(height: OrbitSpacing.four),
-            Text(_message!, key: const ValueKey('mdblist-message')),
-          ],
-          const SizedBox(height: OrbitSpacing.six),
-          Text(l10n.mdblistAttribution, style: quiet),
-        ],
-      ),
+    return MediaConnectPage(
+      keys: 'mdblist',
+      name: 'MDBList',
+      working: _working,
+      connected: _mdblist.connected,
+      connectedLabel: l10n.mdblistConnected,
+      how: l10n.mdblistHow,
+      intro: l10n.mdblistIntro,
+      fields: [
+        MediaField(
+          key: const ValueKey('mdblist-key'),
+          controller: _key,
+          label: l10n.mdblistKey,
+          obscure: true,
+        ),
+      ],
+      attribution: l10n.mdblistAttribution,
+      onConnect: _connect,
+      onSync: _sync,
+      onDisconnect: () async {
+        await _mdblist.signOut();
+        if (mounted) setState(() => _message = null);
+      },
+      message: _message,
     );
   }
 }

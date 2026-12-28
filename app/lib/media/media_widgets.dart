@@ -5,6 +5,7 @@ import '../l10n/l10n.dart';
 import '../music/music_models.dart';
 import '../music/music_theme.dart';
 import '../music/music_widgets.dart';
+import 'media_library.dart';
 import 'media_models.dart';
 import 'media_providers.dart';
 import 'tmdb_client.dart';
@@ -484,6 +485,256 @@ class MediaPill extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Posters in a grid that fills the width.
+class PosterGrid extends StatelessWidget {
+  const PosterGrid({
+    super.key,
+    required this.titles,
+    required this.library,
+    required this.onOpen,
+    required this.padding,
+  });
+
+  final List<TitleInfo> titles;
+  final MediaLibrary library;
+  final void Function(TitleInfo title) onOpen;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, box) {
+          const gap = 12.0;
+          final inner = box.maxWidth - padding.horizontal;
+          final columns = (inner / 130).floor().clamp(2, 8);
+          final width = (inner - gap * (columns - 1)) / columns;
+          return GridView.builder(
+            padding: padding,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: columns,
+              crossAxisSpacing: gap,
+              mainAxisSpacing: 14,
+              mainAxisExtent: PosterCard.posterHeight(width) +
+                  7 +
+                  MediaQuery.textScalerOf(context).scale(44),
+            ),
+            itemCount: titles.length,
+            itemBuilder: (_, index) => PosterCard(
+              width: width,
+              title: titles[index],
+              owned: library.owns(titles[index].key),
+              watched: library.isTitleWatched(titles[index].key),
+              onTap: () => onOpen(titles[index]),
+            ),
+          );
+        },
+      );
+}
+
+/// A text field with rounded corners, for keys and numbers.
+class MediaField extends StatelessWidget {
+  const MediaField({
+    super.key,
+    required this.controller,
+    required this.label,
+    this.obscure = false,
+    this.number = false,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final bool obscure;
+  final bool number;
+
+  @override
+  Widget build(BuildContext context) => TextField(
+        controller: controller,
+        obscureText: obscure,
+        keyboardType: number ? TextInputType.number : null,
+        decoration: InputDecoration(
+          labelText: label,
+          filled: true,
+          fillColor: Theme.of(context).colorScheme.surfaceContainerHigh,
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(22),
+            borderSide: BorderSide.none,
+          ),
+        ),
+      );
+}
+
+/// A rounded panel inside a Media sheet.
+class MediaCard extends StatelessWidget {
+  const MediaCard({super.key, required this.child, this.color});
+
+  final Widget child;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: color ?? Theme.of(context).colorScheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(28),
+        child: Padding(padding: const EdgeInsets.all(18), child: child),
+      );
+}
+
+/// The code to type on a service's website, when signing in.
+typedef MediaConnectCode = ({
+  String code,
+  String prompt,
+  String openLabel,
+  VoidCallback onOpen,
+});
+
+/// The page for one watch-history service: what it does and a form to
+/// connect, the sign-in code, or its state with Sync and Disconnect. Its
+/// keys are `<keys>-connect`, `-code`, `-sync`, `-disconnect`, `-message`.
+class MediaConnectPage extends StatelessWidget {
+  const MediaConnectPage({
+    super.key,
+    required this.keys,
+    required this.name,
+    required this.working,
+    required this.connected,
+    required this.connectedLabel,
+    required this.how,
+    required this.intro,
+    required this.fields,
+    required this.attribution,
+    required this.onConnect,
+    required this.onSync,
+    required this.onDisconnect,
+    this.code,
+    this.message,
+  });
+
+  final String keys;
+  final String name;
+  final bool working;
+  final bool connected;
+  final String connectedLabel;
+  final String how;
+  final String intro;
+  final List<Widget> fields;
+  final String attribution;
+  final VoidCallback onConnect;
+  final VoidCallback onSync;
+  final VoidCallback onDisconnect;
+  final MediaConnectCode? code;
+  final String? message;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final quiet =
+        theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
+    final code = this.code;
+    const gap = SizedBox(height: 14);
+    return MediaSheetScaffold(
+      title: name,
+      busy: working,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 22, 16, 32),
+        children: [
+          if (connected) ...[
+            MediaCard(
+              child: Row(
+                children: [
+                  const MediaBadge(Icons.check_rounded),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          connectedLabel,
+                          style: roundedSans(20, FontWeight.w800),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(how, style: quiet),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            gap,
+            MediaPill(
+              key: ValueKey('$keys-sync'),
+              icon: Icons.sync_rounded,
+              label: l10n.simklSyncNow,
+              accent: true,
+              height: 64,
+              onPressed: working ? null : onSync,
+            ),
+            const SizedBox(height: 6),
+            TextButton(
+              key: ValueKey('$keys-disconnect'),
+              onPressed: onDisconnect,
+              child: Text(l10n.simklDisconnect),
+            ),
+          ] else if (code != null) ...[
+            MediaCard(
+              child: Column(
+                children: [
+                  Text(code.prompt, textAlign: TextAlign.center),
+                  const SizedBox(height: 14),
+                  SelectableText(
+                    code.code,
+                    key: ValueKey('$keys-code'),
+                    textAlign: TextAlign.center,
+                    style: roundedSans(40, FontWeight.w800)
+                        .copyWith(color: scheme.primary, letterSpacing: 4),
+                  ),
+                ],
+              ),
+            ),
+            gap,
+            MediaPill(
+              icon: Icons.open_in_new_rounded,
+              label: code.openLabel,
+              height: 64,
+              onPressed: code.onOpen,
+            ),
+          ] else ...[
+            MediaCard(child: Text(intro, style: theme.textTheme.bodyMedium)),
+            for (final field in fields) ...[gap, field],
+            gap,
+            MediaPill(
+              key: ValueKey('$keys-connect'),
+              icon: Icons.link_rounded,
+              label: l10n.simklConnect,
+              accent: true,
+              height: 64,
+              onPressed: working ? null : onConnect,
+            ),
+          ],
+          if (message != null) ...[
+            gap,
+            MediaCard(
+              color: scheme.secondaryContainer,
+              child: Text(
+                message!,
+                key: ValueKey('$keys-message'),
+                style: theme.textTheme.bodyMedium
+                    ?.copyWith(color: scheme.onSecondaryContainer),
+              ),
+            ),
+          ],
+          const SizedBox(height: 24),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Text(attribution, style: quiet),
+          ),
+        ],
       ),
     );
   }

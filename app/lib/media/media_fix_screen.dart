@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/l10n.dart';
-import '../ui/tokens.dart';
+import '../music/music_widgets.dart';
 import 'media_models.dart';
 import 'media_providers.dart';
 import 'media_widgets.dart';
@@ -120,89 +120,134 @@ class _MediaFixScreenState extends ConsumerState<MediaFixScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final text = Theme.of(context).textTheme;
-    final muted = text.bodySmall?.copyWith(color: OrbitColors.textSecondary);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final results = _results ?? const <TitleInfo>[];
-    Widget number(TextEditingController controller, String label) => Expanded(
-          child: TextField(
-            controller: controller,
-            keyboardType: TextInputType.number,
-            decoration: InputDecoration(labelText: label),
-          ),
-        );
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.mediaFixMatch)),
-      body: ListView(
-        padding: const EdgeInsets.all(OrbitSpacing.page),
+    final caption = widget.item.caption.trim();
+    void choose(MediaKind kind) {
+      if (kind == _kind) return;
+      setState(() {
+        _kind = kind;
+        _results = null;
+      });
+      _search();
+    }
+
+    const side = EdgeInsets.symmetric(horizontal: 14);
+    return MediaSheetScaffold(
+      title: l10n.mediaFixMatch,
+      busy: _busy,
+      child: ListView(
+        padding: const EdgeInsets.only(top: 18, bottom: 32),
         children: [
-          Text(widget.item.fileName, style: text.titleSmall),
-          if (widget.item.caption.trim().isNotEmpty)
-            Text(
-              widget.item.caption.trim(),
-              maxLines: 4,
-              overflow: TextOverflow.ellipsis,
-              style: muted,
-            ),
-          const SizedBox(height: OrbitSpacing.four),
-          SegmentedButton<MediaKind>(
-            segments: [
-              ButtonSegment(
-                value: MediaKind.movie,
-                label: Text(l10n.mediaKindMovies),
-              ),
-              ButtonSegment(value: MediaKind.tv, label: Text(l10n.mediaKindTv)),
-            ],
-            selected: {_kind},
-            onSelectionChanged: (selected) {
-              setState(() {
-                _kind = selected.single;
-                _results = null;
-              });
-              _search();
-            },
-          ),
-          const SizedBox(height: OrbitSpacing.three),
-          TextField(
-            key: const ValueKey('media-fix-query'),
-            controller: _query,
-            textInputAction: TextInputAction.search,
-            onSubmitted: (_) => _search(),
-            decoration: InputDecoration(
-              labelText: l10n.mediaSearchTitle,
-              suffixIcon: IconButton(
-                tooltip: l10n.mediaSearchTitle,
-                icon: const Icon(Icons.search_rounded),
-                onPressed: _search,
+          Padding(
+            padding: side,
+            child: MediaCard(
+              child: Row(
+                children: [
+                  const MediaBadge(Icons.movie_rounded),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.item.fileName,
+                          style: theme.textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        if (caption.isNotEmpty)
+                          Text(
+                            caption,
+                            maxLines: 4,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall
+                                ?.copyWith(color: scheme.onSurfaceVariant),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-          if (_kind == MediaKind.tv) ...[
-            const SizedBox(height: OrbitSpacing.three),
-            Row(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(9, 8, 9, 4),
+            child: Row(
               children: [
-                number(_season, l10n.mediaSeasonField),
-                const SizedBox(width: OrbitSpacing.three),
-                number(_episode, l10n.mediaEpisodeField),
+                MusicPillTab(
+                  key: const ValueKey('media-fix-movie'),
+                  label: l10n.mediaKindMovies.toUpperCase(),
+                  selected: _kind == MediaKind.movie,
+                  onTap: () => choose(MediaKind.movie),
+                ),
+                MusicPillTab(
+                  key: const ValueKey('media-fix-tv'),
+                  label: l10n.mediaKindTv.toUpperCase(),
+                  selected: _kind == MediaKind.tv,
+                  onTap: () => choose(MediaKind.tv),
+                ),
               ],
             ),
-          ],
-          const SizedBox(height: OrbitSpacing.three),
-          if (_busy) const LinearProgressIndicator(),
+          ),
+          Padding(
+            padding: side,
+            child: MediaSearchField(
+              key: const ValueKey('media-fix-query'),
+              controller: _query,
+              hint: l10n.mediaSearchTitle,
+              onSubmitted: (_) => _search(),
+            ),
+          ),
+          if (_kind == MediaKind.tv)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: MediaField(
+                      controller: _season,
+                      label: l10n.mediaSeasonField,
+                      number: true,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: MediaField(
+                      controller: _episode,
+                      label: l10n.mediaEpisodeField,
+                      number: true,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 14),
           if (_message != null)
-            Text(
-              _message!,
-              style: text.bodyMedium?.copyWith(color: OrbitColors.warning),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+              child: Text(
+                _message!,
+                style:
+                    theme.textTheme.bodyMedium?.copyWith(color: scheme.error),
+              ),
             ),
           for (final title in results)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: SizedBox(
-                width: 40,
-                height: 56,
-                child: MediaArtwork(path: title.posterPath),
+            MediaTile(
+              leading: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: SizedBox(
+                  width: 52,
+                  height: 76,
+                  child: MediaArtwork(path: title.posterPath),
+                ),
               ),
-              title: Text(title.name),
-              subtitle: Text(title.year?.toString() ?? ''),
+              title: title.name,
+              subtitle: title.year?.toString(),
+              trailing: const Padding(
+                padding: EdgeInsets.only(right: 10),
+                child: Icon(Icons.check_rounded),
+              ),
               onTap: () => _pick(title),
             ),
         ],

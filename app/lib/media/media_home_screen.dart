@@ -388,51 +388,6 @@ class _SectionTitle extends StatelessWidget {
   }
 }
 
-/// Posters in a grid that fills the width.
-class PosterGrid extends StatelessWidget {
-  const PosterGrid({
-    super.key,
-    required this.titles,
-    required this.library,
-    required this.onOpen,
-    required this.padding,
-  });
-
-  final List<TitleInfo> titles;
-  final MediaLibrary library;
-  final void Function(TitleInfo title) onOpen;
-  final EdgeInsets padding;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-        builder: (context, box) {
-          const gap = 12.0;
-          final inner = box.maxWidth - padding.horizontal;
-          final columns = (inner / 130).floor().clamp(2, 8);
-          final width = (inner - gap * (columns - 1)) / columns;
-          return GridView.builder(
-            padding: padding,
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: columns,
-              crossAxisSpacing: gap,
-              mainAxisSpacing: 14,
-              mainAxisExtent: PosterCard.posterHeight(width) +
-                  7 +
-                  MediaQuery.textScalerOf(context).scale(44),
-            ),
-            itemCount: titles.length,
-            itemBuilder: (_, index) => PosterCard(
-              width: width,
-              title: titles[index],
-              owned: library.owns(titles[index].key),
-              watched: library.isTitleWatched(titles[index].key),
-              onTap: () => onOpen(titles[index]),
-            ),
-          );
-        },
-      );
-}
-
 /// Every title of one home row.
 class _AllTitlesScreen extends ConsumerWidget {
   const _AllTitlesScreen({required this.label, required this.titles});
@@ -441,32 +396,17 @@ class _AllTitlesScreen extends ConsumerWidget {
   final List<TitleInfo> titles;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final library = ref.watch(mediaLibraryProvider);
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
-      backgroundColor: mediaHeaderColor(scheme),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        title: Text(label, style: roundedSans(24, FontWeight.w800)),
-      ),
-      body: Material(
-        color: scheme.surface,
-        clipBehavior: Clip.antiAlias,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(40)),
-        ),
+  Widget build(BuildContext context, WidgetRef ref) => MediaSheetScaffold(
+        title: label,
         child: PosterGrid(
           titles: titles,
-          library: library,
+          library: ref.watch(mediaLibraryProvider),
           onOpen: (title) => Navigator.of(context).push(
             mediaRoute<void>(MediaDetailScreen(titleKey: title.key)),
           ),
           padding: const EdgeInsets.fromLTRB(18, 22, 18, 32),
         ),
-      ),
-    );
-  }
+      );
 }
 
 /// What was left part-watched, as large cards with a play pill.

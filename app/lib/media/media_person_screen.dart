@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/l10n.dart';
-import '../ui/tokens.dart';
 import 'media_detail_screen.dart';
 import 'media_models.dart';
 import 'media_providers.dart';
@@ -34,9 +33,9 @@ class _MediaPersonScreenState extends ConsumerState<MediaPersonScreen> {
   Widget build(BuildContext context) {
     final library = ref.watch(mediaLibraryProvider);
     final l10n = context.l10n;
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.name)),
-      body: FutureBuilder<List<TitleInfo>>(
+    return MediaSheetScaffold(
+      title: widget.name,
+      child: FutureBuilder<List<TitleInfo>>(
         future: _titles,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
@@ -50,25 +49,13 @@ class _MediaPersonScreenState extends ConsumerState<MediaPersonScreen> {
               ),
             );
           }
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(OrbitSpacing.page),
-            child: Wrap(
-              spacing: OrbitSpacing.three,
-              runSpacing: OrbitSpacing.four,
-              children: [
-                for (final title in titles)
-                  PosterCard(
-                    title: title,
-                    owned: library.owns(title.key),
-                    watched: library.isTitleWatched(title.key),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => MediaDetailScreen(titleKey: title.key),
-                      ),
-                    ),
-                  ),
-              ],
+          return PosterGrid(
+            titles: titles,
+            library: library,
+            onOpen: (title) => Navigator.of(context).push(
+              mediaRoute<void>(MediaDetailScreen(titleKey: title.key)),
             ),
+            padding: const EdgeInsets.fromLTRB(18, 22, 18, 32),
           );
         },
       ),

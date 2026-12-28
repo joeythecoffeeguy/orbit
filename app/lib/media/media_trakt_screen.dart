@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/l10n.dart';
-import '../ui/tokens.dart';
 import 'media_providers.dart';
+import 'media_widgets.dart';
 import 'simkl.dart';
 import 'trakt.dart';
 
@@ -102,79 +102,44 @@ class _MediaTraktScreenState extends ConsumerState<MediaTraktScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final text = Theme.of(context).textTheme;
-    final simkl = _simkl;
     final code = _code;
-    final quiet = text.bodySmall?.copyWith(color: OrbitColors.textSecondary);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Trakt')),
-      body: ListView(
-        padding: const EdgeInsets.all(OrbitSpacing.page),
-        children: [
-          if (_working) const LinearProgressIndicator(),
-          if (simkl.connected) ...[
-            Text(l10n.traktConnected, style: text.titleMedium),
-            const SizedBox(height: OrbitSpacing.two),
-            Text(l10n.traktHow, style: quiet),
-            const SizedBox(height: OrbitSpacing.four),
-            FilledButton(
-              key: const ValueKey('trakt-sync'),
-              onPressed: _working ? null : _sync,
-              child: Text(l10n.simklSyncNow),
+    return MediaConnectPage(
+      keys: 'trakt',
+      name: 'Trakt',
+      working: _working,
+      connected: _simkl.connected,
+      connectedLabel: l10n.traktConnected,
+      how: l10n.traktHow,
+      intro: l10n.traktIntro,
+      fields: [
+        MediaField(
+          key: const ValueKey('trakt-client-id'),
+          controller: _clientId,
+          label: l10n.simklClientId,
+        ),
+        MediaField(
+          key: const ValueKey('trakt-secret'),
+          controller: _secret,
+          label: l10n.traktSecret,
+          obscure: true,
+        ),
+      ],
+      attribution: l10n.traktAttribution,
+      onConnect: _connect,
+      onSync: _sync,
+      onDisconnect: () async {
+        await _simkl.signOut();
+        if (mounted) setState(() => _message = null);
+      },
+      code: code == null
+          ? null
+          : (
+              code: code.userCode,
+              prompt: '${l10n.traktEnterCode}\n${code.page}',
+              openLabel: l10n.traktOpenPage,
+              onOpen: () => ref.read(mediaOpenUrlProvider)(code.page),
             ),
-            TextButton(
-              key: const ValueKey('trakt-disconnect'),
-              onPressed: () async {
-                await simkl.signOut();
-                if (mounted) setState(() => _message = null);
-              },
-              child: Text(l10n.simklDisconnect),
-            ),
-          ] else if (code != null) ...[
-            Text(l10n.traktEnterCode, style: text.bodyMedium),
-            SelectableText('${code.page}', style: quiet),
-            const SizedBox(height: OrbitSpacing.four),
-            SelectableText(
-              code.userCode,
-              key: const ValueKey('trakt-code'),
-              textAlign: TextAlign.center,
-              style: text.displaySmall,
-            ),
-            const SizedBox(height: OrbitSpacing.four),
-            FilledButton(
-              onPressed: () => ref.read(mediaOpenUrlProvider)(code.page),
-              child: Text(l10n.traktOpenPage),
-            ),
-          ] else ...[
-            Text(l10n.traktIntro, style: text.bodyMedium),
-            const SizedBox(height: OrbitSpacing.four),
-            TextField(
-              key: const ValueKey('trakt-client-id'),
-              controller: _clientId,
-              decoration: InputDecoration(labelText: l10n.simklClientId),
-            ),
-            const SizedBox(height: OrbitSpacing.three),
-            TextField(
-              key: const ValueKey('trakt-secret'),
-              controller: _secret,
-              obscureText: true,
-              decoration: InputDecoration(labelText: l10n.traktSecret),
-            ),
-            const SizedBox(height: OrbitSpacing.four),
-            FilledButton(
-              key: const ValueKey('trakt-connect'),
-              onPressed: _working ? null : _connect,
-              child: Text(l10n.simklConnect),
-            ),
-          ],
-          if (_message != null) ...[
-            const SizedBox(height: OrbitSpacing.four),
-            Text(_message!, key: const ValueKey('trakt-message')),
-          ],
-          const SizedBox(height: OrbitSpacing.six),
-          Text(l10n.traktAttribution, style: quiet),
-        ],
-      ),
+      message: _message,
     );
   }
 }

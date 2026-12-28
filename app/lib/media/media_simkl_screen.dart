@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/l10n.dart';
-import '../ui/tokens.dart';
 import 'media_providers.dart';
+import 'media_widgets.dart';
 import 'simkl.dart';
 
 /// Connects a Simkl account and keeps watched marks in step with it.
@@ -99,71 +99,38 @@ class _MediaSimklScreenState extends ConsumerState<MediaSimklScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final text = Theme.of(context).textTheme;
-    final simkl = _simkl;
     final code = _code;
-    final quiet = text.bodySmall?.copyWith(color: OrbitColors.textSecondary);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Simkl')),
-      body: ListView(
-        padding: const EdgeInsets.all(OrbitSpacing.page),
-        children: [
-          if (_working) const LinearProgressIndicator(),
-          if (simkl.connected) ...[
-            Text(l10n.simklConnected, style: text.titleMedium),
-            const SizedBox(height: OrbitSpacing.two),
-            Text(l10n.simklHow, style: quiet),
-            const SizedBox(height: OrbitSpacing.four),
-            FilledButton(
-              key: const ValueKey('simkl-sync'),
-              onPressed: _working ? null : _sync,
-              child: Text(l10n.simklSyncNow),
+    return MediaConnectPage(
+      keys: 'simkl',
+      name: 'Simkl',
+      working: _working,
+      connected: _simkl.connected,
+      connectedLabel: l10n.simklConnected,
+      how: l10n.simklHow,
+      intro: l10n.simklIntro,
+      fields: [
+        MediaField(
+          key: const ValueKey('simkl-client-id'),
+          controller: _clientId,
+          label: l10n.simklClientId,
+        ),
+      ],
+      attribution: l10n.simklAttribution,
+      onConnect: _connect,
+      onSync: _sync,
+      onDisconnect: () async {
+        await _simkl.signOut();
+        if (mounted) setState(() => _message = null);
+      },
+      code: code == null
+          ? null
+          : (
+              code: code.userCode,
+              prompt: l10n.simklEnterCode,
+              openLabel: l10n.simklOpenPage,
+              onOpen: () => ref.read(mediaOpenUrlProvider)(code.page),
             ),
-            TextButton(
-              key: const ValueKey('simkl-disconnect'),
-              onPressed: () async {
-                await simkl.signOut();
-                if (mounted) setState(() => _message = null);
-              },
-              child: Text(l10n.simklDisconnect),
-            ),
-          ] else if (code != null) ...[
-            Text(l10n.simklEnterCode, style: text.bodyMedium),
-            const SizedBox(height: OrbitSpacing.four),
-            SelectableText(
-              code.userCode,
-              key: const ValueKey('simkl-code'),
-              textAlign: TextAlign.center,
-              style: text.displaySmall,
-            ),
-            const SizedBox(height: OrbitSpacing.four),
-            FilledButton(
-              onPressed: () => ref.read(mediaOpenUrlProvider)(code.page),
-              child: Text(l10n.simklOpenPage),
-            ),
-          ] else ...[
-            Text(l10n.simklIntro, style: text.bodyMedium),
-            const SizedBox(height: OrbitSpacing.four),
-            TextField(
-              key: const ValueKey('simkl-client-id'),
-              controller: _clientId,
-              decoration: InputDecoration(labelText: l10n.simklClientId),
-            ),
-            const SizedBox(height: OrbitSpacing.four),
-            FilledButton(
-              key: const ValueKey('simkl-connect'),
-              onPressed: _working ? null : _connect,
-              child: Text(l10n.simklConnect),
-            ),
-          ],
-          if (_message != null) ...[
-            const SizedBox(height: OrbitSpacing.four),
-            Text(_message!, key: const ValueKey('simkl-message')),
-          ],
-          const SizedBox(height: OrbitSpacing.six),
-          Text(l10n.simklAttribution, style: quiet),
-        ],
-      ),
+      message: _message,
     );
   }
 }
