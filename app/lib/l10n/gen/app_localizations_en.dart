@@ -3451,4 +3451,83 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playerNextVideoNote => 'Language and loading choices apply from the next video.';
+
+  @override
+  String get serversTitle => 'Servers';
+
+  @override
+  String get serverAdd => 'Add a server';
+
+  @override
+  String get serverAddress => 'Server address, such as http://192.168.1.20:8096';
+
+  @override
+  String get serverUser => 'User name';
+
+  @override
+  String get serverPassword => 'Password';
+
+  @override
+  String get serverPlexToken => 'X-Plex-Token';
+
+  @override
+  String get serverPasswordNote => 'The password is used once to sign in and is not kept. The server\'s access token is kept on this device, encrypted.';
+
+  @override
+  String get serverPlexNote => 'The token is kept on this device, encrypted. Plex shows it under Get Info, View XML, at the end of the address.';
+
+  @override
+  String get serverBadAddress => 'That is not a web address. Start it with http:// or https://.';
+
+  @override
+  String get serverRefused => 'The server refused the sign-in.';
+
+  @override
+  String get serverOffline => 'Could not reach the server.';
+
+  @override
+  String get serverEmpty => 'Nothing here.';
+
+  @override
+  String get serverNoFile => 'The server gave no file for this.';
+
+  @override
+  String get debridTitle => 'Debrid';
+
+  @override
+  String get debridAbout => 'A debrid account turns the torrent offers of your add-ons into direct links Orbit can play. The key is kept on this device, encrypted, and is sent to that service only.';
+
+  @override
+  String get debridKeyLabel => 'API key';
+
+  @override
+  String get debridConnect => 'Connect';
+
+  @override
+  String get debridDisconnect => 'Disconnect';
+
+  @override
+  String debridConnected(String name) {
+    return 'Connected as $name.';
+  }
+
+  @override
+  String debridUsing(String service) {
+    return 'Using $service';
+  }
+
+  @override
+  String get debridNotSet => 'Not set up';
+
+  @override
+  String get debridBadKey => 'The service refused the key.';
+
+  @override
+  String get debridNotReady => 'Your debrid service does not have this one ready to play.';
+
+  @override
+  String get debridNoFile => 'Nothing in this torrent can be played.';
+
+  @override
+  String get debridOffline => 'Could not reach the debrid service.';
 }

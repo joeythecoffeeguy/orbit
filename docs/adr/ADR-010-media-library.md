@@ -165,3 +165,21 @@ Subtitles gain a text colour and a choice of background, kept with size and
 height. With subtitles from outside the file, "Sync to a line" lists the lines
 around the current moment; the one picked is taken to be spoken now, which sets
 the delay.
+
+## Media servers and debrid
+
+Media can browse Jellyfin, Emby and Plex servers the user signs in to. Jellyfin
+and Emby take a name and password once (`/Users/AuthenticateByName`); only the
+server's access token is kept. Plex takes the server address and an
+X-Plex-Token. Addresses and tokens live in the encrypted settings table under
+`media.servers` and are sent to that server only. Libraries, titles and
+episodes are listed from the server; a file is played as it is on the server
+(no transcoding is asked for) through the same loopback relay add-on streams
+use. Server titles are not merged into the library, watch marks or sync.
+
+A debrid account (Real-Debrid or Premiumize) turns the torrent offers of the
+user's add-ons into direct links. The API key is kept under `media.debrid` in
+the encrypted settings table and sent to that service only. A torrent the
+service does not already hold ready is refused, and on Real-Debrid it is
+removed from the account again, so nothing is left downloading unasked. Orbit
+still has no torrent engine of its own.

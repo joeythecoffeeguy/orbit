@@ -425,6 +425,48 @@ int countOtherStreams(String body) {
   return count;
 }
 
+/// A torrent an add-on offers. Orbit cannot play it itself; a debrid
+/// account can turn it into a plain link.
+class TorrentOffer {
+  const TorrentOffer({
+    required this.infoHash,
+    this.fileIndex,
+    this.name = '',
+    this.detail = '',
+    this.fileName,
+  });
+
+  final String infoHash;
+  final int? fileIndex;
+  final String name;
+  final String detail;
+  final String? fileName;
+}
+
+final _hash = RegExp(r'^[0-9a-fA-F]{40}$|^[a-zA-Z2-7]{32}$');
+
+/// The torrents of an add-on answer.
+List<TorrentOffer> parseTorrents(String body) {
+  final json = jsonDecode(body);
+  final found = <TorrentOffer>[];
+  for (final raw in (json is Map ? json['streams'] : null) as List? ?? []) {
+    if (raw is! Map || _isWeb(_text(raw['url']))) continue;
+    final hash = _text(raw['infoHash']);
+    if (hash == null || !_hash.hasMatch(hash)) continue;
+    final hints = raw['behaviorHints'];
+    found.add(
+      TorrentOffer(
+        infoHash: hash.toLowerCase(),
+        fileIndex: raw['fileIdx'] is int ? raw['fileIdx'] as int : null,
+        name: _text(raw['name']) ?? '',
+        detail: _text(raw['title']) ?? _text(raw['description']) ?? '',
+        fileName: _text(hints is Map ? hints['filename'] : null),
+      ),
+    );
+  }
+  return found;
+}
+
 /// The streams of an add-on answer that are plain web addresses.
 List<LiveStream> parseStreams(String body) {
   final json = jsonDecode(body);
@@ -705,12 +747,18 @@ class LiveTv extends ChangeNotifier {
 
   /// What the add-ons offer for a movie, or for one episode of a show,
   /// known by its IMDb id. [others] counts offers the app cannot play.
-  Future<({List<({LiveSource source, LiveStream stream})> streams, int others})>
-      titleStreams(String imdbId, {int? season, int? episode}) async {
+  /// [torrents] are the torrent offers among them, for a debrid account.
+  Future<
+      ({
+        List<({LiveSource source, LiveStream stream})> streams,
+        int others,
+        List<({LiveSource source, TorrentOffer torrent})> torrents,
+      })> titleStreams(String imdbId, {int? season, int? episode}) async {
     await load();
     final type = season == null ? 'movie' : 'series';
     final id = season == null ? imdbId : '$imdbId:$season:$episode';
     var others = 0;
+    final torrents = <({LiveSource source, TorrentOffer torrent})>[];
     final answers = await Future.wait([
       for (final source in _sources)
         if (source.streamsFor(type))
@@ -718,6 +766,15 @@ class LiveTv extends ChangeNotifier {
             try {
               final body = await _get(_resourceUrl(source, 'stream', type, id));
               others += countOtherStreams(body);
+              for (final torrent in parseTorrents(body)) {
+                if (torrents.every(
+                  (t) =>
+                      t.torrent.infoHash != torrent.infoHash ||
+                      t.torrent.fileIndex != torrent.fileIndex,
+                )) {
+                  torrents.add((source: source, torrent: torrent));
+                }
+              }
               return [
                 for (final stream in parseStreams(body))
                   (source: source, stream: stream),
@@ -741,8 +798,15 @@ class LiveTv extends ChangeNotifier {
         final byPicture = streamPicture(b.stream) - streamPicture(a.stream);
         return byPicture != 0 ? byPicture : order[a]! - order[b]!;
       });
+      int picture(TorrentOffer t) =>
+          streamPicture(LiveStream(url: '', name: t.name, detail: t.detail));
+      final place = {for (final (i, t) in torrents.indexed) t: i};
+      torrents.sort((a, b) {
+        final byPicture = picture(b.torrent) - picture(a.torrent);
+        return byPicture != 0 ? byPicture : place[a]! - place[b]!;
+      });
     }
-    return (streams: streams, others: others);
+    return (streams: streams, others: others, torrents: torrents);
   }
 
   List<({LiveSource source, LiveChannel channel})> get favourites => [

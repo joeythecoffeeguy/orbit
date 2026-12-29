@@ -21,6 +21,7 @@ import 'media_trakt_screen.dart';
 import 'media_library.dart';
 import 'media_player_options_screen.dart';
 import 'media_providers.dart';
+import 'media_server_screens.dart';
 import '../viewer/player_options.dart';
 import 'media_models.dart';
 import 'media_widgets.dart';
@@ -228,6 +229,12 @@ class _MediaHomeScreenState extends ConsumerState<MediaHomeScreen> {
                     label: l10n.profilesTitle,
                     selected: false,
                     onTap: () => _open(const MediaProfilesScreen()),
+                  ),
+                  MusicPillTab(
+                    key: const ValueKey('media-servers'),
+                    label: l10n.serversTitle,
+                    selected: false,
+                    onTap: () => _open(const MediaServersScreen()),
                   ),
                   MusicPillTab(
                     key: const ValueKey('media-playback'),

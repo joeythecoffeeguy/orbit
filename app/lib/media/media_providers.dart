@@ -12,7 +12,10 @@ import '../l10n/l10n.dart';
 import '../transfers/foreground_service.dart';
 import 'live_proxy.dart';
 import 'media_downloads.dart';
+import 'debrid.dart';
 import 'live_tv.dart';
+import 'media_http.dart';
+import 'media_servers.dart';
 import 'media_extras.dart';
 import 'media_library.dart';
 
@@ -67,6 +70,25 @@ final mediaDownloadsProvider = ChangeNotifierProvider<MediaDownloads>(
           ),
   ),
 );
+
+/// The user's own debrid account, for torrent offers.
+final debridProvider = ChangeNotifierProvider<Debrid>(
+  (ref) => Debrid(
+    db: ref.watch(databaseProvider),
+    http: ref.watch(mediaHttpProvider),
+  )..load(),
+);
+
+/// Jellyfin, Emby and Plex servers.
+final mediaServersProvider = ChangeNotifierProvider<MediaServers>(
+  (ref) => MediaServers(
+    db: ref.watch(databaseProvider),
+    http: ref.watch(mediaHttpProvider),
+  )..load(),
+);
+
+/// Web requests; replaced in tests.
+final mediaHttpProvider = Provider<HttpCall>((ref) => httpCall);
 
 /// The relay live streams are played through.
 final liveProxyProvider = Provider<LiveProxy>((ref) {

@@ -6396,6 +6396,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Language and loading choices apply from the next video.'**
   String get playerNextVideoNote;
+
+  /// No description provided for @serversTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Servers'**
+  String get serversTitle;
+
+  /// No description provided for @serverAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a server'**
+  String get serverAdd;
+
+  /// No description provided for @serverAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Server address, such as http://192.168.1.20:8096'**
+  String get serverAddress;
+
+  /// No description provided for @serverUser.
+  ///
+  /// In en, this message translates to:
+  /// **'User name'**
+  String get serverUser;
+
+  /// No description provided for @serverPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get serverPassword;
+
+  /// No description provided for @serverPlexToken.
+  ///
+  /// In en, this message translates to:
+  /// **'X-Plex-Token'**
+  String get serverPlexToken;
+
+  /// No description provided for @serverPasswordNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The password is used once to sign in and is not kept. The server\'s access token is kept on this device, encrypted.'**
+  String get serverPasswordNote;
+
+  /// No description provided for @serverPlexNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The token is kept on this device, encrypted. Plex shows it under Get Info, View XML, at the end of the address.'**
+  String get serverPlexNote;
+
+  /// No description provided for @serverBadAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'That is not a web address. Start it with http:// or https://.'**
+  String get serverBadAddress;
+
+  /// No description provided for @serverRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused the sign-in.'**
+  String get serverRefused;
+
+  /// No description provided for @serverOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the server.'**
+  String get serverOffline;
+
+  /// No description provided for @serverEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here.'**
+  String get serverEmpty;
+
+  /// No description provided for @serverNoFile.
+  ///
+  /// In en, this message translates to:
+  /// **'The server gave no file for this.'**
+  String get serverNoFile;
+
+  /// No description provided for @debridTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Debrid'**
+  String get debridTitle;
+
+  /// No description provided for @debridAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'A debrid account turns the torrent offers of your add-ons into direct links Orbit can play. The key is kept on this device, encrypted, and is sent to that service only.'**
+  String get debridAbout;
+
+  /// No description provided for @debridKeyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'API key'**
+  String get debridKeyLabel;
+
+  /// No description provided for @debridConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get debridConnect;
+
+  /// No description provided for @debridDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get debridDisconnect;
+
+  /// No description provided for @debridConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected as {name}.'**
+  String debridConnected(String name);
+
+  /// No description provided for @debridUsing.
+  ///
+  /// In en, this message translates to:
+  /// **'Using {service}'**
+  String debridUsing(String service);
+
+  /// No description provided for @debridNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set up'**
+  String get debridNotSet;
+
+  /// No description provided for @debridBadKey.
+  ///
+  /// In en, this message translates to:
+  /// **'The service refused the key.'**
+  String get debridBadKey;
+
+  /// No description provided for @debridNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Your debrid service does not have this one ready to play.'**
+  String get debridNotReady;
+
+  /// No description provided for @debridNoFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in this torrent can be played.'**
+  String get debridNoFile;
+
+  /// No description provided for @debridOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the debrid service.'**
+  String get debridOffline;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

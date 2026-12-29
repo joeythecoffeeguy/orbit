@@ -15,6 +15,7 @@ import '../viewer/media_view.dart';
 import 'live_proxy.dart';
 import 'live_tv.dart';
 import 'media_providers.dart';
+import 'media_server_screens.dart';
 import 'media_widgets.dart';
 
 String _problemText(BuildContext context, Object error) {
@@ -723,6 +724,15 @@ class _LiveSourcesScreenState extends ConsumerState<LiveSourcesScreen> {
               ),
             ),
           if (live.findsTitles) ...[
+            MediaTile(
+              key: const ValueKey('addon-debrid'),
+              leading: const MediaBadge(Icons.cloud_download_rounded),
+              title: l10n.debridTitle,
+              subtitle:
+                  ref.watch(debridProvider).kind?.label ?? l10n.debridNotSet,
+              onTap: () => Navigator.of(context)
+                  .push(mediaRoute<void>(const MediaDebridScreen())),
+            ),
             SwitchListTile(
               key: const ValueKey('addon-best-first'),
               contentPadding: const EdgeInsets.symmetric(horizontal: 28),

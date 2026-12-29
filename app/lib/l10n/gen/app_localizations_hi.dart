@@ -3451,4 +3451,83 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get playerNextVideoNote => 'भाषा और लोडिंग के विकल्प अगले वीडियो से लागू होंगे।';
+
+  @override
+  String get serversTitle => 'सर्वर';
+
+  @override
+  String get serverAdd => 'सर्वर जोड़ें';
+
+  @override
+  String get serverAddress => 'सर्वर का पता, जैसे http://192.168.1.20:8096';
+
+  @override
+  String get serverUser => 'उपयोगकर्ता नाम';
+
+  @override
+  String get serverPassword => 'पासवर्ड';
+
+  @override
+  String get serverPlexToken => 'X-Plex-Token';
+
+  @override
+  String get serverPasswordNote => 'पासवर्ड केवल एक बार साइन इन के लिए इस्तेमाल होता है और रखा नहीं जाता। सर्वर का एक्सेस टोकन इस डिवाइस पर एन्क्रिप्ट करके रखा जाता है।';
+
+  @override
+  String get serverPlexNote => 'टोकन इस डिवाइस पर एन्क्रिप्ट करके रखा जाता है। Plex इसे Get Info, View XML में पते के अंत में दिखाता है।';
+
+  @override
+  String get serverBadAddress => 'यह वेब पता नहीं है। इसे http:// या https:// से शुरू करें।';
+
+  @override
+  String get serverRefused => 'सर्वर ने साइन इन अस्वीकार कर दिया।';
+
+  @override
+  String get serverOffline => 'सर्वर से संपर्क नहीं हो सका।';
+
+  @override
+  String get serverEmpty => 'यहाँ कुछ नहीं है।';
+
+  @override
+  String get serverNoFile => 'सर्वर ने इसके लिए कोई फ़ाइल नहीं दी।';
+
+  @override
+  String get debridTitle => 'डीब्रिड';
+
+  @override
+  String get debridAbout => 'डीब्रिड खाता आपके ऐड-ऑन के टोरेंट प्रस्तावों को सीधे लिंक में बदलता है जिन्हें Orbit चला सकता है। कुंजी इस डिवाइस पर एन्क्रिप्ट करके रखी जाती है और केवल उसी सेवा को भेजी जाती है।';
+
+  @override
+  String get debridKeyLabel => 'API कुंजी';
+
+  @override
+  String get debridConnect => 'कनेक्ट करें';
+
+  @override
+  String get debridDisconnect => 'डिस्कनेक्ट करें';
+
+  @override
+  String debridConnected(String name) {
+    return '$name के रूप में कनेक्ट हुआ।';
+  }
+
+  @override
+  String debridUsing(String service) {
+    return '$service का उपयोग हो रहा है';
+  }
+
+  @override
+  String get debridNotSet => 'सेट नहीं है';
+
+  @override
+  String get debridBadKey => 'सेवा ने कुंजी अस्वीकार कर दी।';
+
+  @override
+  String get debridNotReady => 'आपकी डीब्रिड सेवा के पास यह चलाने के लिए तैयार नहीं है।';
+
+  @override
+  String get debridNoFile => 'इस टोरेंट में चलाने लायक कुछ नहीं है।';
+
+  @override
+  String get debridOffline => 'डीब्रिड सेवा से संपर्क नहीं हो सका।';
 }

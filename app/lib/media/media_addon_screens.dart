@@ -17,6 +17,7 @@ import 'media_downloads.dart';
 import 'media_library.dart';
 import 'media_models.dart';
 import 'media_providers.dart';
+import 'media_server_screens.dart';
 import 'media_widgets.dart';
 
 /// Where playback of a title from an add-on is remembered, streamed or
@@ -128,7 +129,11 @@ class _StreamsSheet extends ConsumerStatefulWidget {
 
 class _StreamsSheetState extends ConsumerState<_StreamsSheet> {
   List<({LiveSource source, LiveStream stream})>? _streams;
+  List<({LiveSource source, TorrentOffer torrent})> _torrents = const [];
   int _others = 0;
+
+  /// The torrent offer a debrid link is being fetched for.
+  int? _resolving;
 
   String get _nodeId => addonNodeId(
         widget.title.key,
@@ -163,6 +168,7 @@ class _StreamsSheetState extends ConsumerState<_StreamsSheet> {
         if (!mounted) return;
         setState(() {
           _streams = found.streams;
+          _torrents = found.torrents;
           _others = found.others;
         });
         final live = ref.read(liveTvProvider);
@@ -210,6 +216,25 @@ class _StreamsSheetState extends ConsumerState<_StreamsSheet> {
     );
   }
 
+  Future<void> _playTorrent(int index) async {
+    if (_resolving != null) return;
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _resolving = index);
+    try {
+      final stream =
+          await ref.read(debridProvider).resolve(_torrents[index].torrent);
+      if (!mounted) return;
+      _play(stream);
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() => _resolving = null);
+      messenger.showSnackBar(
+        SnackBar(content: Text(debridProblemText(l10n, error))),
+      );
+    }
+  }
+
   Future<void> _download(LiveStream stream) async {
     final messenger = ScaffoldMessenger.of(context);
     final started = context.l10n.downloadStarted;
@@ -233,6 +258,7 @@ class _StreamsSheetState extends ConsumerState<_StreamsSheet> {
     final downloads = ref.watch(mediaDownloadsProvider);
     final kept = downloads.forNode(_nodeId);
     final streams = _streams;
+    final debrid = ref.watch(debridProvider).kind;
     Widget note(String text) => Padding(
           padding: const EdgeInsets.fromLTRB(28, 8, 28, 8),
           child: Text(
@@ -297,7 +323,29 @@ class _StreamsSheetState extends ConsumerState<_StreamsSheet> {
                   ),
                   onTap: () => _play(found.stream),
                 ),
-              if (streams.isEmpty)
+              if (debrid != null)
+                for (final (index, found) in _torrents.indexed)
+                  MediaTile(
+                    key: ValueKey('addon-debrid-$index'),
+                    leading: const MediaBadge(Icons.cloud_download_rounded),
+                    title: found.torrent.name.isEmpty
+                        ? found.source.name
+                        : found.torrent.name.replaceAll('\n', ' · '),
+                    subtitle: [
+                      if (found.torrent.detail.isNotEmpty) found.torrent.detail,
+                      '${debrid.label} · ${found.source.name}',
+                    ].join('\n'),
+                    subtitleLines: 4,
+                    trailing: _resolving == index
+                        ? const SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : null,
+                    onTap: () => _playTorrent(index),
+                  ),
+              if (streams.isEmpty && (debrid == null || _torrents.isEmpty))
                 note(
                   widget.imdbId == null
                       ? l10n.addonNoId
@@ -305,7 +353,25 @@ class _StreamsSheetState extends ConsumerState<_StreamsSheet> {
                           ? l10n.addonNone
                           : l10n.addonNoAddons,
                 ),
-              if (_others > 0) note(l10n.addonOthers(_others)),
+              if (debrid == null && _others > 0) ...[
+                note(l10n.addonOthers(_others)),
+                if (_torrents.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(28, 4, 28, 8),
+                    child: MediaPill(
+                      key: const ValueKey('addon-debrid-setup'),
+                      icon: Icons.cloud_download_rounded,
+                      label: l10n.debridTitle,
+                      height: 56,
+                      onPressed: () {
+                        final navigator = Navigator.of(context)..pop();
+                        unawaited(
+                          navigator.push(mediaRoute(const MediaDebridScreen())),
+                        );
+                      },
+                    ),
+                  ),
+              ],
               if (streams.isEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(28, 8, 28, 0),

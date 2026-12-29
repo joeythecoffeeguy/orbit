@@ -3451,4 +3451,83 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get playerNextVideoNote => 'El idioma y la carga se aplican desde el siguiente vídeo.';
+
+  @override
+  String get serversTitle => 'Servidores';
+
+  @override
+  String get serverAdd => 'Añadir un servidor';
+
+  @override
+  String get serverAddress => 'Dirección del servidor, como http://192.168.1.20:8096';
+
+  @override
+  String get serverUser => 'Nombre de usuario';
+
+  @override
+  String get serverPassword => 'Contraseña';
+
+  @override
+  String get serverPlexToken => 'X-Plex-Token';
+
+  @override
+  String get serverPasswordNote => 'La contraseña se usa una vez para iniciar sesión y no se guarda. El token de acceso del servidor se guarda cifrado en este dispositivo.';
+
+  @override
+  String get serverPlexNote => 'El token se guarda cifrado en este dispositivo. Plex lo muestra en Obtener información, Ver XML, al final de la dirección.';
+
+  @override
+  String get serverBadAddress => 'Eso no es una dirección web. Empieza con http:// o https://.';
+
+  @override
+  String get serverRefused => 'El servidor rechazó el inicio de sesión.';
+
+  @override
+  String get serverOffline => 'No se pudo conectar con el servidor.';
+
+  @override
+  String get serverEmpty => 'No hay nada aquí.';
+
+  @override
+  String get serverNoFile => 'El servidor no dio ningún archivo para esto.';
+
+  @override
+  String get debridTitle => 'Debrid';
+
+  @override
+  String get debridAbout => 'Una cuenta debrid convierte las ofertas de torrent de tus complementos en enlaces directos que Orbit puede reproducir. La clave se guarda cifrada en este dispositivo y solo se envía a ese servicio.';
+
+  @override
+  String get debridKeyLabel => 'Clave de API';
+
+  @override
+  String get debridConnect => 'Conectar';
+
+  @override
+  String get debridDisconnect => 'Desconectar';
+
+  @override
+  String debridConnected(String name) {
+    return 'Conectado como $name.';
+  }
+
+  @override
+  String debridUsing(String service) {
+    return 'Usando $service';
+  }
+
+  @override
+  String get debridNotSet => 'Sin configurar';
+
+  @override
+  String get debridBadKey => 'El servicio rechazó la clave.';
+
+  @override
+  String get debridNotReady => 'Tu servicio debrid no tiene este listo para reproducir.';
+
+  @override
+  String get debridNoFile => 'Nada de este torrent se puede reproducir.';
+
+  @override
+  String get debridOffline => 'No se pudo conectar con el servicio debrid.';
 }
