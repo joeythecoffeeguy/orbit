@@ -307,12 +307,19 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    for (final key in ['channels', 'servers', 'debrid', 'simkl']) {
+    for (final key in [
+      'channels',
+      'servers',
+      'debrid',
+      'usenet',
+      'torrents',
+      'simkl',
+    ]) {
       await tester.scrollUntilVisible(
         find.byKey(ValueKey('settings-$key')),
         200,
       );
-      if (key == 'debrid') expect(find.text('Not set up'), findsOneWidget);
+      if (key == 'usenet') expect(find.text('Not set up'), findsNWidgets(2));
     }
     final playback = find.byKey(const ValueKey('settings-playback'));
     await tester.scrollUntilVisible(playback, 200);
@@ -327,9 +334,11 @@ void main() {
     expect(find.byKey(const ValueKey('settings-update')), findsOneWidget);
     await tester.tap(changes);
     await tester.pumpAndSettle();
-    expect(find.text('VERSION 0.57.0'), findsOneWidget);
+    expect(find.text('VERSION 0.58.0'), findsOneWidget);
     expect(
-        find.text('Updates and this list in Media settings'), findsOneWidget);
+      find.text('Usenet playback with your own provider and indexer'),
+      findsOneWidget,
+    );
   });
 }
 

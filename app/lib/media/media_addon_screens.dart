@@ -19,6 +19,9 @@ import 'media_models.dart';
 import 'media_home_layout.dart';
 import 'media_providers.dart';
 import 'media_server_screens.dart';
+import 'media_usenet_screen.dart';
+import 'torrent_play.dart';
+import 'usenet.dart';
 import 'media_widgets.dart';
 
 /// Where playback of a title from an add-on is remembered, streamed or
@@ -136,6 +139,10 @@ class _StreamsSheetState extends ConsumerState<_StreamsSheet> {
   /// The torrent offer a debrid link is being fetched for.
   int? _resolving;
 
+  /// What the Usenet indexer lists, and the one being opened.
+  List<UsenetRelease> _releases = const [];
+  int? _opening;
+
   String get _nodeId => addonNodeId(
         widget.title.key,
         season: widget.season,
@@ -161,6 +168,25 @@ class _StreamsSheetState extends ConsumerState<_StreamsSheet> {
       _streams = const [];
       return;
     }
+    final usenet = ref.read(usenetProvider);
+    unawaited(
+      usenet
+          .load()
+          .then(
+            (_) => usenet.find(
+              imdb,
+              title: widget.title.name,
+              season: widget.season,
+              episode: widget.episode,
+            ),
+          )
+          .then(
+        (found) {
+          if (mounted) setState(() => _releases = found.take(30).toList());
+        },
+        onError: (Object _) {},
+      ),
+    );
     unawaited(
       ref
           .read(liveTvProvider)
@@ -182,8 +208,12 @@ class _StreamsSheetState extends ConsumerState<_StreamsSheet> {
   }
 
   void _play(LiveStream stream) {
-    final navigator = Navigator.of(context);
     final proxy = ref.read(liveProxyProvider);
+    _playFrom(() => proxy.open(stream));
+  }
+
+  void _playFrom(Future<MediaStreamHandle> Function() open) {
+    final navigator = Navigator.of(context);
     final name = _name;
     final node = _nodeId;
     final watch = _watchKey;
@@ -205,7 +235,7 @@ class _StreamsSheetState extends ConsumerState<_StreamsSheet> {
             name: name,
             nodeId: node,
             watchKey: watch,
-            open: () => proxy.open(stream),
+            open: open,
           ),
         ),
       )
@@ -222,16 +252,59 @@ class _StreamsSheetState extends ConsumerState<_StreamsSheet> {
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _resolving = index);
+    final offer = _torrents[index].torrent;
+    final debrid = ref.read(debridProvider);
+    final direct = ref.read(torrentPlayProvider);
     try {
-      final stream =
-          await ref.read(debridProvider).resolve(_torrents[index].torrent);
-      if (!mounted) return;
-      _play(stream);
+      if (debrid.kind != null) {
+        try {
+          final stream = await debrid.resolve(offer);
+          if (!mounted) return;
+          _play(stream);
+          return;
+        } on Object {
+          // Not held ready by the debrid; fetched directly when allowed.
+          if (!direct.on) rethrow;
+        }
+      }
+      final handle = await direct.open(offer);
+      if (!mounted) {
+        await handle.stop();
+        return;
+      }
+      _playFrom(() async => handle);
     } on Object catch (error) {
       if (!mounted) return;
       setState(() => _resolving = null);
       messenger.showSnackBar(
-        SnackBar(content: Text(debridProblemText(l10n, error))),
+        SnackBar(
+          content: Text(
+            error is TorrentException
+                ? torrentProblemText(l10n, error)
+                : debridProblemText(l10n, error),
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _playRelease(int index) async {
+    if (_opening != null) return;
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _opening = index);
+    try {
+      final handle = await ref.read(usenetProvider).open(_releases[index]);
+      if (!mounted) {
+        await handle.stop();
+        return;
+      }
+      _playFrom(() async => handle);
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() => _opening = null);
+      messenger.showSnackBar(
+        SnackBar(content: Text(usenetProblemText(l10n, error))),
       );
     }
   }
@@ -260,6 +333,7 @@ class _StreamsSheetState extends ConsumerState<_StreamsSheet> {
     final kept = downloads.forNode(_nodeId);
     final streams = _streams;
     final debrid = ref.watch(debridProvider).kind;
+    final direct = ref.watch(torrentPlayProvider).on;
     Widget note(String text) => Padding(
           padding: const EdgeInsets.fromLTRB(28, 8, 28, 8),
           child: Text(
@@ -324,17 +398,45 @@ class _StreamsSheetState extends ConsumerState<_StreamsSheet> {
                   ),
                   onTap: () => _play(found.stream),
                 ),
-              if (debrid != null)
+              for (final (index, release) in _releases.indexed)
+                MediaTile(
+                  key: ValueKey('addon-usenet-$index'),
+                  leading: const MediaBadge(Icons.newspaper_rounded),
+                  title: release.title,
+                  subtitle: [
+                    if (release.size > 0) mediaSize(release.size),
+                    l10n.usenetTitle,
+                  ].join(' · '),
+                  subtitleLines: 2,
+                  trailing: _opening == index
+                      ? const SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : null,
+                  onTap: () => _playRelease(index),
+                ),
+              if (debrid != null || direct)
                 for (final (index, found) in _torrents.indexed)
                   MediaTile(
-                    key: ValueKey('addon-debrid-$index'),
-                    leading: const MediaBadge(Icons.cloud_download_rounded),
+                    key: ValueKey(
+                      debrid != null
+                          ? 'addon-debrid-$index'
+                          : 'addon-torrent-$index',
+                    ),
+                    leading: MediaBadge(
+                      debrid != null
+                          ? Icons.cloud_download_rounded
+                          : Icons.hub_rounded,
+                    ),
                     title: found.torrent.name.isEmpty
                         ? found.source.name
                         : found.torrent.name.replaceAll('\n', ' · '),
                     subtitle: [
                       if (found.torrent.detail.isNotEmpty) found.torrent.detail,
-                      '${debrid.label} · ${found.source.name}',
+                      '${debrid?.label ?? l10n.torrentLabel} · '
+                          '${found.source.name}',
                     ].join('\n'),
                     subtitleLines: 4,
                     trailing: _resolving == index
@@ -346,7 +448,9 @@ class _StreamsSheetState extends ConsumerState<_StreamsSheet> {
                         : null,
                     onTap: () => _playTorrent(index),
                   ),
-              if (streams.isEmpty && (debrid == null || _torrents.isEmpty))
+              if (streams.isEmpty &&
+                  _releases.isEmpty &&
+                  ((debrid == null && !direct) || _torrents.isEmpty))
                 note(
                   widget.imdbId == null
                       ? l10n.addonNoId
@@ -354,7 +458,7 @@ class _StreamsSheetState extends ConsumerState<_StreamsSheet> {
                           ? l10n.addonNone
                           : l10n.addonNoAddons,
                 ),
-              if (debrid == null && _others > 0) ...[
+              if (debrid == null && !direct && _others > 0) ...[
                 note(l10n.addonOthers(_others)),
                 if (_torrents.isNotEmpty)
                   Padding(

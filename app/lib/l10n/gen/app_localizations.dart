@@ -6864,6 +6864,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Brought in Orbit 0.33.4, with the side drawer'**
   String get changes050;
+
+  /// No description provided for @usenetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Usenet'**
+  String get usenetTitle;
+
+  /// No description provided for @usenetProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider'**
+  String get usenetProvider;
+
+  /// No description provided for @usenetProviderNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The news server you pay for. Your password is kept encrypted on this device and sent to that server only.'**
+  String get usenetProviderNote;
+
+  /// No description provided for @usenetHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Server address'**
+  String get usenetHost;
+
+  /// No description provided for @usenetPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Port'**
+  String get usenetPort;
+
+  /// No description provided for @usenetUser.
+  ///
+  /// In en, this message translates to:
+  /// **'User name'**
+  String get usenetUser;
+
+  /// No description provided for @usenetPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get usenetPassword;
+
+  /// No description provided for @usenetConnections.
+  ///
+  /// In en, this message translates to:
+  /// **'Connections'**
+  String get usenetConnections;
+
+  /// No description provided for @usenetTls.
+  ///
+  /// In en, this message translates to:
+  /// **'Secure connection (TLS)'**
+  String get usenetTls;
+
+  /// No description provided for @usenetLines.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} connections'**
+  String usenetLines(int count);
+
+  /// No description provided for @usenetConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in to the provider.'**
+  String get usenetConnected;
+
+  /// No description provided for @usenetIndexer.
+  ///
+  /// In en, this message translates to:
+  /// **'Indexer'**
+  String get usenetIndexer;
+
+  /// No description provided for @usenetIndexerNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A Newznab indexer finds releases for a movie or episode. Use the address and API key from your indexer account.'**
+  String get usenetIndexerNote;
+
+  /// No description provided for @usenetIndexerAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Indexer address'**
+  String get usenetIndexerAddress;
+
+  /// No description provided for @usenetIndexerAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add indexer'**
+  String get usenetIndexerAdd;
+
+  /// No description provided for @usenetIndexerAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'The indexer answered.'**
+  String get usenetIndexerAdded;
+
+  /// No description provided for @usenetBadAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'The name, password or key was refused.'**
+  String get usenetBadAccount;
+
+  /// No description provided for @usenetOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the server.'**
+  String get usenetOffline;
+
+  /// No description provided for @usenetMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Parts of this release are gone from the provider. Try another one.'**
+  String get usenetMissing;
+
+  /// No description provided for @usenetPacked.
+  ///
+  /// In en, this message translates to:
+  /// **'This release is compressed or locked with a password and cannot be played directly.'**
+  String get usenetPacked;
+
+  /// No description provided for @usenetNoFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in this release can be played.'**
+  String get usenetNoFile;
+
+  /// No description provided for @torrentDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Play torrents directly'**
+  String get torrentDirect;
+
+  /// No description provided for @torrentDirectNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Without a debrid account. Others sharing the torrent can see your IP address.'**
+  String get torrentDirectNote;
+
+  /// No description provided for @torrentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Torrent'**
+  String get torrentLabel;
+
+  /// No description provided for @torrentNoPeers.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody answered for this torrent. Try another one.'**
+  String get torrentNoPeers;
+
+  /// No description provided for @torrentNoFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in this torrent can be played.'**
+  String get torrentNoFile;
+
+  /// No description provided for @torrentUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Torrents cannot be played on this device.'**
+  String get torrentUnavailable;
+
+  /// No description provided for @changes058.
+  ///
+  /// In en, this message translates to:
+  /// **'Torrents can play directly, without a debrid account\nUsenet playback with your own provider and indexer'**
+  String get changes058;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

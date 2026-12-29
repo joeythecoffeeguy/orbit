@@ -16,6 +16,8 @@ import 'debrid.dart';
 import 'live_tv.dart';
 import 'media_http.dart';
 import 'media_servers.dart';
+import 'torrent_play.dart';
+import 'usenet.dart';
 import 'watch_party.dart';
 import 'media_extras.dart';
 import 'media_library.dart';
@@ -91,6 +93,19 @@ final debridProvider = ChangeNotifierProvider<Debrid>(
 /// Jellyfin, Emby and Plex servers.
 final mediaServersProvider = ChangeNotifierProvider<MediaServers>(
   (ref) => MediaServers(
+    db: ref.watch(databaseProvider),
+    http: ref.watch(mediaHttpProvider),
+  )..load(),
+);
+
+/// Torrents played straight from the swarm.
+final torrentPlayProvider = ChangeNotifierProvider<TorrentPlay>(
+  (ref) => TorrentPlay(db: ref.watch(databaseProvider))..load(),
+);
+
+/// The user's Usenet provider and indexer.
+final usenetProvider = ChangeNotifierProvider<Usenet>(
+  (ref) => Usenet(
     db: ref.watch(databaseProvider),
     http: ref.watch(mediaHttpProvider),
   )..load(),

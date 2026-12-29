@@ -434,8 +434,11 @@ class TorrentOffer {
     this.name = '',
     this.detail = '',
     this.fileName,
+    this.trackers = const [],
   });
 
+  /// Trackers the add-on names for it.
+  final List<String> trackers;
   final String infoHash;
   final int? fileIndex;
   final String name;
@@ -461,6 +464,13 @@ List<TorrentOffer> parseTorrents(String body) {
         name: _text(raw['name']) ?? '',
         detail: _text(raw['title']) ?? _text(raw['description']) ?? '',
         fileName: _text(hints is Map ? hints['filename'] : null),
+        trackers: [
+          for (final source in raw['sources'] is List
+              ? raw['sources'] as List
+              : const <Object?>[])
+            if (source is String && source.startsWith('tracker:'))
+              source.substring(8),
+        ],
       ),
     );
   }

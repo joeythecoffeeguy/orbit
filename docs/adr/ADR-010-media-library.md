@@ -201,3 +201,23 @@ background for them. Each episode is told about once.
 
 The Media home can hide any of its rows and draw posters in three sizes
 (`media.homelayout`). Colours stay Orbit's own.
+
+## Torrent and Usenet playback (0.58.0)
+
+Both end in the same place: a `RangeSource` served on 127.0.0.1 behind a
+random token (`range_server.dart`), so the native player and its
+loopback-only guard are unchanged.
+
+- **Torrents** (`torrent_play.dart`, `TorrentEngine.kt`): libtorrent4j
+  fetches the chosen file in playing order into the app cache. Dart asks
+  the engine to `ensure` a byte range before reading it from disk. Files
+  are deleted when playback stops. Off by default, because peers see the
+  device's address; a debrid account is still tried first when set.
+- **Usenet** (`usenet_engine.dart`, `usenet.dart`): written in Dart. A
+  Newznab indexer finds releases; the NZB's articles are fetched over
+  NNTP, yEnc decoded and served by range. Videos posted as they are and
+  videos stored uncompressed in RAR4/RAR5 volumes play; compressed or
+  password-locked archives are refused with a clear message.
+
+The provider password and indexer key live only in the encrypted settings
+table. No indexer, provider or tracker is bundled.

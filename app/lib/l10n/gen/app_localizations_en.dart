@@ -3699,4 +3699,90 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get changes050 => 'Brought in Orbit 0.33.4, with the side drawer';
+
+  @override
+  String get usenetTitle => 'Usenet';
+
+  @override
+  String get usenetProvider => 'Provider';
+
+  @override
+  String get usenetProviderNote => 'The news server you pay for. Your password is kept encrypted on this device and sent to that server only.';
+
+  @override
+  String get usenetHost => 'Server address';
+
+  @override
+  String get usenetPort => 'Port';
+
+  @override
+  String get usenetUser => 'User name';
+
+  @override
+  String get usenetPassword => 'Password';
+
+  @override
+  String get usenetConnections => 'Connections';
+
+  @override
+  String get usenetTls => 'Secure connection (TLS)';
+
+  @override
+  String usenetLines(int count) {
+    return '$count connections';
+  }
+
+  @override
+  String get usenetConnected => 'Signed in to the provider.';
+
+  @override
+  String get usenetIndexer => 'Indexer';
+
+  @override
+  String get usenetIndexerNote => 'A Newznab indexer finds releases for a movie or episode. Use the address and API key from your indexer account.';
+
+  @override
+  String get usenetIndexerAddress => 'Indexer address';
+
+  @override
+  String get usenetIndexerAdd => 'Add indexer';
+
+  @override
+  String get usenetIndexerAdded => 'The indexer answered.';
+
+  @override
+  String get usenetBadAccount => 'The name, password or key was refused.';
+
+  @override
+  String get usenetOffline => 'Could not reach the server.';
+
+  @override
+  String get usenetMissing => 'Parts of this release are gone from the provider. Try another one.';
+
+  @override
+  String get usenetPacked => 'This release is compressed or locked with a password and cannot be played directly.';
+
+  @override
+  String get usenetNoFile => 'Nothing in this release can be played.';
+
+  @override
+  String get torrentDirect => 'Play torrents directly';
+
+  @override
+  String get torrentDirectNote => 'Without a debrid account. Others sharing the torrent can see your IP address.';
+
+  @override
+  String get torrentLabel => 'Torrent';
+
+  @override
+  String get torrentNoPeers => 'Nobody answered for this torrent. Try another one.';
+
+  @override
+  String get torrentNoFile => 'Nothing in this torrent can be played.';
+
+  @override
+  String get torrentUnavailable => 'Torrents cannot be played on this device.';
+
+  @override
+  String get changes058 => 'Torrents can play directly, without a debrid account\nUsenet playback with your own provider and indexer';
 }

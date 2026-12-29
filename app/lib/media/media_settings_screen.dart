@@ -18,6 +18,7 @@ import 'media_review_screen.dart';
 import 'media_server_screens.dart';
 import 'media_simkl_screen.dart';
 import 'media_trakt_screen.dart';
+import 'media_usenet_screen.dart';
 import 'media_widgets.dart';
 import 'watch_party.dart';
 
@@ -75,6 +76,8 @@ class MediaSettingsScreen extends ConsumerWidget {
     final library = ref.watch(mediaLibraryProvider);
     final servers = ref.watch(mediaServersProvider).servers.length;
     final debrid = ref.watch(debridProvider).kind;
+    final usenet = ref.watch(usenetProvider);
+    final torrents = ref.watch(torrentPlayProvider);
     final party = ref.watch(watchPartyProvider);
     final notices = ref.watch(episodeNoticesProvider);
     void open(Widget screen) =>
@@ -137,6 +140,23 @@ class MediaSettingsScreen extends ConsumerWidget {
                 title: l10n.debridTitle,
                 value: debrid?.label ?? l10n.debridNotSet,
                 onTap: () => open(const MediaDebridScreen()),
+              ),
+              MediaRow(
+                key: const ValueKey('settings-usenet'),
+                icon: Icons.newspaper_rounded,
+                title: l10n.usenetTitle,
+                value: usenet.ready
+                    ? Uri.parse(usenet.indexer).host
+                    : l10n.debridNotSet,
+                onTap: () => open(const MediaUsenetScreen()),
+              ),
+              MediaSwitchRow(
+                key: const ValueKey('settings-torrents'),
+                icon: Icons.hub_rounded,
+                title: l10n.torrentDirect,
+                subtitle: l10n.torrentDirectNote,
+                value: torrents.on,
+                onChanged: (on) => unawaited(torrents.setOn(on)),
               ),
             ],
           ),
@@ -243,6 +263,7 @@ class MediaChangesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final changes = [
+      ('0.58.0', l10n.changes058),
       ('0.57.0', l10n.changes057),
       ('0.56.0', l10n.changes056),
       ('0.55.0', l10n.changes055),

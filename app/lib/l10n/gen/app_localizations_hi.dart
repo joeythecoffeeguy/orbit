@@ -3699,4 +3699,90 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get changes050 => 'Orbit 0.33.4 शामिल किया गया, साइड ड्रॉअर के साथ';
+
+  @override
+  String get usenetTitle => 'Usenet';
+
+  @override
+  String get usenetProvider => 'प्रदाता';
+
+  @override
+  String get usenetProviderNote => 'वह न्यूज़ सर्वर जिसके लिए आप भुगतान करते हैं। आपका पासवर्ड इस डिवाइस पर एन्क्रिप्ट रहता है और केवल उसी सर्वर को भेजा जाता है।';
+
+  @override
+  String get usenetHost => 'सर्वर का पता';
+
+  @override
+  String get usenetPort => 'पोर्ट';
+
+  @override
+  String get usenetUser => 'उपयोगकर्ता नाम';
+
+  @override
+  String get usenetPassword => 'पासवर्ड';
+
+  @override
+  String get usenetConnections => 'कनेक्शन';
+
+  @override
+  String get usenetTls => 'सुरक्षित कनेक्शन (TLS)';
+
+  @override
+  String usenetLines(int count) {
+    return '$count कनेक्शन';
+  }
+
+  @override
+  String get usenetConnected => 'प्रदाता में साइन इन हो गया।';
+
+  @override
+  String get usenetIndexer => 'इंडेक्सर';
+
+  @override
+  String get usenetIndexerNote => 'Newznab इंडेक्सर किसी फ़िल्म या एपिसोड के रिलीज़ ढूँढता है। अपने इंडेक्सर खाते का पता और API कुंजी डालें।';
+
+  @override
+  String get usenetIndexerAddress => 'इंडेक्सर का पता';
+
+  @override
+  String get usenetIndexerAdd => 'इंडेक्सर जोड़ें';
+
+  @override
+  String get usenetIndexerAdded => 'इंडेक्सर ने जवाब दिया।';
+
+  @override
+  String get usenetBadAccount => 'नाम, पासवर्ड या कुंजी अस्वीकार हुई।';
+
+  @override
+  String get usenetOffline => 'सर्वर तक नहीं पहुँचा जा सका।';
+
+  @override
+  String get usenetMissing => 'इस रिलीज़ के कुछ हिस्से प्रदाता पर नहीं हैं। कोई और आज़माएँ।';
+
+  @override
+  String get usenetPacked => 'यह रिलीज़ संपीड़ित या पासवर्ड से बंद है और सीधे नहीं चल सकती।';
+
+  @override
+  String get usenetNoFile => 'इस रिलीज़ में चलाने लायक कुछ नहीं है।';
+
+  @override
+  String get torrentDirect => 'टोरेंट सीधे चलाएँ';
+
+  @override
+  String get torrentDirectNote => 'डेब्रिड खाते के बिना। टोरेंट साझा करने वाले आपका IP पता देख सकते हैं।';
+
+  @override
+  String get torrentLabel => 'टोरेंट';
+
+  @override
+  String get torrentNoPeers => 'इस टोरेंट के लिए किसी ने जवाब नहीं दिया। कोई और आज़माएँ।';
+
+  @override
+  String get torrentNoFile => 'इस टोरेंट में चलाने लायक कुछ नहीं है।';
+
+  @override
+  String get torrentUnavailable => 'इस डिवाइस पर टोरेंट नहीं चल सकते।';
+
+  @override
+  String get changes058 => 'टोरेंट बिना डेब्रिड खाते के सीधे चलते हैं\nअपने प्रदाता और इंडेक्सर के साथ Usenet प्लेबैक';
 }

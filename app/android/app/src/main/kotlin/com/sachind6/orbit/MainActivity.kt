@@ -246,6 +246,11 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+        val torrents = TorrentEngine(applicationContext)
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "orbit/torrent",
+        ).setMethodCallHandler { call, result -> torrents.handle(call, result) }
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "orbit/notify",

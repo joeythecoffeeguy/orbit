@@ -3699,4 +3699,90 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get changes050 => 'Incorporado Orbit 0.33.4, con el panel lateral';
+
+  @override
+  String get usenetTitle => 'Usenet';
+
+  @override
+  String get usenetProvider => 'Proveedor';
+
+  @override
+  String get usenetProviderNote => 'El servidor de noticias que pagas. Tu contraseña se guarda cifrada en este dispositivo y solo se envía a ese servidor.';
+
+  @override
+  String get usenetHost => 'Dirección del servidor';
+
+  @override
+  String get usenetPort => 'Puerto';
+
+  @override
+  String get usenetUser => 'Usuario';
+
+  @override
+  String get usenetPassword => 'Contraseña';
+
+  @override
+  String get usenetConnections => 'Conexiones';
+
+  @override
+  String get usenetTls => 'Conexión segura (TLS)';
+
+  @override
+  String usenetLines(int count) {
+    return '$count conexiones';
+  }
+
+  @override
+  String get usenetConnected => 'Sesión iniciada en el proveedor.';
+
+  @override
+  String get usenetIndexer => 'Indexador';
+
+  @override
+  String get usenetIndexerNote => 'Un indexador Newznab encuentra publicaciones para una película o episodio. Usa la dirección y la clave API de tu cuenta.';
+
+  @override
+  String get usenetIndexerAddress => 'Dirección del indexador';
+
+  @override
+  String get usenetIndexerAdd => 'Añadir indexador';
+
+  @override
+  String get usenetIndexerAdded => 'El indexador respondió.';
+
+  @override
+  String get usenetBadAccount => 'El nombre, la contraseña o la clave fueron rechazados.';
+
+  @override
+  String get usenetOffline => 'No se pudo conectar con el servidor.';
+
+  @override
+  String get usenetMissing => 'Faltan partes de esta publicación en el proveedor. Prueba otra.';
+
+  @override
+  String get usenetPacked => 'Esta publicación está comprimida o protegida con contraseña y no se puede reproducir directamente.';
+
+  @override
+  String get usenetNoFile => 'Nada de esta publicación se puede reproducir.';
+
+  @override
+  String get torrentDirect => 'Reproducir torrents directamente';
+
+  @override
+  String get torrentDirectNote => 'Sin cuenta debrid. Quienes comparten el torrent pueden ver tu dirección IP.';
+
+  @override
+  String get torrentLabel => 'Torrent';
+
+  @override
+  String get torrentNoPeers => 'Nadie respondió para este torrent. Prueba otro.';
+
+  @override
+  String get torrentNoFile => 'Nada de este torrent se puede reproducir.';
+
+  @override
+  String get torrentUnavailable => 'No se pueden reproducir torrents en este dispositivo.';
+
+  @override
+  String get changes058 => 'Los torrents se reproducen directamente, sin cuenta debrid\nReproducción de Usenet con tu propio proveedor e indexador';
 }
