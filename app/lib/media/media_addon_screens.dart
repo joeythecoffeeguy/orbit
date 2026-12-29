@@ -8,7 +8,6 @@ import 'package:intl/intl.dart';
 import '../l10n/l10n.dart';
 import '../music/music_widgets.dart';
 import '../music/music_theme.dart';
-import '../ui/format.dart';
 import '../vault/vault_service.dart';
 import '../viewer/media_view.dart';
 import 'live_tv.dart';
@@ -293,7 +292,7 @@ class _StreamsSheetState extends ConsumerState<_StreamsSheet> {
                 key: const ValueKey('addon-downloaded'),
                 leading: const MediaBadge(Icons.download_done_rounded),
                 title: l10n.addonDownloaded,
-                subtitle: formatBytes(kept.received),
+                subtitle: mediaSize(kept.received),
                 onTap: () {
                   Navigator.of(context).pop();
                   unawaited(_playDownload(context, ref, kept));
@@ -624,14 +623,13 @@ class MediaDownloadsScreen extends ConsumerWidget {
                           ),
                           title: download.title,
                           subtitle: switch (download.state) {
-                            DownloadState.done =>
-                              formatBytes(download.received),
+                            DownloadState.done => mediaSize(download.received),
                             DownloadState.queued => l10n.downloadQueued,
                             DownloadState.running => download.total > 0
-                                ? '${formatBytes(download.received)} / '
-                                    '${formatBytes(download.total)} · '
+                                ? '${mediaSize(download.received)} / '
+                                    '${mediaSize(download.total)} · '
                                     '${(download.received * 100 / download.total).floor()}%'
-                                : formatBytes(download.received),
+                                : mediaSize(download.received),
                             DownloadState.failed =>
                               download.problem == DownloadProblem.notAFile
                                   ? l10n.downloadNotAFile

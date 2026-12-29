@@ -2646,7 +2646,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mediaTelegramProblem => 'Could not read from Telegram. Showing what was saved. Pull down to try again.';
 
   @override
-  String get mediaNeedToken => 'Posters and titles need a TMDB key. Open the sync menu on the Media page and choose TMDB key to add yours.';
+  String get mediaNeedToken => 'Posters and titles need a TMDB key. Open Media settings and choose TMDB key to add yours.';
 
   @override
   String get mediaBadToken => 'TMDB rejected the key. Tap the key icon to enter it again.';
@@ -3637,4 +3637,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get layoutPosters => 'Posters';
+
+  @override
+  String get channelsYours => 'Your channels';
+
+  @override
+  String get sourcesYours => 'Your sources';
+
+  @override
+  String get sourcesStreams => 'Streams';
+
+  @override
+  String get collectionsYours => 'Your rows';
+
+  @override
+  String mediaEpisodeNumber(int number) {
+    return 'Episode $number';
+  }
+
+  @override
+  String get addonStreamsShort => 'Streams';
 }

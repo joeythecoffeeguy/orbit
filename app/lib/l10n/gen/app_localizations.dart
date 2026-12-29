@@ -4858,7 +4858,7 @@ abstract class AppLocalizations {
   /// No description provided for @mediaNeedToken.
   ///
   /// In en, this message translates to:
-  /// **'Posters and titles need a TMDB key. Open the sync menu on the Media page and choose TMDB key to add yours.'**
+  /// **'Posters and titles need a TMDB key. Open Media settings and choose TMDB key to add yours.'**
   String get mediaNeedToken;
 
   /// No description provided for @mediaBadToken.
@@ -6744,6 +6744,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Posters'**
   String get layoutPosters;
+
+  /// No description provided for @channelsYours.
+  ///
+  /// In en, this message translates to:
+  /// **'Your channels'**
+  String get channelsYours;
+
+  /// No description provided for @sourcesYours.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sources'**
+  String get sourcesYours;
+
+  /// No description provided for @sourcesStreams.
+  ///
+  /// In en, this message translates to:
+  /// **'Streams'**
+  String get sourcesStreams;
+
+  /// No description provided for @collectionsYours.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rows'**
+  String get collectionsYours;
+
+  /// No description provided for @mediaEpisodeNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Episode {number}'**
+  String mediaEpisodeNumber(int number);
+
+  /// No description provided for @addonStreamsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Streams'**
+  String get addonStreamsShort;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

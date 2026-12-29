@@ -909,6 +909,7 @@ class MediaRow extends StatelessWidget {
     super.key,
     required this.title,
     this.icon,
+    this.leading,
     this.subtitle,
     this.value,
     this.trailing,
@@ -917,6 +918,9 @@ class MediaRow extends StatelessWidget {
 
   final String title;
   final IconData? icon;
+
+  /// Drawn in place of [icon], for a picture or an avatar.
+  final Widget? leading;
   final String? subtitle;
   final String? value;
   final Widget? trailing;
@@ -935,7 +939,10 @@ class MediaRow extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 8, 10, 8),
           child: Row(
             children: [
-              if (icon != null) ...[
+              if (leading != null) ...[
+                leading!,
+                const SizedBox(width: 14),
+              ] else if (icon != null) ...[
                 Icon(icon, size: 22, color: scheme.primary),
                 const SizedBox(width: 14),
               ],
@@ -1092,4 +1099,12 @@ class MediaStepRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A file size for people: gigabytes once it is that large.
+String mediaSize(int bytes) {
+  const gb = 1024 * 1024 * 1024;
+  if (bytes >= gb) return '${(bytes / gb).toStringAsFixed(1)} GB';
+  if (bytes >= 1024 * 1024) return '${(bytes / (1024 * 1024)).round()} MB';
+  return '${(bytes / 1024).ceil()} KB';
 }

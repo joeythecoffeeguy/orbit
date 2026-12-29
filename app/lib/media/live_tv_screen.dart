@@ -688,97 +688,115 @@ class _LiveSourcesScreenState extends ConsumerState<LiveSourcesScreen> {
       title: l10n.liveSources,
       busy: _working,
       child: ListView(
-        padding: const EdgeInsets.only(top: 18, bottom: 32),
+        padding: const EdgeInsets.only(bottom: 32),
         children: [
-          for (final source in live.sources)
-            MediaTile(
-              key: ValueKey('live-source-${source.id}'),
-              leading: MediaBadge(
-                source.isAddon
-                    ? Icons.extension_rounded
-                    : Icons.playlist_play_rounded,
-              ),
-              title: source.name,
-              subtitle: source.isAddon
-                  ? l10n.liveCatalogCount(
-                      source.catalogs.length + source.titleCatalogs.length,
-                    )
-                  : l10n.liveChannelCount(source.channels.length),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (source.link != null)
-                    IconButton(
-                      tooltip: l10n.liveRefresh,
-                      icon: const Icon(Icons.refresh_rounded),
-                      onPressed: _working
-                          ? null
-                          : () => _run((live) => live.addLink(source.link!)),
+          if (live.sources.isNotEmpty) ...[
+            MediaGroupLabel(l10n.sourcesYours),
+            MediaGroup(
+              children: [
+                for (final source in live.sources)
+                  MediaRow(
+                    key: ValueKey('live-source-${source.id}'),
+                    icon: source.isAddon
+                        ? Icons.extension_rounded
+                        : Icons.playlist_play_rounded,
+                    title: source.name,
+                    subtitle: source.isAddon
+                        ? l10n.liveCatalogCount(
+                            source.catalogs.length +
+                                source.titleCatalogs.length,
+                          )
+                        : l10n.liveChannelCount(source.channels.length),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (source.link != null)
+                          IconButton(
+                            tooltip: l10n.liveRefresh,
+                            icon: const Icon(Icons.refresh_rounded),
+                            onPressed: _working
+                                ? null
+                                : () =>
+                                    _run((live) => live.addLink(source.link!)),
+                          ),
+                        IconButton(
+                          tooltip: l10n.mediaRemove,
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () => live.remove(source.id),
+                        ),
+                      ],
                     ),
-                  IconButton(
-                    tooltip: l10n.mediaRemove,
-                    icon: const Icon(Icons.close_rounded),
-                    onPressed: () => live.remove(source.id),
                   ),
-                ],
-              ),
-            ),
-          if (live.findsTitles) ...[
-            MediaTile(
-              key: const ValueKey('addon-debrid'),
-              leading: const MediaBadge(Icons.cloud_download_rounded),
-              title: l10n.debridTitle,
-              subtitle:
-                  ref.watch(debridProvider).kind?.label ?? l10n.debridNotSet,
-              onTap: () => Navigator.of(context)
-                  .push(mediaRoute<void>(const MediaDebridScreen())),
-            ),
-            SwitchListTile(
-              key: const ValueKey('addon-best-first'),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 28),
-              title: Text(l10n.addonBestFirst),
-              value: live.bestFirst,
-              onChanged: (on) => live.setOptions(bestFirst: on),
-            ),
-            SwitchListTile(
-              key: const ValueKey('addon-auto-play'),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 28),
-              title: Text(l10n.addonAutoPlay),
-              value: live.autoPlay,
-              onChanged: (on) => live.setOptions(autoPlay: on),
+              ],
             ),
           ],
-          MediaSectionTitle(l10n.liveAddSource),
+          if (live.findsTitles) ...[
+            MediaGroupLabel(l10n.sourcesStreams),
+            MediaGroup(
+              children: [
+                MediaRow(
+                  key: const ValueKey('addon-debrid'),
+                  icon: Icons.cloud_download_rounded,
+                  title: l10n.debridTitle,
+                  value: ref.watch(debridProvider).kind?.label ??
+                      l10n.debridNotSet,
+                  onTap: () => Navigator.of(context)
+                      .push(mediaRoute<void>(const MediaDebridScreen())),
+                ),
+                MediaSwitchRow(
+                  key: const ValueKey('addon-best-first'),
+                  icon: Icons.high_quality_rounded,
+                  title: l10n.addonBestFirst,
+                  value: live.bestFirst,
+                  onChanged: (on) => live.setOptions(bestFirst: on),
+                ),
+                MediaSwitchRow(
+                  key: const ValueKey('addon-auto-play'),
+                  icon: Icons.play_arrow_rounded,
+                  title: l10n.addonAutoPlay,
+                  value: live.autoPlay,
+                  onChanged: (on) => live.setOptions(autoPlay: on),
+                ),
+              ],
+            ),
+          ],
+          MediaGroupLabel(l10n.liveAddSource),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                MediaField(
-                  key: const ValueKey('live-link'),
-                  controller: _link,
-                  label: l10n.liveLinkLabel,
+                MediaCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      MediaField(
+                        key: const ValueKey('live-link'),
+                        controller: _link,
+                        label: l10n.liveLinkLabel,
+                      ),
+                      const SizedBox(height: 12),
+                      MediaPill(
+                        key: const ValueKey('live-add'),
+                        icon: Icons.add_link_rounded,
+                        label: l10n.liveAdd,
+                        accent: true,
+                        height: 54,
+                        onPressed: _working ? null : _addLink,
+                      ),
+                      const SizedBox(height: 10),
+                      MediaPill(
+                        key: const ValueKey('live-file'),
+                        icon: Icons.folder_open_rounded,
+                        label: l10n.liveChooseFile,
+                        height: 54,
+                        onPressed: _working ? null : _addFile,
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 12),
-                MediaPill(
-                  key: const ValueKey('live-add'),
-                  icon: Icons.add_link_rounded,
-                  label: l10n.liveAdd,
-                  accent: true,
-                  height: 60,
-                  onPressed: _working ? null : _addLink,
-                ),
-                const SizedBox(height: 10),
-                MediaPill(
-                  key: const ValueKey('live-file'),
-                  icon: Icons.folder_open_rounded,
-                  label: l10n.liveChooseFile,
-                  height: 60,
-                  onPressed: _working ? null : _addFile,
-                ),
-                const SizedBox(height: 12),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                   child: Text(
                     l10n.liveFileHint,
                     style: theme.textTheme.bodySmall

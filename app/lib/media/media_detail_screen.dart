@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/l10n.dart';
 import '../music/music_theme.dart';
 import '../music/music_widgets.dart';
-import '../ui/format.dart';
 import 'mdblist.dart';
 import 'media_addon_screens.dart';
 import 'media_extras.dart';
@@ -156,21 +155,8 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
       onPressed: () => library.setWatchlist(widget.titleKey, !listed),
     );
     return Scaffold(
-      body: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Color.alphaBlend(
-                scheme.primaryContainer.withOpacity(0.75),
-                scheme.surface,
-              ),
-              scheme.surface,
-            ],
-            stops: const [0, 0.7],
-          ),
-        ),
+      body: ColoredBox(
+        color: scheme.surface,
         child: SafeArea(
           bottom: false,
           child: ListView(
@@ -196,10 +182,10 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: show
-                              ? roundedSans(28, FontWeight.w800)
-                                  .copyWith(color: scheme.primary)
-                              : roundedSans(20, FontWeight.w600)
-                                  .copyWith(color: scheme.primary),
+                              ? roundedSans(26, FontWeight.w700)
+                                  .copyWith(color: scheme.onSurface)
+                              : roundedSans(16, FontWeight.w600)
+                                  .copyWith(color: scheme.onSurfaceVariant),
                         ),
                       ),
                     ),
@@ -284,8 +270,8 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
           children: [
             Text(
               title.name,
-              style: roundedSans(32, FontWeight.w800)
-                  .copyWith(color: scheme.primary, height: 1.1),
+              style: roundedSans(30, FontWeight.w700)
+                  .copyWith(color: scheme.onSurface, height: 1.1),
             ),
             const SizedBox(height: 4),
             Text(
@@ -311,11 +297,22 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
         ),
       ),
       Padding(
-        padding: const EdgeInsets.fromLTRB(22, 20, 22, 0),
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+        child: MediaPill(
+          key: const ValueKey('media-play-title'),
+          icon: Icons.play_arrow_rounded,
+          label: l10n.mediaPlay,
+          accent: true,
+          height: 58,
+          onPressed:
+              next == null ? null : () => playMediaItem(context, ref, next),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
         child: Row(
           children: [
-            SizedBox(
-              width: 92,
+            Expanded(
               child: MediaPill(
                 key: const ValueKey('media-trailer'),
                 icon: Icons.play_circle_outline_rounded,
@@ -329,19 +326,6 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: MediaPill(
-                key: const ValueKey('media-play-title'),
-                icon: Icons.play_arrow_rounded,
-                label: l10n.mediaPlay,
-                accent: true,
-                onPressed: next == null
-                    ? null
-                    : () => playMediaItem(context, ref, next),
-              ),
-            ),
-            const SizedBox(width: 10),
-            SizedBox(
-              width: 92,
-              child: MediaPill(
                 key: const ValueKey('media-watchlist'),
                 icon: watchlist
                     ? Icons.favorite_rounded
@@ -352,22 +336,22 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
                     library.setWatchlist(widget.titleKey, !watchlist),
               ),
             ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: MediaPill(
+                key: const ValueKey('media-addon-streams'),
+                icon: Icons.extension_rounded,
+                label: l10n.addonStreamsShort,
+                stacked: true,
+                onPressed: () => showTitleStreams(
+                  _inner,
+                  ref,
+                  title: title,
+                  imdbId: _details?.imdbId,
+                ),
+              ),
+            ),
           ],
-        ),
-      ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-        child: MediaPill(
-          key: const ValueKey('media-addon-streams'),
-          icon: Icons.extension_rounded,
-          label: l10n.addonFindStreams,
-          height: 56,
-          onPressed: () => showTitleStreams(
-            _inner,
-            ref,
-            title: title,
-            imdbId: _details?.imdbId,
-          ),
         ),
       ),
       if (next == null)
@@ -488,8 +472,8 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
           padding: const EdgeInsets.fromLTRB(28, 22, 28, 10),
           child: Text(
             label,
-            style: roundedSans(21, FontWeight.w800)
-                .copyWith(color: scheme.primary),
+            style: roundedSans(19, FontWeight.w700)
+                .copyWith(color: scheme.onSurface),
           ),
         );
     // The first trailer already has its own pill on a movie's page.
@@ -551,8 +535,8 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
         padding: const EdgeInsets.fromLTRB(28, 22, 28, 10),
         child: Text(
           context.l10n.mediaVersions,
-          style:
-              roundedSans(21, FontWeight.w800).copyWith(color: scheme.primary),
+          style: roundedSans(19, FontWeight.w700)
+              .copyWith(color: scheme.onSurface),
         ),
       ),
       for (final item in versions)
@@ -594,7 +578,7 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
         .where((c) => c.chatId == item.chatId)
         .map((c) => c.title)
         .firstOrNull;
-    return [formatBytes(item.size), if (channel != null) channel].join(' · ');
+    return [mediaSize(item.size), if (channel != null) channel].join(' · ');
   }
 
   List<Widget> _showBody(
@@ -721,7 +705,12 @@ class _EpisodeTile extends ConsumerWidget {
         opacity: file == null ? 0.6 : 1,
         child: Material(
           color: current ? scheme.primary : scheme.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(current ? 36 : 24),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: current
+                ? BorderSide.none
+                : BorderSide(color: scheme.outlineVariant),
+          ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: file == null
@@ -733,7 +722,7 @@ class _EpisodeTile extends ConsumerWidget {
               child: Row(
                 children: [
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(current ? 26 : 16),
+                    borderRadius: BorderRadius.circular(12),
                     child: SizedBox(
                       width: 104,
                       height: 60,
@@ -746,7 +735,9 @@ class _EpisodeTile extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '$number · ${name.isEmpty ? file?.fileName ?? '' : name}',
+                          name.isEmpty
+                              ? l10n.mediaEpisodeNumber(number)
+                              : '$number · $name',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.titleMedium?.copyWith(

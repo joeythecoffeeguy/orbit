@@ -138,28 +138,34 @@ class _MediaChannelsScreenState extends ConsumerState<MediaChannelsScreen> {
       child: FutureBuilder<List<MediaChat>>(
         future: _chats,
         builder: (context, snapshot) => ListView(
-          padding: const EdgeInsets.only(top: 18, bottom: 32),
+          padding: const EdgeInsets.only(bottom: 32),
           children: [
-            for (final channel in library.channels)
-              MediaTile(
-                key: ValueKey('media-source-${channel.chatId}'),
-                leading: MediaBadge(
-                  channel.kind == MediaKind.movie
-                      ? Icons.movie_rounded
-                      : Icons.tv_rounded,
-                ),
-                title: channel.title,
-                subtitle:
-                    '${channel.kind == MediaKind.movie ? l10n.mediaKindMovies : l10n.mediaKindTv}'
-                    ' · ${l10n.mediaFileCount(library.items.where((i) => i.chatId == channel.chatId).length)}',
-                trailing: IconButton(
-                  tooltip: l10n.mediaRemove,
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: () => _remove(channel),
-                ),
+            if (library.channels.isNotEmpty) ...[
+              MediaGroupLabel(l10n.channelsYours),
+              MediaGroup(
+                children: [
+                  for (final channel in library.channels)
+                    MediaRow(
+                      key: ValueKey('media-source-${channel.chatId}'),
+                      icon: channel.kind == MediaKind.movie
+                          ? Icons.movie_rounded
+                          : Icons.tv_rounded,
+                      title: channel.title,
+                      subtitle:
+                          '${channel.kind == MediaKind.movie ? l10n.mediaKindMovies : l10n.mediaKindTv}'
+                          ' · ${l10n.mediaFileCount(library.items.where((i) => i.chatId == channel.chatId).length)}',
+                      trailing: IconButton(
+                        tooltip: l10n.mediaRemove,
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () => _remove(channel),
+                      ),
+                    ),
+                ],
               ),
+            ],
+            MediaGroupLabel(l10n.mediaSearchPublic),
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
               child: MediaSearchField(
                 key: const ValueKey('media-public-query'),
                 controller: _query,
@@ -186,11 +192,11 @@ class _MediaChannelsScreenState extends ConsumerState<MediaChannelsScreen> {
                       ),
                     );
                   }
-                  return Column(
+                  return MediaGroup(
                     children: [
                       for (final chat in results)
-                        MediaTile(
-                          leading: const MediaBadge(Icons.public_rounded),
+                        MediaRow(
+                          icon: Icons.public_rounded,
                           title: chat.title,
                           subtitle: '@${chat.username}',
                           trailing: added.contains(chat.id)
@@ -210,7 +216,7 @@ class _MediaChannelsScreenState extends ConsumerState<MediaChannelsScreen> {
                   );
                 },
               ),
-            MediaSectionTitle(l10n.mediaAddChannel),
+            MediaGroupLabel(l10n.mediaAddChannel),
             if (snapshot.hasError)
               Padding(
                 padding: const EdgeInsets.all(24),
@@ -225,14 +231,18 @@ class _MediaChannelsScreenState extends ConsumerState<MediaChannelsScreen> {
                 child: Center(child: CircularProgressIndicator()),
               )
             else
-              for (final chat in snapshot.data!)
-                if (!added.contains(chat.id))
-                  MediaTile(
-                    leading: const MediaBadge(Icons.forum_rounded),
-                    title: chat.title,
-                    trailing: add,
-                    onTap: library.busy ? null : () => _add(chat),
-                  ),
+              MediaGroup(
+                children: [
+                  for (final chat in snapshot.data!)
+                    if (!added.contains(chat.id))
+                      MediaRow(
+                        icon: Icons.forum_rounded,
+                        title: chat.title,
+                        trailing: add,
+                        onTap: library.busy ? null : () => _add(chat),
+                      ),
+                ],
+              ),
           ],
         ),
       ),

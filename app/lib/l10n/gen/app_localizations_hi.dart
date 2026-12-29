@@ -2646,7 +2646,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get mediaTelegramProblem => 'Telegram से पढ़ा नहीं जा सका। सहेजी गई सूची दिखाई जा रही है। फिर कोशिश करने के लिए नीचे खींचें।';
 
   @override
-  String get mediaNeedToken => 'पोस्टर और शीर्षक के लिए TMDB कुंजी चाहिए। मीडिया पेज पर सिंक मेनू खोलें और अपनी कुंजी जोड़ने के लिए TMDB कुंजी चुनें।';
+  String get mediaNeedToken => 'पोस्टर और शीर्षक के लिए TMDB कुंजी चाहिए। मीडिया सेटिंग खोलें और अपनी कुंजी जोड़ने के लिए TMDB कुंजी चुनें।';
 
   @override
   String get mediaBadToken => 'TMDB ने कुंजी अस्वीकार कर दी। दोबारा डालने के लिए कुंजी आइकन पर टैप करें।';
@@ -3637,4 +3637,24 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get layoutPosters => 'पोस्टर';
+
+  @override
+  String get channelsYours => 'आपके चैनल';
+
+  @override
+  String get sourcesYours => 'आपके स्रोत';
+
+  @override
+  String get sourcesStreams => 'स्ट्रीम';
+
+  @override
+  String get collectionsYours => 'आपकी पंक्तियाँ';
+
+  @override
+  String mediaEpisodeNumber(int number) {
+    return 'एपिसोड $number';
+  }
+
+  @override
+  String get addonStreamsShort => 'स्ट्रीम';
 }

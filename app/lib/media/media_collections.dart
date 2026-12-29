@@ -417,7 +417,7 @@ class _MediaCollectionsScreenState
           final theme = Theme.of(context);
           final scheme = theme.colorScheme;
           Widget note(String text) => Padding(
-                padding: const EdgeInsets.fromLTRB(28, 8, 28, 8),
+                padding: const EdgeInsets.fromLTRB(30, 4, 30, 8),
                 child: Text(
                   text,
                   style: theme.textTheme.bodyMedium
@@ -428,37 +428,47 @@ class _MediaCollectionsScreenState
             title: l10n.collectionsTitle,
             busy: _working,
             child: ListView(
-              padding: const EdgeInsets.only(top: 18, bottom: 32),
+              padding: const EdgeInsets.only(bottom: 32),
               children: [
-                if (collections.all.isEmpty) note(l10n.collectionsEmpty),
-                for (final (index, collection) in collections.all.indexed)
-                  MediaTile(
-                    key: ValueKey('collection-$index'),
-                    leading: const MediaBadge(Icons.view_carousel_rounded),
-                    title: collection.name,
-                    subtitle: labels[collection.kind],
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (index > 0)
-                          IconButton(
-                            tooltip: l10n.collectionMoveUp,
-                            icon: const Icon(Icons.arrow_upward_rounded),
-                            onPressed: () => collections.moveUp(collection.id),
+                MediaGroupLabel(l10n.collectionsYours),
+                if (collections.all.isEmpty)
+                  note(l10n.collectionsEmpty)
+                else
+                  MediaGroup(
+                    children: [
+                      for (final (index, collection) in collections.all.indexed)
+                        MediaRow(
+                          key: ValueKey('collection-$index'),
+                          icon: Icons.view_carousel_rounded,
+                          title: collection.name,
+                          subtitle: labels[collection.kind],
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (index > 0)
+                                IconButton(
+                                  tooltip: l10n.collectionMoveUp,
+                                  icon: const Icon(Icons.arrow_upward_rounded),
+                                  onPressed: () =>
+                                      collections.moveUp(collection.id),
+                                ),
+                              IconButton(
+                                tooltip: l10n.mediaRemove,
+                                icon: const Icon(Icons.close_rounded),
+                                onPressed: () =>
+                                    collections.remove(collection.id),
+                              ),
+                            ],
                           ),
-                        IconButton(
-                          tooltip: l10n.mediaRemove,
-                          icon: const Icon(Icons.close_rounded),
-                          onPressed: () => collections.remove(collection.id),
                         ),
-                      ],
-                    ),
+                    ],
                   ),
-                MediaSectionTitle(l10n.collectionAdd),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
+                MediaGroupLabel(l10n.collectionAdd),
+                Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 14),
-                  child: Row(
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
                       for (final kind in labels.keys)
                         MusicPillTab(
@@ -686,88 +696,90 @@ class MediaProfilesScreen extends ConsumerWidget {
               ),
             ],
             child: ListView(
-              padding: const EdgeInsets.only(top: 18, bottom: 32),
+              padding: const EdgeInsets.only(top: 14, bottom: 32),
               children: [
-                for (final (index, profile) in library.profiles.indexed)
-                  MediaTile(
-                    key: ValueKey('profile-$index'),
-                    leading: CircleAvatar(
-                      backgroundColor: HSLColor.fromAHSL(
-                        1,
-                        (index * 67 % 360).toDouble(),
-                        0.5,
-                        0.45,
-                      ).toColor(),
-                      foregroundColor: Colors.white,
-                      child: Text(
-                        nameOf(profile).characters.firstOrNull?.toUpperCase() ??
-                            '?',
-                      ),
-                    ),
-                    title: nameOf(profile),
-                    subtitle: [
-                      if (profile.id == library.activeProfile)
-                        l10n.profileWatching,
-                      if (profile.pin != null) l10n.profileLocked,
-                    ].join(' · '),
-                    trailing: profile.id == mainProfile
-                        ? (profile.id == library.activeProfile
-                            ? Icon(Icons.check_rounded, color: scheme.primary)
-                            : null)
-                        : PopupMenuButton<String>(
-                            key: ValueKey('profile-menu-$index'),
-                            onSelected: (action) async {
-                              if (action == 'rename') {
-                                final name = await _ask(
-                                  context,
-                                  l10n.profileRename,
-                                  initial: profile.name,
-                                );
-                                if (name != null && name.isNotEmpty) {
-                                  await library.renameProfile(profile.id, name);
-                                }
-                              } else if (action == 'pin') {
-                                final pin = await _ask(
-                                  context,
-                                  l10n.profileSetPin,
-                                  pin: true,
-                                );
-                                if (pin != null) {
-                                  await library.setProfilePin(profile.id, pin);
-                                }
-                              } else {
-                                await library.removeProfile(profile.id);
-                              }
-                            },
-                            itemBuilder: (_) => [
-                              PopupMenuItem(
-                                value: 'rename',
-                                child: Text(l10n.profileRename),
-                              ),
-                              PopupMenuItem(
-                                value: 'pin',
-                                child: Text(l10n.profileSetPin),
-                              ),
-                              if (profile.id != library.activeProfile)
-                                PopupMenuItem(
-                                  value: 'remove',
-                                  child: Text(l10n.mediaRemove),
-                                ),
-                            ],
+                MediaGroup(
+                  note: l10n.profilesNote,
+                  children: [
+                    for (final (index, profile) in library.profiles.indexed)
+                      MediaRow(
+                        key: ValueKey('profile-$index'),
+                        leading: CircleAvatar(
+                          radius: 18,
+                          backgroundColor: HSLColor.fromAHSL(
+                            1,
+                            (index * 67 % 360).toDouble(),
+                            0.5,
+                            0.45,
+                          ).toColor(),
+                          foregroundColor: Colors.white,
+                          child: Text(
+                            nameOf(profile)
+                                    .characters
+                                    .firstOrNull
+                                    ?.toUpperCase() ??
+                                '?',
                           ),
-                    onTap: profile.id == library.activeProfile
-                        ? null
-                        : () => choose(profile),
-                  ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(28, 14, 28, 0),
-                  child: Text(
-                    l10n.profilesNote,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodyMedium
-                        ?.copyWith(color: scheme.onSurfaceVariant),
-                  ),
+                        ),
+                        title: nameOf(profile),
+                        subtitle: [
+                          if (profile.id == library.activeProfile)
+                            l10n.profileWatching,
+                          if (profile.pin != null) l10n.profileLocked,
+                        ].join(' · '),
+                        trailing: profile.id == mainProfile
+                            ? (profile.id == library.activeProfile
+                                ? Icon(Icons.check_rounded,
+                                    color: scheme.primary)
+                                : null)
+                            : PopupMenuButton<String>(
+                                key: ValueKey('profile-menu-$index'),
+                                onSelected: (action) async {
+                                  if (action == 'rename') {
+                                    final name = await _ask(
+                                      context,
+                                      l10n.profileRename,
+                                      initial: profile.name,
+                                    );
+                                    if (name != null && name.isNotEmpty) {
+                                      await library.renameProfile(
+                                          profile.id, name);
+                                    }
+                                  } else if (action == 'pin') {
+                                    final pin = await _ask(
+                                      context,
+                                      l10n.profileSetPin,
+                                      pin: true,
+                                    );
+                                    if (pin != null) {
+                                      await library.setProfilePin(
+                                          profile.id, pin);
+                                    }
+                                  } else {
+                                    await library.removeProfile(profile.id);
+                                  }
+                                },
+                                itemBuilder: (_) => [
+                                  PopupMenuItem(
+                                    value: 'rename',
+                                    child: Text(l10n.profileRename),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'pin',
+                                    child: Text(l10n.profileSetPin),
+                                  ),
+                                  if (profile.id != library.activeProfile)
+                                    PopupMenuItem(
+                                      value: 'remove',
+                                      child: Text(l10n.mediaRemove),
+                                    ),
+                                ],
+                              ),
+                        onTap: profile.id == library.activeProfile
+                            ? null
+                            : () => choose(profile),
+                      ),
+                  ],
                 ),
               ],
             ),

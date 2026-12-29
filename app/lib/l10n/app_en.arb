@@ -1573,7 +1573,7 @@
   "mediaFileCount": "{count} videos",
   "@mediaFileCount": {"placeholders": {"count": {"type": "int"}}},
   "mediaTelegramProblem": "Could not read from Telegram. Showing what was saved. Pull down to try again.",
-  "mediaNeedToken": "Posters and titles need a TMDB key. Open the sync menu on the Media page and choose TMDB key to add yours.",
+  "mediaNeedToken": "Posters and titles need a TMDB key. Open Media settings and choose TMDB key to add yours.",
   "mediaBadToken": "TMDB rejected the key. Tap the key icon to enter it again.",
   "mediaOffline": "Could not reach TMDB. Showing what was saved. Pull down to try again.",
   "mediaTokenTitle": "TMDB key",
@@ -1904,5 +1904,12 @@
   "settingsEpisodes": "Episodes",
   "settingsLanguages": "Languages and loading",
   "layoutRows": "Rows on the home",
-  "layoutPosters": "Posters"
+  "layoutPosters": "Posters",
+  "channelsYours": "Your channels",
+  "sourcesYours": "Your sources",
+  "sourcesStreams": "Streams",
+  "collectionsYours": "Your rows",
+  "mediaEpisodeNumber": "Episode {number}",
+  "@mediaEpisodeNumber": {"placeholders": {"number": {"type": "int"}}},
+  "addonStreamsShort": "Streams"
 }
