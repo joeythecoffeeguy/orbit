@@ -1,0 +1,701 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+
+import '../db/database.dart';
+import 'media_extras.dart';
+
+/// Why a Live TV source could not be added or read.
+enum LiveTvProblem { unreadable, needsLink, offline }
+
+class LiveTvException implements Exception {
+  const LiveTvException(this.problem);
+
+  final LiveTvProblem problem;
+
+  @override
+  String toString() => 'LiveTvException: ${problem.name}';
+}
+
+/// One channel or event. A playlist channel carries its own [url]; an
+/// add-on channel is asked for its streams when it is opened.
+class LiveChannel {
+  const LiveChannel({
+    required this.id,
+    required this.name,
+    this.type = 'tv',
+    this.logo,
+    this.group,
+    this.url,
+    this.headers = const {},
+  });
+
+  final String id;
+  final String name;
+  final String type;
+  final String? logo;
+  final String? group;
+  final String? url;
+  final Map<String, String> headers;
+
+  Map<String, Object?> toJson() => {
+        'id': id,
+        'name': name,
+        'type': type,
+        if (logo != null) 'logo': logo,
+        if (group != null) 'group': group,
+        if (url != null) 'url': url,
+        if (headers.isNotEmpty) 'headers': headers,
+      };
+
+  static LiveChannel fromJson(Map<String, dynamic> json) => LiveChannel(
+        id: '${json['id']}',
+        name: '${json['name']}',
+        type: json['type'] as String? ?? 'tv',
+        logo: json['logo'] as String?,
+        group: json['group'] as String?,
+        url: json['url'] as String?,
+        headers: _stringMap(json['headers']),
+      );
+}
+
+/// One list of channels an add-on offers.
+class LiveCatalog {
+  const LiveCatalog({
+    required this.type,
+    required this.id,
+    required this.name,
+    this.genres = const [],
+    this.searchable = false,
+    this.paged = false,
+  });
+
+  final String type;
+  final String id;
+  final String name;
+  final List<String> genres;
+  final bool searchable;
+  final bool paged;
+
+  Map<String, Object?> toJson() => {
+        'type': type,
+        'id': id,
+        'name': name,
+        'genres': genres,
+        'searchable': searchable,
+        'paged': paged,
+      };
+
+  static LiveCatalog fromJson(Map<String, dynamic> json) => LiveCatalog(
+        type: '${json['type']}',
+        id: '${json['id']}',
+        name: '${json['name']}',
+        genres: [for (final g in json['genres'] as List? ?? const []) '$g'],
+        searchable: json['searchable'] == true,
+        paged: json['paged'] == true,
+      );
+}
+
+/// An add-on (it has a [base] address and [catalogs]) or a playlist (it
+/// has [channels]).
+class LiveSource {
+  const LiveSource({
+    required this.id,
+    required this.name,
+    this.logo,
+    this.link,
+    this.base,
+    this.catalogs = const [],
+    this.channels = const [],
+  });
+
+  final String id;
+  final String name;
+  final String? logo;
+
+  /// Where it was read from, to read it again; null for a picked file.
+  final String? link;
+  final String? base;
+  final List<LiveCatalog> catalogs;
+  final List<LiveChannel> channels;
+
+  bool get isAddon => base != null;
+
+  /// Group names of a playlist, in the order they first appear.
+  List<String> get groups {
+    final seen = <String>{};
+    return [
+      for (final channel in channels)
+        if (channel.group != null && seen.add(channel.group!)) channel.group!,
+    ];
+  }
+
+  Map<String, Object?> toJson() => {
+        'id': id,
+        'name': name,
+        if (logo != null) 'logo': logo,
+        if (link != null) 'link': link,
+        if (base != null) 'base': base,
+        'catalogs': [for (final c in catalogs) c.toJson()],
+        'channels': [for (final c in channels) c.toJson()],
+      };
+
+  static LiveSource fromJson(Map<String, dynamic> json) => LiveSource(
+        id: '${json['id']}',
+        name: '${json['name']}',
+        logo: json['logo'] as String?,
+        link: json['link'] as String?,
+        base: json['base'] as String?,
+        catalogs: [
+          for (final c in json['catalogs'] as List? ?? const [])
+            LiveCatalog.fromJson((c as Map).cast<String, dynamic>()),
+        ],
+        channels: [
+          for (final c in json['channels'] as List? ?? const [])
+            LiveChannel.fromJson((c as Map).cast<String, dynamic>()),
+        ],
+      );
+}
+
+/// One way to play a channel.
+class LiveStream {
+  const LiveStream({
+    required this.url,
+    this.name = '',
+    this.detail = '',
+    this.headers = const {},
+  });
+
+  final String url;
+  final String name;
+  final String detail;
+  final Map<String, String> headers;
+}
+
+Map<String, String> _stringMap(Object? raw) => raw is Map
+    ? {
+        for (final entry in raw.entries)
+          if (entry.value != null) '${entry.key}': '${entry.value}',
+      }
+    : const {};
+
+String? _text(Object? raw) {
+  if (raw is! String) return null;
+  final text = raw.trim();
+  return text.isEmpty ? null : text;
+}
+
+bool _isWeb(String? url) {
+  if (url == null) return false;
+  final parsed = Uri.tryParse(url);
+  return parsed != null &&
+      (parsed.scheme == 'http' || parsed.scheme == 'https') &&
+      parsed.host.isNotEmpty;
+}
+
+/// The address an add-on answers under, from the link to its manifest.
+/// `stremio://` links are the same address over https.
+Uri? addonBase(String link) {
+  var text = link.trim();
+  if (text.startsWith('stremio://')) {
+    text = 'https://${text.substring('stremio://'.length)}';
+  }
+  final url = Uri.tryParse(text);
+  if (url == null || !_isWeb(text)) return null;
+  var path = url.path;
+  if (path.endsWith('/manifest.json')) {
+    path = path.substring(0, path.length - '/manifest.json'.length);
+  }
+  while (path.endsWith('/')) {
+    path = path.substring(0, path.length - 1);
+  }
+  return Uri(
+    scheme: url.scheme,
+    host: url.host,
+    port: url.hasPort ? url.port : null,
+    path: path,
+  );
+}
+
+String _base(Uri base) => base.toString();
+
+/// Reads an add-on manifest. Catalogs that need an extra the app cannot
+/// supply are left out.
+LiveSource parseManifest(Map<String, dynamic> json, Uri base, String link) {
+  final catalogs = <LiveCatalog>[];
+  for (final raw in json['catalogs'] as List? ?? const []) {
+    if (raw is! Map || raw['id'] == null || raw['type'] == null) continue;
+    final extras = [
+      for (final e in raw['extra'] as List? ?? const [])
+        if (e is Map) e,
+    ];
+    final required = extras.where((e) => e['isRequired'] == true);
+    if (required.any((e) => e['name'] != 'genre')) continue;
+    Map? extra(String name) =>
+        extras.where((e) => e['name'] == name).firstOrNull;
+    catalogs.add(
+      LiveCatalog(
+        type: '${raw['type']}',
+        id: '${raw['id']}',
+        name: _text(raw['name']) ?? '${raw['id']}',
+        genres: [
+          for (final g in extra('genre')?['options'] as List? ?? []) '$g'
+        ],
+        searchable: extra('search') != null,
+        paged: extra('skip') != null,
+      ),
+    );
+  }
+  if (catalogs.isEmpty) throw const LiveTvException(LiveTvProblem.unreadable);
+  // Live channels first; an add-on with none still shows what it has.
+  final live = catalogs.where((c) => c.type == 'tv' || c.type == 'channel');
+  return LiveSource(
+    id: 'addon:${_base(base)}',
+    name: _text(json['name']) ?? base.host,
+    logo: _text(json['logo']),
+    link: link,
+    base: _base(base),
+    catalogs: live.isEmpty ? catalogs : live.toList(),
+  );
+}
+
+/// The address of one page of a catalog.
+Uri catalogUrl(
+  LiveSource source,
+  LiveCatalog catalog, {
+  String? genre,
+  String? search,
+  int skip = 0,
+}) {
+  final extra = [
+    if (genre != null) 'genre=${Uri.encodeComponent(genre)}',
+    if (search != null && search.isNotEmpty)
+      'search=${Uri.encodeComponent(search)}',
+    if (skip > 0) 'skip=$skip',
+  ].join('&');
+  return Uri.parse(
+    '${source.base}/catalog/${Uri.encodeComponent(catalog.type)}/'
+    '${Uri.encodeComponent(catalog.id)}'
+    '${extra.isEmpty ? '' : '/$extra'}.json',
+  );
+}
+
+Uri _resourceUrl(LiveSource source, String resource, String type, String id) =>
+    Uri.parse(
+      '${source.base}/$resource/${Uri.encodeComponent(type)}/'
+      '${Uri.encodeComponent(id)}.json',
+    );
+
+/// Channels of a catalog answer.
+List<LiveChannel> parseCatalog(String body) {
+  final json = jsonDecode(body);
+  final channels = <LiveChannel>[];
+  for (final meta in (json is Map ? json['metas'] : null) as List? ?? []) {
+    if (meta is! Map || meta['id'] == null) continue;
+    final hints = meta['behaviorHints'];
+    channels.add(
+      LiveChannel(
+        id: _text(hints is Map ? hints['defaultVideoId'] : null) ??
+            '${meta['id']}',
+        name: _text(meta['name']) ?? '${meta['id']}',
+        type: _text(meta['type']) ?? 'tv',
+        logo: _text(meta['logo']) ?? _text(meta['poster']),
+        group: switch (meta['genres']) {
+          final List genres when genres.isNotEmpty => '${genres.first}',
+          _ => null,
+        },
+      ),
+    );
+  }
+  return channels;
+}
+
+/// The streams of an add-on answer that are plain web addresses.
+List<LiveStream> parseStreams(String body) {
+  final json = jsonDecode(body);
+  final streams = <LiveStream>[];
+  for (final raw in (json is Map ? json['streams'] : null) as List? ?? []) {
+    if (raw is! Map) continue;
+    final url = _text(raw['url']);
+    if (!_isWeb(url)) continue;
+    final hints = raw['behaviorHints'];
+    final proxy = hints is Map ? hints['proxyHeaders'] : null;
+    streams.add(
+      LiveStream(
+        url: url!,
+        name: _text(raw['name']) ?? '',
+        detail: _text(raw['title']) ?? _text(raw['description']) ?? '',
+        headers: {
+          ..._stringMap(hints is Map ? hints['headers'] : null),
+          ..._stringMap(proxy is Map ? proxy['request'] : null),
+        },
+      ),
+    );
+  }
+  return streams;
+}
+
+final _attribute = RegExp(r'([A-Za-z-]+)="([^"]*)"');
+
+/// Channels of an M3U playlist, with their logos, groups and the headers
+/// set by `#EXTVLCOPT` lines or after a `|` in the address.
+List<LiveChannel> parseM3u(String text) {
+  final channels = <LiveChannel>[];
+  String? name;
+  String? logo;
+  String? group;
+  var headers = <String, String>{};
+  for (final raw in const LineSplitter().convert(text)) {
+    final line = raw.trim();
+    if (line.isEmpty) continue;
+    if (line.startsWith('#EXTINF')) {
+      final attributes = {
+        for (final m in _attribute.allMatches(line))
+          m.group(1)!.toLowerCase(): m.group(2)!,
+      };
+      // The name follows the last comma outside the quoted attributes.
+      final rest = line.replaceAll(_attribute, '');
+      final comma = rest.indexOf(',');
+      name = _text(comma < 0 ? null : rest.substring(comma + 1)) ??
+          _text(attributes['tvg-name']);
+      logo = _text(attributes['tvg-logo']);
+      group = _text(attributes['group-title']);
+      headers = {};
+    } else if (line.startsWith('#EXTVLCOPT:')) {
+      final option = line.substring('#EXTVLCOPT:'.length);
+      final cut = option.indexOf('=');
+      if (cut < 0) continue;
+      final value = option.substring(cut + 1).trim();
+      switch (option.substring(0, cut).trim().toLowerCase()) {
+        case 'http-user-agent':
+          headers['User-Agent'] = value;
+        case 'http-referrer' || 'http-referer':
+          headers['Referer'] = value;
+        case 'http-origin':
+          headers['Origin'] = value;
+      }
+    } else if (line.startsWith('#EXTGRP:')) {
+      group = _text(line.substring('#EXTGRP:'.length)) ?? group;
+    } else if (!line.startsWith('#')) {
+      var url = line;
+      final pipe = line.indexOf('|');
+      if (pipe > 0) {
+        url = line.substring(0, pipe);
+        for (final pair in line.substring(pipe + 1).split('&')) {
+          final cut = pair.indexOf('=');
+          if (cut <= 0) continue;
+          final key = pair.substring(0, cut).trim();
+          headers[switch (key.toLowerCase()) {
+            'user-agent' => 'User-Agent',
+            'referer' || 'referrer' => 'Referer',
+            'origin' => 'Origin',
+            _ => key,
+          }] = Uri.decodeComponent(pair.substring(cut + 1));
+        }
+      }
+      if (_isWeb(url)) {
+        channels.add(
+          LiveChannel(
+            id: url,
+            name: name ?? Uri.parse(url).pathSegments.lastOrNull ?? url,
+            logo: logo,
+            group: group,
+            url: url,
+            headers: headers,
+          ),
+        );
+      }
+      name = logo = group = null;
+      headers = {};
+    }
+  }
+  return channels;
+}
+
+/// Channels of a JSON list: an array, or an object holding one, of entries
+/// with a name and a web address.
+List<LiveChannel> parseChannelJson(Object? json) {
+  if (json is Map) {
+    for (final key in const ['channels', 'items', 'streams', 'data', 'list']) {
+      if (json[key] is List) return parseChannelJson(json[key]);
+    }
+    return const [];
+  }
+  if (json is! List) return const [];
+  Object? first(Map entry, List<String> keys) {
+    for (final key in keys) {
+      if (entry[key] != null) return entry[key];
+    }
+    return null;
+  }
+
+  final channels = <LiveChannel>[];
+  for (final entry in json) {
+    if (entry is! Map) continue;
+    final url = _text(
+      first(entry, const ['url', 'stream', 'stream_url', 'streamUrl', 'link']),
+    );
+    if (!_isWeb(url)) continue;
+    final agent = _text(first(entry, const ['userAgent', 'user_agent']));
+    final referer = _text(first(entry, const ['referer', 'referrer']));
+    channels.add(
+      LiveChannel(
+        id: url!,
+        name: _text(first(entry, const ['name', 'title', 'channel'])) ?? url,
+        logo: _text(first(entry, const ['logo', 'icon', 'image', 'poster'])),
+        group: _text(first(entry, const ['group', 'category', 'genre'])),
+        url: url,
+        headers: {
+          ..._stringMap(entry['headers']),
+          if (agent != null) 'User-Agent': agent,
+          if (referer != null) 'Referer': referer,
+        },
+      ),
+    );
+  }
+  return channels;
+}
+
+/// Works out what [text] is (an add-on manifest, an M3U playlist or a JSON
+/// channel list) and reads it. [link] is where it came from, if anywhere.
+LiveSource readLiveSource(String text, {String? link, String? name}) {
+  final body = text.trimLeft();
+  final fallback =
+      name ?? (link == null ? null : Uri.tryParse(link)?.host) ?? 'Playlist';
+  List<LiveChannel> channels;
+  if (body.startsWith('#EXTM3U') || body.contains('#EXTINF')) {
+    channels = parseM3u(body);
+  } else {
+    Object? json;
+    try {
+      json = jsonDecode(body);
+    } on FormatException {
+      throw const LiveTvException(LiveTvProblem.unreadable);
+    }
+    if (json is Map &&
+        (json['catalogs'] is List || json['resources'] != null)) {
+      // A manifest only says what an add-on offers; the channels come from
+      // the address it was served at.
+      final base = link == null ? null : addonBase(link);
+      if (base == null) throw const LiveTvException(LiveTvProblem.needsLink);
+      return parseManifest(json.cast<String, dynamic>(), base, link!);
+    }
+    channels = parseChannelJson(json);
+  }
+  if (channels.isEmpty) throw const LiveTvException(LiveTvProblem.unreadable);
+  if (channels.length > LiveTv.maxChannels) {
+    channels = channels.sublist(0, LiveTv.maxChannels);
+  }
+  return LiveSource(
+    id: link == null ? 'file:$fallback:${channels.length}' : 'list:$link',
+    name: fallback,
+    link: link,
+    channels: channels,
+  );
+}
+
+/// The Live TV sources the user added, and their favourite channels.
+class LiveTv extends ChangeNotifier {
+  LiveTv({required OrbitDatabase db, TextFetch? fetch})
+      : _db = db,
+        _fetch = fetch ?? httpText;
+
+  static const _settingKey = 'media.livetv';
+  static const maxChannels = 20000;
+
+  final OrbitDatabase _db;
+  final TextFetch _fetch;
+  final List<LiveSource> _sources = [];
+
+  /// Favourites, newest first, each with the source it belongs to.
+  final List<({String source, LiveChannel channel})> _favourites = [];
+  Future<void>? _loading;
+  bool _disposed = false;
+
+  List<LiveSource> get sources => List.unmodifiable(_sources);
+
+  List<({LiveSource source, LiveChannel channel})> get favourites => [
+        for (final entry in _favourites)
+          if (sourceOf(entry.source) case final source?)
+            (source: source, channel: entry.channel),
+      ];
+
+  LiveSource? sourceOf(String id) =>
+      _sources.where((s) => s.id == id).firstOrNull;
+
+  Future<void> load() => _loading ??= _load();
+
+  Future<void> _load() async {
+    final raw = await _db.getSetting(_settingKey);
+    if (raw == null) return;
+    try {
+      final json = jsonDecode(raw) as Map<String, dynamic>;
+      for (final source in json['sources'] as List? ?? const []) {
+        _sources.add(
+          LiveSource.fromJson((source as Map).cast<String, dynamic>()),
+        );
+      }
+      for (final entry in json['favourites'] as List? ?? const []) {
+        _favourites.add(
+          (
+            source: '${(entry as Map)['source']}',
+            channel: LiveChannel.fromJson(
+              (entry['channel'] as Map).cast<String, dynamic>(),
+            ),
+          ),
+        );
+      }
+    } on Object {
+      // A damaged setting starts empty rather than blocking the screen.
+    }
+    _changed(save: false);
+  }
+
+  void _changed({bool save = true}) {
+    if (_disposed) return;
+    notifyListeners();
+    if (save) unawaited(_save());
+  }
+
+  Future<void> _save() => _db.setSetting(
+        _settingKey,
+        jsonEncode({
+          'sources': [for (final s in _sources) s.toJson()],
+          'favourites': [
+            for (final f in _favourites)
+              {'source': f.source, 'channel': f.channel.toJson()},
+          ],
+        }),
+      );
+
+  Future<String> _get(Uri url) async {
+    try {
+      return await _fetch(url);
+    } on Object {
+      throw const LiveTvException(LiveTvProblem.offline);
+    }
+  }
+
+  void _put(LiveSource source) {
+    final at = _sources.indexWhere((s) => s.id == source.id);
+    if (at < 0) {
+      _sources.add(source);
+    } else {
+      _sources[at] = source;
+    }
+    _changed();
+  }
+
+  /// Adds the add-on or playlist at [link], or reads it again.
+  Future<LiveSource> addLink(String link) async {
+    await load();
+    var text = link.trim();
+    if (text.startsWith('stremio://')) {
+      text = 'https://${text.substring('stremio://'.length)}';
+    }
+    final url = Uri.tryParse(text);
+    if (url == null || !_isWeb(text)) {
+      throw const LiveTvException(LiveTvProblem.unreadable);
+    }
+    final source = readLiveSource(await _get(url), link: text);
+    _put(source);
+    return source;
+  }
+
+  /// Adds a playlist from the text of a picked file.
+  Future<LiveSource> addFile(String text, String name) async {
+    await load();
+    final source = readLiveSource(text, name: name);
+    _put(source);
+    return source;
+  }
+
+  Future<void> remove(String id) async {
+    _sources.removeWhere((s) => s.id == id);
+    _favourites.removeWhere((f) => f.source == id);
+    _changed();
+  }
+
+  /// One page of an add-on catalog.
+  Future<List<LiveChannel>> channels(
+    LiveSource source,
+    LiveCatalog catalog, {
+    String? genre,
+    String? search,
+    int skip = 0,
+  }) async {
+    final url = catalogUrl(
+      source,
+      catalog,
+      genre: genre,
+      search: search,
+      skip: skip,
+    );
+    try {
+      return parseCatalog(await _get(url));
+    } on FormatException {
+      throw const LiveTvException(LiveTvProblem.unreadable);
+    }
+  }
+
+  /// The ways to play [channel].
+  Future<List<LiveStream>> streams(
+    LiveSource source,
+    LiveChannel channel,
+  ) async {
+    final direct = channel.url;
+    if (direct != null) {
+      return [LiveStream(url: direct, headers: channel.headers)];
+    }
+    final found = <LiveStream>[];
+    try {
+      found.addAll(
+        parseStreams(
+          await _get(_resourceUrl(source, 'stream', channel.type, channel.id)),
+        ),
+      );
+    } on FormatException {
+      // Treated as no streams; the video below may still have some.
+    }
+    if (found.isNotEmpty) return found;
+    try {
+      // Some add-ons file the streams under a video of the channel.
+      final meta = jsonDecode(
+        await _get(_resourceUrl(source, 'meta', channel.type, channel.id)),
+      );
+      final videos = (meta is Map ? meta['meta'] : null) is Map
+          ? (meta as Map)['meta']['videos']
+          : null;
+      final video = videos is List && videos.isNotEmpty ? videos.first : null;
+      final id = video is Map ? _text(video['id']) : null;
+      if (id == null || id == channel.id) return const [];
+      return parseStreams(
+        await _get(_resourceUrl(source, 'stream', channel.type, id)),
+      );
+    } on Object {
+      // The channel was reached but has nothing more to offer.
+      return const [];
+    }
+  }
+
+  bool isFavourite(LiveSource source, LiveChannel channel) => _favourites
+      .any((f) => f.source == source.id && f.channel.id == channel.id);
+
+  void toggleFavourite(LiveSource source, LiveChannel channel) {
+    if (isFavourite(source, channel)) {
+      _favourites.removeWhere(
+        (f) => f.source == source.id && f.channel.id == channel.id,
+      );
+    } else {
+      _favourites.insert(0, (source: source.id, channel: channel));
+    }
+    _changed();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}

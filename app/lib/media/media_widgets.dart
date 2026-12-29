@@ -48,9 +48,12 @@ class MediaSheetScaffold extends StatelessWidget {
     required this.child,
     this.title,
     this.header,
+    this.actions = const [],
     this.busy = false,
   });
 
+  /// Round buttons at the end of the header.
+  final List<Widget> actions;
   final String? title;
   final Widget? header;
   final Widget child;
@@ -88,6 +91,10 @@ class MediaSheetScaffold extends StatelessWidget {
                               .copyWith(color: scheme.primary),
                         ),
                   ),
+                  for (final action in actions) ...[
+                    const SizedBox(width: 8),
+                    action,
+                  ],
                 ],
               ),
             ),
@@ -118,12 +125,14 @@ class MediaSearchField extends StatelessWidget {
     super.key,
     required this.hint,
     required this.onSubmitted,
+    this.onChanged,
     this.controller,
     this.autofocus = false,
   });
 
   final String hint;
   final ValueChanged<String> onSubmitted;
+  final ValueChanged<String>? onChanged;
   final TextEditingController? controller;
   final bool autofocus;
 
@@ -135,6 +144,7 @@ class MediaSearchField extends StatelessWidget {
       autofocus: autofocus,
       textInputAction: TextInputAction.search,
       onSubmitted: onSubmitted,
+      onChanged: onChanged,
       decoration: InputDecoration(
         hintText: hint,
         prefixIcon: const Icon(Icons.search_rounded),

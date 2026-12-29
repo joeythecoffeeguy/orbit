@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../main.dart';
 import '../telegram_gateway/tdlib_gateway.dart';
 import 'channel_source.dart';
+import 'live_proxy.dart';
+import 'live_tv.dart';
 import 'media_extras.dart';
 import 'media_library.dart';
 
@@ -33,3 +35,18 @@ final mediaOpenUrlProvider = Provider<Future<void> Function(Uri)>(
     }
   },
 );
+
+/// Live TV sources; they do not depend on the Telegram account.
+final liveTvProvider = ChangeNotifierProvider<LiveTv>(
+  (ref) => LiveTv(
+    db: ref.watch(databaseProvider),
+    fetch: ref.watch(mediaTextFetchProvider),
+  ),
+);
+
+/// The relay live streams are played through.
+final liveProxyProvider = Provider<LiveProxy>((ref) {
+  final proxy = LiveProxy();
+  ref.onDispose(proxy.close);
+  return proxy;
+});

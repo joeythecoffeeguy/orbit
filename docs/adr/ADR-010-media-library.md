@@ -97,3 +97,18 @@ and on a title page a colour scheme worked out from its TMDB poster. The
 watchlist is kept locally in the library setting; it is not sent to
 Simkl, Trakt or MDBList.
 
+## Live TV
+
+Live TV lists channels from sources the user adds: the link to an add-on
+manifest (the Stremio add-on protocol: `catalog` and `stream` answers
+under the manifest's address), or an M3U playlist or JSON channel list by
+link or from a file. No source ships with the app, and the app does not
+check what a source carries; that is the choice of whoever adds it.
+
+The native player still opens loopback addresses only. A live stream is
+played through `LiveProxy`, a relay bound to 127.0.0.1 that fetches the
+stream with the headers its source asks for and rewrites the addresses
+inside HLS playlists to point back at itself. Each stream gets a random
+token in its address, so another app on the device cannot use the relay,
+and the token stops working when the player closes.
+

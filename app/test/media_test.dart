@@ -506,4 +506,66 @@ void main() {
     expect(find.text('@openreels'), findsOneWidget);
     await stopUi(tester);
   });
+
+  testWidgets('Live TV lists the channels of an added add-on', (tester) async {
+    Future<String> fetch(Uri url) async {
+      if (url.path.endsWith('/manifest.json')) {
+        return jsonEncode({
+          'name': 'Example Live',
+          'resources': ['catalog', 'stream'],
+          'catalogs': [
+            {'type': 'tv', 'id': 'news', 'name': 'News'},
+          ],
+        });
+      }
+      if (url.path.contains('/catalog/tv/news')) {
+        return jsonEncode({
+          'metas': [
+            {'id': 'ch:1', 'type': 'tv', 'name': 'Harbour News'},
+          ],
+        });
+      }
+      return jsonEncode({'streams': <Object>[]});
+    }
+
+    await startUi(
+      tester,
+      width: 400,
+      overrides: [
+        mediaChannelSourceProvider.overrideWithValue(_FakeSource(const [])),
+        mediaTextFetchProvider.overrideWithValue(fetch),
+      ],
+    );
+    await tester.tap(find.byKey(const ValueKey('tab-media')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('media-live')));
+    await tester.tap(find.byKey(const ValueKey('media-live')));
+    await tester.pumpAndSettle();
+
+    // Nothing added yet: the page asks for a source.
+    await tester.tap(find.byKey(const ValueKey('live-add-first')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('live-link')),
+      'https://addon.example.org/manifest.json',
+    );
+    await tester.tap(find.byKey(const ValueKey('live-add')));
+    await tester.pumpAndSettle();
+    expect(find.text('Example Live'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Harbour News'), findsOneWidget);
+    // A channel with nothing to play says so and stays on the page.
+    await tester.tap(find.byKey(const ValueKey('live-channel-0')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('This channel has no stream the app can play right now.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byTooltip('Favourite'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('live-favourites')), findsOneWidget);
+    await stopUi(tester);
+  });
 }

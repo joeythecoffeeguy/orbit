@@ -3036,4 +3036,74 @@ class AppLocalizationsEn extends AppLocalizations {
   String mediaPlayEpisode(int season, int episode) {
     return 'Play S$season E$episode';
   }
+
+  @override
+  String get liveTitle => 'Live TV';
+
+  @override
+  String get liveSources => 'Sources';
+
+  @override
+  String get liveAddSource => 'Add a source';
+
+  @override
+  String get liveEmpty => 'Add the link to an add-on manifest or a playlist, or choose a playlist file, to watch live channels here.';
+
+  @override
+  String get liveLinkLabel => 'Manifest or playlist link';
+
+  @override
+  String get liveAdd => 'Add';
+
+  @override
+  String get liveChooseFile => 'Choose a file';
+
+  @override
+  String get liveFileHint => 'Files can be M3U playlists or JSON channel lists.';
+
+  @override
+  String get liveUnreadable => 'That is not a manifest or playlist this app can read.';
+
+  @override
+  String get liveNeedsLink => 'That file is an add-on manifest. Paste the link it came from instead.';
+
+  @override
+  String get liveOffline => 'Could not reach that source. Check the link and your connection.';
+
+  @override
+  String get liveNoStream => 'This channel has no stream the app can play right now.';
+
+  @override
+  String get liveFavourites => 'Favourites';
+
+  @override
+  String get liveAll => 'All';
+
+  @override
+  String get liveMore => 'More';
+
+  @override
+  String get liveChooseStream => 'Choose a stream';
+
+  @override
+  String get liveRefresh => 'Read again';
+
+  @override
+  String get liveNothing => 'Nothing here right now.';
+
+  @override
+  String get liveSearch => 'Search channels';
+
+  @override
+  String get liveFavourite => 'Favourite';
+
+  @override
+  String liveChannelCount(int count) {
+    return '$count channels';
+  }
+
+  @override
+  String liveCatalogCount(int count) {
+    return '$count lists';
+  }
 }

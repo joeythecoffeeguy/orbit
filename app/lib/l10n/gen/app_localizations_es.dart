@@ -3036,4 +3036,74 @@ class AppLocalizationsEs extends AppLocalizations {
   String mediaPlayEpisode(int season, int episode) {
     return 'Reproducir T$season E$episode';
   }
+
+  @override
+  String get liveTitle => 'TV en directo';
+
+  @override
+  String get liveSources => 'Fuentes';
+
+  @override
+  String get liveAddSource => 'Añadir una fuente';
+
+  @override
+  String get liveEmpty => 'Añade el enlace al manifiesto de un complemento o a una lista, o elige un archivo de lista, para ver canales en directo aquí.';
+
+  @override
+  String get liveLinkLabel => 'Enlace del manifiesto o la lista';
+
+  @override
+  String get liveAdd => 'Añadir';
+
+  @override
+  String get liveChooseFile => 'Elegir un archivo';
+
+  @override
+  String get liveFileHint => 'Los archivos pueden ser listas M3U o listas de canales en JSON.';
+
+  @override
+  String get liveUnreadable => 'Eso no es un manifiesto ni una lista que la app pueda leer.';
+
+  @override
+  String get liveNeedsLink => 'Ese archivo es el manifiesto de un complemento. Pega el enlace del que procede.';
+
+  @override
+  String get liveOffline => 'No se pudo acceder a esa fuente. Revisa el enlace y tu conexión.';
+
+  @override
+  String get liveNoStream => 'Este canal no tiene ahora ninguna emisión que la app pueda reproducir.';
+
+  @override
+  String get liveFavourites => 'Favoritos';
+
+  @override
+  String get liveAll => 'Todo';
+
+  @override
+  String get liveMore => 'Más';
+
+  @override
+  String get liveChooseStream => 'Elige una emisión';
+
+  @override
+  String get liveRefresh => 'Volver a leer';
+
+  @override
+  String get liveNothing => 'No hay nada aquí ahora.';
+
+  @override
+  String get liveSearch => 'Buscar canales';
+
+  @override
+  String get liveFavourite => 'Favorito';
+
+  @override
+  String liveChannelCount(int count) {
+    return '$count canales';
+  }
+
+  @override
+  String liveCatalogCount(int count) {
+    return '$count listas';
+  }
 }

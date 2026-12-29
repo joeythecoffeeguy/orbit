@@ -3036,4 +3036,74 @@ class AppLocalizationsHi extends AppLocalizations {
   String mediaPlayEpisode(int season, int episode) {
     return 'चलाएँ S$season E$episode';
   }
+
+  @override
+  String get liveTitle => 'लाइव टीवी';
+
+  @override
+  String get liveSources => 'स्रोत';
+
+  @override
+  String get liveAddSource => 'स्रोत जोड़ें';
+
+  @override
+  String get liveEmpty => 'यहाँ लाइव चैनल देखने के लिए किसी ऐड-ऑन मैनिफ़ेस्ट या प्लेलिस्ट का लिंक जोड़ें, या प्लेलिस्ट फ़ाइल चुनें।';
+
+  @override
+  String get liveLinkLabel => 'मैनिफ़ेस्ट या प्लेलिस्ट लिंक';
+
+  @override
+  String get liveAdd => 'जोड़ें';
+
+  @override
+  String get liveChooseFile => 'फ़ाइल चुनें';
+
+  @override
+  String get liveFileHint => 'फ़ाइलें M3U प्लेलिस्ट या JSON चैनल सूची हो सकती हैं।';
+
+  @override
+  String get liveUnreadable => 'यह ऐसा मैनिफ़ेस्ट या प्लेलिस्ट नहीं है जिसे ऐप पढ़ सके।';
+
+  @override
+  String get liveNeedsLink => 'यह फ़ाइल ऐड-ऑन मैनिफ़ेस्ट है। इसके बजाय वह लिंक चिपकाएँ जहाँ से यह आई है।';
+
+  @override
+  String get liveOffline => 'उस स्रोत तक नहीं पहुँचा जा सका। लिंक और अपना कनेक्शन जाँचें।';
+
+  @override
+  String get liveNoStream => 'इस चैनल में अभी ऐसी कोई स्ट्रीम नहीं है जिसे ऐप चला सके।';
+
+  @override
+  String get liveFavourites => 'पसंदीदा';
+
+  @override
+  String get liveAll => 'सभी';
+
+  @override
+  String get liveMore => 'और';
+
+  @override
+  String get liveChooseStream => 'स्ट्रीम चुनें';
+
+  @override
+  String get liveRefresh => 'फिर से पढ़ें';
+
+  @override
+  String get liveNothing => 'अभी यहाँ कुछ नहीं है।';
+
+  @override
+  String get liveSearch => 'चैनल खोजें';
+
+  @override
+  String get liveFavourite => 'पसंदीदा';
+
+  @override
+  String liveChannelCount(int count) {
+    return '$count चैनल';
+  }
+
+  @override
+  String liveCatalogCount(int count) {
+    return '$count सूचियाँ';
+  }
 }

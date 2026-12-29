@@ -5622,6 +5622,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Play S{season} E{episode}'**
   String mediaPlayEpisode(int season, int episode);
+
+  /// No description provided for @liveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Live TV'**
+  String get liveTitle;
+
+  /// No description provided for @liveSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Sources'**
+  String get liveSources;
+
+  /// No description provided for @liveAddSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a source'**
+  String get liveAddSource;
+
+  /// No description provided for @liveEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the link to an add-on manifest or a playlist, or choose a playlist file, to watch live channels here.'**
+  String get liveEmpty;
+
+  /// No description provided for @liveLinkLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Manifest or playlist link'**
+  String get liveLinkLabel;
+
+  /// No description provided for @liveAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get liveAdd;
+
+  /// No description provided for @liveChooseFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file'**
+  String get liveChooseFile;
+
+  /// No description provided for @liveFileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Files can be M3U playlists or JSON channel lists.'**
+  String get liveFileHint;
+
+  /// No description provided for @liveUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'That is not a manifest or playlist this app can read.'**
+  String get liveUnreadable;
+
+  /// No description provided for @liveNeedsLink.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is an add-on manifest. Paste the link it came from instead.'**
+  String get liveNeedsLink;
+
+  /// No description provided for @liveOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach that source. Check the link and your connection.'**
+  String get liveOffline;
+
+  /// No description provided for @liveNoStream.
+  ///
+  /// In en, this message translates to:
+  /// **'This channel has no stream the app can play right now.'**
+  String get liveNoStream;
+
+  /// No description provided for @liveFavourites.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourites'**
+  String get liveFavourites;
+
+  /// No description provided for @liveAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get liveAll;
+
+  /// No description provided for @liveMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get liveMore;
+
+  /// No description provided for @liveChooseStream.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a stream'**
+  String get liveChooseStream;
+
+  /// No description provided for @liveRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Read again'**
+  String get liveRefresh;
+
+  /// No description provided for @liveNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here right now.'**
+  String get liveNothing;
+
+  /// No description provided for @liveSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search channels'**
+  String get liveSearch;
+
+  /// No description provided for @liveFavourite.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourite'**
+  String get liveFavourite;
+
+  /// No description provided for @liveChannelCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} channels'**
+  String liveChannelCount(int count);
+
+  /// No description provided for @liveCatalogCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} lists'**
+  String liveCatalogCount(int count);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
