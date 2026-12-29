@@ -27,7 +27,12 @@ import androidx.media3.common.VideoSize
 import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.common.audio.AudioProcessor
+import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
+import java.nio.ByteBuffer
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.ForwardingRenderer
@@ -55,9 +60,16 @@ internal fun orbitStreamMediaSourceFactory(): DefaultMediaSourceFactory {
 }
 
 @OptIn(UnstableApi::class)
-internal fun orbitStreamLoadControl(): DefaultLoadControl {
+internal fun orbitStreamLoadControl(level: Int = 1): DefaultLoadControl {
+    // How far ahead to load: little for slow or metered links, a lot to ride
+    // out a patchy one.
+    val (min, max) = when (level) {
+        0 -> 8_000 to 20_000
+        2 -> 30_000 to 120_000
+        else -> 15_000 to 50_000
+    }
     return DefaultLoadControl.Builder()
-        .setBufferDurationsMs(15_000, 50_000, 500, 1_500)
+        .setBufferDurationsMs(min, max, 500, 1_500)
         .setPrioritizeTimeOverSizeThresholds(true)
         .build()
 }
@@ -79,6 +91,7 @@ class OrbitMedia3Bridge(
 
     /// How much later than the picture subtitles show, in microseconds.
     private val subtitleDelayUs = AtomicLong(0)
+    private val audioDelayUs = AtomicLong(0)
     private var surfaceProducer: TextureRegistry.SurfaceProducer? = null
     private var textureId: Long? = null
     private var currentUrl: String? = null
@@ -203,7 +216,7 @@ class OrbitMedia3Bridge(
             return
         }
         when (call.method) {
-            "create" -> createPlayer(result)
+            "create" -> createPlayer(call, result)
             "open" -> openMedia(call, result)
             "play" -> play(result)
             "pause" -> pause(result)
@@ -227,6 +240,19 @@ class OrbitMedia3Bridge(
                     result.success(true)
                 }
             }
+            "setAudioDelay" -> {
+                val ms = parseInt(call.argument<Any>("ms"))
+                if (ms == null) {
+                    result.error("bad_args", "Invalid audio delay.", null)
+                } else {
+                    val us = ms.coerceIn(-10_000, 10_000) * 1000L
+                    if (audioDelayUs.getAndSet(us) != us) {
+                        // The delay is applied where the sound restarts.
+                        player?.let { it.seekTo(it.currentPosition) }
+                    }
+                    result.success(true)
+                }
+            }
             "enterPip" -> enterPip(result)
             "isInPip" -> result.success(isInPipNow())
             "startBackground" -> startBackground(result)
@@ -238,7 +264,7 @@ class OrbitMedia3Bridge(
         }
     }
 
-    private fun createPlayer(result: MethodChannel.Result) {
+    private fun createPlayer(call: MethodCall, result: MethodChannel.Result) {
         if (player != null) {
             result.success(textureId)
             return
@@ -252,16 +278,23 @@ class OrbitMedia3Bridge(
                 .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
                 .build()
             subtitleDelayUs.set(0)
-            val exo = ExoPlayer.Builder(appContext, DelayedTextRenderersFactory(appContext, subtitleDelayUs))
+            audioDelayUs.set(0)
+            val buffer = parseInt(call.argument<Any>("buffer")) ?: 1
+            val audioLanguage = languageArg(call, "audioLanguage") ?: "en"
+            val textLanguage = languageArg(call, "subtitleLanguage")
+            val renderers = DelayedRenderersFactory(appContext, subtitleDelayUs, audioDelayUs)
+            val exo = ExoPlayer.Builder(appContext, renderers)
                 .setMediaSourceFactory(orbitStreamMediaSourceFactory())
-                .setLoadControl(orbitStreamLoadControl())
+                .setLoadControl(orbitStreamLoadControl(buffer))
                 .setAudioAttributes(attributes, true)
                 .setHandleAudioBecomingNoisy(true)
                 .build()
-            // Start on English where a file has it. Picking a track overrides.
+            // Start on the chosen languages where a file has them. Picking a
+            // track overrides.
             exo.trackSelectionParameters = exo.trackSelectionParameters
                 .buildUpon()
-                .setPreferredAudioLanguage("en")
+                .setPreferredAudioLanguage(audioLanguage.ifEmpty { null })
+                .setPreferredTextLanguage(textLanguage?.ifEmpty { null })
                 .build()
             surfaceProducer = createdProducer
             player = exo
@@ -311,6 +344,12 @@ class OrbitMedia3Bridge(
             releasePlayerInternal()
             result.error("create_failed", "Could not start the native player.", null)
         }
+    }
+
+    /// A language code from Dart: letters only, or empty for no preference.
+    private fun languageArg(call: MethodCall, name: String): String? {
+        val value = call.argument<Any>(name) as? String ?: return null
+        return value.takeIf { it.length <= 8 && it.all(Char::isLetter) }
     }
 
     private fun validateLoopbackMediaUri(raw: String?): Uri? {
@@ -1063,11 +1102,65 @@ private class DelayedTextRenderer(
         super.isEnded() || (delayUs.get() != 0L && hasReadStreamToEnd())
 }
 
+/// Plays the sound later than the picture by leading with silence, or
+/// earlier by dropping the first of it, each time the sound restarts.
 @OptIn(UnstableApi::class)
-private class DelayedTextRenderersFactory(
+internal class AudioDelayProcessor(private val delayUs: AtomicLong) : BaseAudioProcessor() {
+    private var silenceBytes = 0L
+    private var dropBytes = 0L
+
+    override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
+        val encoding = inputAudioFormat.encoding
+        // Zero bytes are silence in these two encodings only.
+        return if (encoding == C.ENCODING_PCM_16BIT || encoding == C.ENCODING_PCM_FLOAT) {
+            inputAudioFormat
+        } else {
+            AudioProcessor.AudioFormat.NOT_SET
+        }
+    }
+
+    override fun onFlush() {
+        val us = delayUs.get()
+        val frames = Math.abs(us) * inputAudioFormat.sampleRate / 1_000_000L
+        val bytes = frames * inputAudioFormat.bytesPerFrame
+        silenceBytes = if (us > 0) bytes else 0
+        dropBytes = if (us < 0) bytes else 0
+    }
+
+    override fun queueInput(inputBuffer: ByteBuffer) {
+        if (dropBytes > 0) {
+            val drop = minOf(dropBytes, inputBuffer.remaining().toLong()).toInt()
+            inputBuffer.position(inputBuffer.position() + drop)
+            dropBytes -= drop
+        }
+        val silence = silenceBytes.toInt()
+        silenceBytes = 0
+        val size = silence + inputBuffer.remaining()
+        if (size == 0) return
+        val out = replaceOutputBuffer(size)
+        if (silence > 0) out.put(ByteArray(silence))
+        out.put(inputBuffer)
+        out.flip()
+    }
+}
+
+@OptIn(UnstableApi::class)
+private class DelayedRenderersFactory(
     context: Context,
     private val delayUs: AtomicLong,
+    private val audioDelayUs: AtomicLong,
 ) : DefaultRenderersFactory(context) {
+    override fun buildAudioSink(
+        context: Context,
+        enableFloatOutput: Boolean,
+        enableAudioTrackPlaybackParams: Boolean,
+    ): AudioSink =
+        DefaultAudioSink.Builder(context)
+            .setEnableFloatOutput(enableFloatOutput)
+            .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+            .setAudioProcessors(arrayOf<AudioProcessor>(AudioDelayProcessor(audioDelayUs)))
+            .build()
+
     override fun buildTextRenderers(
         context: Context,
         output: TextOutput,

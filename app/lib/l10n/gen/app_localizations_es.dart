@@ -3370,4 +3370,85 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get navWatchListen => 'Ver y escuchar';
+
+  @override
+  String get mediaAudioDelay => 'Retraso del audio';
+
+  @override
+  String get mediaSubtitleColour => 'Color de los subtítulos';
+
+  @override
+  String get mediaSubtitleBackdrop => 'Fondo de los subtítulos';
+
+  @override
+  String get mediaColourWhite => 'Blanco';
+
+  @override
+  String get mediaColourYellow => 'Amarillo';
+
+  @override
+  String get mediaColourCyan => 'Cian';
+
+  @override
+  String get mediaColourGreen => 'Verde';
+
+  @override
+  String get mediaBackdropNone => 'Ninguno';
+
+  @override
+  String get mediaBackdropDim => 'Atenuado';
+
+  @override
+  String get mediaBackdropSolid => 'Sólido';
+
+  @override
+  String get mediaSubtitleSync => 'Sincronizar con una línea';
+
+  @override
+  String get mediaSubtitleSyncHint => 'Toca la línea que se está diciendo ahora.';
+
+  @override
+  String get playerOptionsTitle => 'Reproducción';
+
+  @override
+  String get playerAutoNext => 'Reproducir el siguiente episodio automáticamente';
+
+  @override
+  String get playerCountdown => 'Segundos antes del siguiente episodio';
+
+  @override
+  String get playerSkipIntro => 'Saltar las intros automáticamente';
+
+  @override
+  String get playerSkipRecap => 'Saltar los resúmenes automáticamente';
+
+  @override
+  String get playerSkipNote => 'Solo donde alguien ha marcado la intro o el resumen.';
+
+  @override
+  String get playerBuffer => 'Carga anticipada';
+
+  @override
+  String get playerBufferLow => 'Poca';
+
+  @override
+  String get playerBufferNormal => 'Normal';
+
+  @override
+  String get playerBufferHigh => 'Mucha';
+
+  @override
+  String get playerAudioLanguage => 'Idioma del audio';
+
+  @override
+  String get playerSubtitleLanguage => 'Subtítulos activados por defecto';
+
+  @override
+  String get playerLanguageNone => 'No';
+
+  @override
+  String get playerLanguageFile => 'Como en el archivo';
+
+  @override
+  String get playerNextVideoNote => 'El idioma y la carga se aplican desde el siguiente vídeo.';
 }

@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/l10n.dart';
+import '../main.dart';
 import '../ui/tokens.dart';
+import '../viewer/player_options.dart';
 import '../viewer/media_view.dart';
 import 'media_extras.dart';
 import 'media_library.dart';
@@ -23,7 +25,6 @@ class MediaPlayerScreen extends ConsumerStatefulWidget {
 
 class _MediaPlayerScreenState extends ConsumerState<MediaPlayerScreen> {
   static const _offerBefore = Duration(seconds: 40);
-  static const _countFrom = 5;
 
   /// Null for one frame between episodes: there is one native player, so the
   /// old view has to let go before the new one asks for it.
@@ -37,11 +38,20 @@ class _MediaPlayerScreenState extends ConsumerState<MediaPlayerScreen> {
   final _controller = MediaViewController();
   List<SkipSegment> _segments = const [];
   SkipSegment? _skip;
+  PlayerOptions _options = PlayerOptions.current;
+
+  /// The segment last jumped over by itself, so going back into it stays.
+  SkipSegment? _jumped;
 
   @override
   void initState() {
     super.initState();
     unawaited(_loadSegments(widget.item));
+    unawaited(
+      PlayerOptions.load(() => ref.read(databaseProvider)).then((options) {
+        if (mounted) _options = options;
+      }),
+    );
   }
 
   Future<String?> _imdbId(MediaItem item) async {
@@ -98,6 +108,14 @@ class _MediaPlayerScreenState extends ConsumerState<MediaPlayerScreen> {
             duration - position <= _offerBefore ||
             within?.kind == SkipKind.outro);
     final skip = within?.kind == SkipKind.outro ? null : within;
+    if (skip != null &&
+        skip != _jumped &&
+        (skip.kind == SkipKind.intro
+            ? _options.skipIntro
+            : _options.skipRecap)) {
+      _jumped = skip;
+      _controller.seekTo(skip.end);
+    }
     if (offer != _offer || skip != _skip) {
       setState(() {
         _offer = offer;
@@ -105,8 +123,12 @@ class _MediaPlayerScreenState extends ConsumerState<MediaPlayerScreen> {
         _skip = skip;
       });
     }
-    if (completed && next != null && !_stayed && _timer == null) {
-      setState(() => _countdown = _countFrom);
+    if (completed &&
+        next != null &&
+        !_stayed &&
+        _timer == null &&
+        _options.autoNext) {
+      setState(() => _countdown = _options.countdown);
       _timer = Timer.periodic(const Duration(seconds: 1), (_) {
         if (!mounted) return;
         if (_countdown! > 1) {
@@ -141,6 +163,7 @@ class _MediaPlayerScreenState extends ConsumerState<MediaPlayerScreen> {
       _countdown = null;
       _segments = const [];
       _skip = null;
+      _jumped = null;
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;

@@ -145,3 +145,23 @@ Ported in idea from Nuvio (GPL-3), written fresh in Dart.
   profile so older data reads unchanged. A PIN is stored as a hash.
   Playback positions and the linked sync accounts are not per profile:
   sync runs for the main profile only.
+
+## Player options
+
+The video player gains choices kept in the settings table under
+`viewer.playerOptions`: whether the next episode plays by itself and after how
+many seconds, whether timed intros and recaps are jumped without asking, the
+first audio language, a subtitle language to turn on by itself, and how far
+ahead to load. Languages and loading are handed to the native player when it is
+created, so they apply from the next video.
+
+The sound can be moved against the picture for one video. The native player
+puts an audio processor in front of the sink which leads with silence (sound
+later) or drops the first of the sound (sound earlier) each time the sound
+restarts; changing the delay seeks to the current position so it takes effect.
+It works on decoded 16-bit and float sound only.
+
+Subtitles gain a text colour and a choice of background, kept with size and
+height. With subtitles from outside the file, "Sync to a line" lists the lines
+around the current moment; the one picked is taken to be spoken now, which sets
+the delay.

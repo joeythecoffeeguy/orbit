@@ -6234,6 +6234,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Watch and listen'**
   String get navWatchListen;
+
+  /// No description provided for @mediaAudioDelay.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio delay'**
+  String get mediaAudioDelay;
+
+  /// No description provided for @mediaSubtitleColour.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle colour'**
+  String get mediaSubtitleColour;
+
+  /// No description provided for @mediaSubtitleBackdrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle background'**
+  String get mediaSubtitleBackdrop;
+
+  /// No description provided for @mediaColourWhite.
+  ///
+  /// In en, this message translates to:
+  /// **'White'**
+  String get mediaColourWhite;
+
+  /// No description provided for @mediaColourYellow.
+  ///
+  /// In en, this message translates to:
+  /// **'Yellow'**
+  String get mediaColourYellow;
+
+  /// No description provided for @mediaColourCyan.
+  ///
+  /// In en, this message translates to:
+  /// **'Cyan'**
+  String get mediaColourCyan;
+
+  /// No description provided for @mediaColourGreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Green'**
+  String get mediaColourGreen;
+
+  /// No description provided for @mediaBackdropNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get mediaBackdropNone;
+
+  /// No description provided for @mediaBackdropDim.
+  ///
+  /// In en, this message translates to:
+  /// **'Dimmed'**
+  String get mediaBackdropDim;
+
+  /// No description provided for @mediaBackdropSolid.
+  ///
+  /// In en, this message translates to:
+  /// **'Solid'**
+  String get mediaBackdropSolid;
+
+  /// No description provided for @mediaSubtitleSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync to a line'**
+  String get mediaSubtitleSync;
+
+  /// No description provided for @mediaSubtitleSyncHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the line being spoken right now.'**
+  String get mediaSubtitleSyncHint;
+
+  /// No description provided for @playerOptionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback'**
+  String get playerOptionsTitle;
+
+  /// No description provided for @playerAutoNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Play the next episode automatically'**
+  String get playerAutoNext;
+
+  /// No description provided for @playerCountdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Seconds before the next episode'**
+  String get playerCountdown;
+
+  /// No description provided for @playerSkipIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip intros automatically'**
+  String get playerSkipIntro;
+
+  /// No description provided for @playerSkipRecap.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip recaps automatically'**
+  String get playerSkipRecap;
+
+  /// No description provided for @playerSkipNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Only where someone has timed the intro or recap.'**
+  String get playerSkipNote;
+
+  /// No description provided for @playerBuffer.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading ahead'**
+  String get playerBuffer;
+
+  /// No description provided for @playerBufferLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Little'**
+  String get playerBufferLow;
+
+  /// No description provided for @playerBufferNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get playerBufferNormal;
+
+  /// No description provided for @playerBufferHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'A lot'**
+  String get playerBufferHigh;
+
+  /// No description provided for @playerAudioLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio language'**
+  String get playerAudioLanguage;
+
+  /// No description provided for @playerSubtitleLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitles on by themselves'**
+  String get playerSubtitleLanguage;
+
+  /// No description provided for @playerLanguageNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get playerLanguageNone;
+
+  /// No description provided for @playerLanguageFile.
+  ///
+  /// In en, this message translates to:
+  /// **'As in the file'**
+  String get playerLanguageFile;
+
+  /// No description provided for @playerNextVideoNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Language and loading choices apply from the next video.'**
+  String get playerNextVideoNote;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -201,10 +201,24 @@ class OrbitMedia3Player extends ChangeNotifier {
   bool get available => _available;
   OrbitPlayerState get state => _state;
 
+  Map<String, Object?>? _options;
+
+  /// Choices that take effect when the player is created.
+  void configure({
+    required int buffer,
+    required String audioLanguage,
+    required String subtitleLanguage,
+  }) =>
+      _options = {
+        'buffer': buffer,
+        'audioLanguage': audioLanguage,
+        'subtitleLanguage': subtitleLanguage,
+      };
+
   Future<int?> create() async {
     if (!_isAndroid || _disposed) return null;
     if (_available && _textureId != null) return _textureId;
-    final id = await _invoke<int>('create');
+    final id = await _invoke<int>('create', _options);
     if (id == null || _disposed) return null;
     _textureId = id;
     _available = true;
@@ -314,6 +328,14 @@ class OrbitMedia3Player extends ChangeNotifier {
   /// Shows subtitles later than the picture, or earlier when negative.
   Future<bool> setSubtitleDelay(Duration delay) async {
     final ok = await _invoke<bool>('setSubtitleDelay', <String, Object?>{
+      'ms': delay.inMilliseconds,
+    });
+    return ok ?? false;
+  }
+
+  /// Plays the sound later than the picture, or earlier when negative.
+  Future<bool> setAudioDelay(Duration delay) async {
+    final ok = await _invoke<bool>('setAudioDelay', <String, Object?>{
       'ms': delay.inMilliseconds,
     });
     return ok ?? false;

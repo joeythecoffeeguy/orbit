@@ -3370,4 +3370,85 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get navWatchListen => 'Watch and listen';
+
+  @override
+  String get mediaAudioDelay => 'Audio delay';
+
+  @override
+  String get mediaSubtitleColour => 'Subtitle colour';
+
+  @override
+  String get mediaSubtitleBackdrop => 'Subtitle background';
+
+  @override
+  String get mediaColourWhite => 'White';
+
+  @override
+  String get mediaColourYellow => 'Yellow';
+
+  @override
+  String get mediaColourCyan => 'Cyan';
+
+  @override
+  String get mediaColourGreen => 'Green';
+
+  @override
+  String get mediaBackdropNone => 'None';
+
+  @override
+  String get mediaBackdropDim => 'Dimmed';
+
+  @override
+  String get mediaBackdropSolid => 'Solid';
+
+  @override
+  String get mediaSubtitleSync => 'Sync to a line';
+
+  @override
+  String get mediaSubtitleSyncHint => 'Tap the line being spoken right now.';
+
+  @override
+  String get playerOptionsTitle => 'Playback';
+
+  @override
+  String get playerAutoNext => 'Play the next episode automatically';
+
+  @override
+  String get playerCountdown => 'Seconds before the next episode';
+
+  @override
+  String get playerSkipIntro => 'Skip intros automatically';
+
+  @override
+  String get playerSkipRecap => 'Skip recaps automatically';
+
+  @override
+  String get playerSkipNote => 'Only where someone has timed the intro or recap.';
+
+  @override
+  String get playerBuffer => 'Loading ahead';
+
+  @override
+  String get playerBufferLow => 'Little';
+
+  @override
+  String get playerBufferNormal => 'Normal';
+
+  @override
+  String get playerBufferHigh => 'A lot';
+
+  @override
+  String get playerAudioLanguage => 'Audio language';
+
+  @override
+  String get playerSubtitleLanguage => 'Subtitles on by themselves';
+
+  @override
+  String get playerLanguageNone => 'Off';
+
+  @override
+  String get playerLanguageFile => 'As in the file';
+
+  @override
+  String get playerNextVideoNote => 'Language and loading choices apply from the next video.';
 }

@@ -20,6 +20,7 @@ import '../vault/vault_service.dart';
 import 'external_subtitles.dart';
 import 'media_tracks.dart';
 import 'orbit_player.dart';
+import 'player_options.dart';
 import 'screen_brightness_service.dart';
 
 /// Builds the platform player for a loopback URL. Tests can swap it out.
@@ -239,6 +240,9 @@ class _MediaViewState extends ConsumerState<MediaView>
   final ValueNotifier<SubtitleLook> _subtitleLook =
       ValueNotifier(const SubtitleLook());
 
+  /// Sound later than the picture, for this video only.
+  final ValueNotifier<int> _audioDelayMs = ValueNotifier(0);
+
   /// Set while subtitles from outside the file are showing.
   List<SubtitleCue>? _externalCues;
   ExternalSubtitle? _externalSubtitle;
@@ -300,6 +304,7 @@ class _MediaViewState extends ConsumerState<MediaView>
     WidgetsBinding.instance.addObserver(this);
     _playbackStore = widget.playbackStore ?? _resolvePlaybackStore();
     unawaited(_loadSubtitleLook());
+    unawaited(PlayerOptions.load(() => ref.read(databaseProvider)));
     widget.controller?._seek =
         (position) => _seekTo(position.inMilliseconds.toDouble());
     _brightnessService =
@@ -460,6 +465,64 @@ class _MediaViewState extends ConsumerState<MediaView>
     }
   }
 
+  void _setAudioDelay(int ms) {
+    final next = ms.clamp(-5000, 5000);
+    if (next == _audioDelayMs.value) return;
+    _audioDelayMs.value = next;
+    unawaited(_player?.setAudioDelay(Duration(milliseconds: next)));
+  }
+
+  /// Lists the lines around now; the one picked is taken to be spoken now.
+  Future<void> _syncToLine() async {
+    final cues = _externalCues;
+    if (cues == null || cues.isEmpty) return;
+    final l10n = context.l10n;
+    final position = _playerState.value.position;
+    final shifted =
+        position - Duration(milliseconds: _subtitleLook.value.delayMs);
+    var at = cues.indexWhere((cue) => cue.end > shifted);
+    if (at < 0) at = cues.length - 1;
+    final from = math.max(0, at - 8);
+    final list = cues.sublist(from, math.min(cues.length, at + 9));
+    final picked = await showModalBottomSheet<SubtitleCue>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(l10n.mediaSubtitleSyncHint),
+            ),
+            Flexible(
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: list.length,
+                itemBuilder: (context, index) => ListTile(
+                  key: ValueKey('media-sync-line-$index'),
+                  dense: true,
+                  title: Text(
+                    list[index].text.replaceAll('\n', ' '),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  onTap: () => Navigator.of(sheet).pop(list[index]),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    _setSubtitleLook(
+      _subtitleLook.value.copyWith(
+        delayMs: (_playerState.value.position - picked.start).inMilliseconds,
+      ),
+    );
+  }
+
   void _setSubtitleLook(SubtitleLook look) {
     final delayChanged = look.delayMs != _subtitleLook.value.delayMs;
     _subtitleLook.value = look;
@@ -515,6 +578,7 @@ class _MediaViewState extends ConsumerState<MediaView>
     _externalCueTimer?.cancel();
     widget.controller?._seek = null;
     _cues.dispose();
+    _audioDelayMs.dispose();
     _subtitleLook.dispose();
     _muted.dispose();
     _hud.dispose();
@@ -554,6 +618,12 @@ class _MediaViewState extends ConsumerState<MediaView>
         handle = opened;
         return opened;
       });
+      final options = PlayerOptions.current;
+      player.configure(
+        buffer: options.buffer,
+        audioLanguage: options.audioLanguage,
+        subtitleLanguage: options.subtitleLanguage,
+      );
       final textureFuture = Future<int?>.sync(player.create);
       final savedMsFuture = Future<int?>.sync(_readSavedPositionMs);
       final results = await Future.wait<Object?>(<Future<Object?>>[
@@ -1284,6 +1354,15 @@ class _MediaViewState extends ConsumerState<MediaView>
                         ],
                       ),
                     ],
+                    ValueListenableBuilder<int>(
+                      valueListenable: _audioDelayMs,
+                      builder: (context, ms, _) => _SubtitleStepper(
+                        id: 'audio-delay',
+                        label: l10n.mediaAudioDelay,
+                        value: '${(ms / 1000).toStringAsFixed(2)}s',
+                        onStep: (by) => _setAudioDelay(ms + by * 50),
+                      ),
+                    ),
                     const SizedBox(height: OrbitSpacing.three),
                     CleanSectionLabel(l10n.mediaSubtitles),
                     CleanGroupCard(
@@ -1402,6 +1481,42 @@ class _MediaViewState extends ConsumerState<MediaView>
                                 ),
                               ),
                             ),
+                            _SubtitleStepper(
+                              id: 'colour',
+                              label: l10n.mediaSubtitleColour,
+                              value: [
+                                l10n.mediaColourWhite,
+                                l10n.mediaColourYellow,
+                                l10n.mediaColourCyan,
+                                l10n.mediaColourGreen,
+                              ][look.colour],
+                              onStep: (by) => _setSubtitleLook(
+                                look.copyWith(colour: look.colour + by),
+                              ),
+                            ),
+                            _SubtitleStepper(
+                              id: 'backdrop',
+                              label: l10n.mediaSubtitleBackdrop,
+                              value: [
+                                l10n.mediaBackdropNone,
+                                l10n.mediaBackdropDim,
+                                l10n.mediaBackdropSolid,
+                              ][look.backdrop],
+                              onStep: (by) => _setSubtitleLook(
+                                look.copyWith(backdrop: look.backdrop + by),
+                              ),
+                            ),
+                            if (external != null)
+                              ListTile(
+                                key: const ValueKey('media-subtitle-sync'),
+                                contentPadding: EdgeInsets.zero,
+                                title: Text(l10n.mediaSubtitleSync),
+                                trailing: const Icon(Icons.sync_alt_rounded),
+                                onTap: () {
+                                  Navigator.of(sheetContext).pop();
+                                  unawaited(_syncToLine());
+                                },
+                              ),
                           ],
                         ),
                       ),
@@ -2405,9 +2520,10 @@ class _MediaViewState extends ConsumerState<MediaView>
         : (landscape ? 76.0 : 148.0);
     return Positioned.fill(
       child: IgnorePointer(
-        child: ValueListenableBuilder<List<String>>(
-          valueListenable: _cues,
-          builder: (context, cues, _) {
+        child: ListenableBuilder(
+          listenable: Listenable.merge([_cues, _subtitleLook]),
+          builder: (context, _) {
+            final cues = _cues.value;
             if (cues.isEmpty) return const SizedBox.shrink();
             final look = _subtitleLook.value;
             final raise =
@@ -2431,20 +2547,23 @@ class _MediaViewState extends ConsumerState<MediaView>
                       vertical: OrbitSpacing.one + 2,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.76),
+                      color: Colors.black.withOpacity(
+                        const [0.0, 0.76, 1.0][look.backdrop],
+                      ),
                       borderRadius: BorderRadius.circular(OrbitRadii.small),
                     ),
                     child: Text(
                       cues.join('\n'),
                       textAlign: TextAlign.center,
                       style: base?.copyWith(
-                        color: Colors.white,
+                        color: SubtitleLook.colours[look.colour],
                         fontSize:
                             (base.fontSize ?? 14) * look.sizePercent / 100,
                         fontWeight: FontWeight.w600,
                         height: 1.25,
                         shadows: const [
                           Shadow(color: Colors.black, blurRadius: 4),
+                          Shadow(color: Colors.black, blurRadius: 2),
                         ],
                       ),
                     ),

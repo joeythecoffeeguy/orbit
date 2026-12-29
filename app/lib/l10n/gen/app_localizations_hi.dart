@@ -3370,4 +3370,85 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get navWatchListen => 'देखें और सुनें';
+
+  @override
+  String get mediaAudioDelay => 'ऑडियो विलंब';
+
+  @override
+  String get mediaSubtitleColour => 'सबटाइटल का रंग';
+
+  @override
+  String get mediaSubtitleBackdrop => 'सबटाइटल की पृष्ठभूमि';
+
+  @override
+  String get mediaColourWhite => 'सफ़ेद';
+
+  @override
+  String get mediaColourYellow => 'पीला';
+
+  @override
+  String get mediaColourCyan => 'आसमानी';
+
+  @override
+  String get mediaColourGreen => 'हरा';
+
+  @override
+  String get mediaBackdropNone => 'कोई नहीं';
+
+  @override
+  String get mediaBackdropDim => 'हल्की';
+
+  @override
+  String get mediaBackdropSolid => 'गहरी';
+
+  @override
+  String get mediaSubtitleSync => 'किसी पंक्ति से मिलाएँ';
+
+  @override
+  String get mediaSubtitleSyncHint => 'जो पंक्ति अभी बोली जा रही है उस पर टैप करें।';
+
+  @override
+  String get playerOptionsTitle => 'प्लेबैक';
+
+  @override
+  String get playerAutoNext => 'अगला एपिसोड अपने आप चलाएँ';
+
+  @override
+  String get playerCountdown => 'अगले एपिसोड से पहले सेकंड';
+
+  @override
+  String get playerSkipIntro => 'इंट्रो अपने आप छोड़ें';
+
+  @override
+  String get playerSkipRecap => 'रीकैप अपने आप छोड़ें';
+
+  @override
+  String get playerSkipNote => 'केवल वहाँ जहाँ किसी ने इंट्रो या रीकैप का समय दर्ज किया है।';
+
+  @override
+  String get playerBuffer => 'पहले से लोड करना';
+
+  @override
+  String get playerBufferLow => 'थोड़ा';
+
+  @override
+  String get playerBufferNormal => 'सामान्य';
+
+  @override
+  String get playerBufferHigh => 'बहुत';
+
+  @override
+  String get playerAudioLanguage => 'ऑडियो भाषा';
+
+  @override
+  String get playerSubtitleLanguage => 'सबटाइटल अपने आप चालू';
+
+  @override
+  String get playerLanguageNone => 'बंद';
+
+  @override
+  String get playerLanguageFile => 'फ़ाइल के अनुसार';
+
+  @override
+  String get playerNextVideoNote => 'भाषा और लोडिंग के विकल्प अगले वीडियो से लागू होंगे।';
 }

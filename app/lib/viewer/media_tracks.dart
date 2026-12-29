@@ -1,3 +1,5 @@
+import 'dart:ui' show Color;
+
 /// Release sites put their address in track titles, which names nothing.
 final _advert = RegExp(
   r'(https?://|www\.|t\.me/|@\w{3,}|\b[\w-]+\.(com|net|org|me|in|to|cc|tv|xyz)\b)',
@@ -231,7 +233,17 @@ class SubtitleLook {
     this.delayMs = 0,
     this.sizePercent = 100,
     this.raisePercent = 0,
+    this.colour = 0,
+    this.backdrop = 1,
   });
+
+  /// The text colours on offer, by [colour].
+  static const colours = [
+    Color(0xFFFFFFFF),
+    Color(0xFFFFE94D),
+    Color(0xFF7DE8FF),
+    Color(0xFF8DF58D),
+  ];
 
   static const settingKey = 'viewer.subtitleLook';
 
@@ -242,20 +254,40 @@ class SubtitleLook {
   /// How far above the usual place, as a share of the screen height.
   final int raisePercent;
 
-  SubtitleLook copyWith({int? delayMs, int? sizePercent, int? raisePercent}) =>
+  /// Which of [colours] the text is drawn in.
+  final int colour;
+
+  /// The box behind the text: 0 none, 1 dimmed, 2 solid black.
+  final int backdrop;
+
+  SubtitleLook copyWith({
+    int? delayMs,
+    int? sizePercent,
+    int? raisePercent,
+    int? colour,
+    int? backdrop,
+  }) =>
       SubtitleLook(
         delayMs: (delayMs ?? this.delayMs).clamp(-30000, 30000),
         sizePercent: (sizePercent ?? this.sizePercent).clamp(50, 300),
         raisePercent: (raisePercent ?? this.raisePercent).clamp(0, 60),
+        colour: (colour ?? this.colour) % colours.length,
+        backdrop: (backdrop ?? this.backdrop) % 3,
       );
 
-  /// Size and raise only: a delay belongs to one video.
-  String encode() => '$sizePercent,$raisePercent';
+  /// All but the delay, which belongs to one video.
+  String encode() => '$sizePercent,$raisePercent,$colour,$backdrop';
 
   static SubtitleLook parse(String saved) {
     final parts = saved.split(',').map(int.tryParse).toList();
-    if (parts.length != 2 || parts.contains(null)) return const SubtitleLook();
-    return const SubtitleLook()
-        .copyWith(sizePercent: parts[0], raisePercent: parts[1]);
+    if ((parts.length != 2 && parts.length != 4) || parts.contains(null)) {
+      return const SubtitleLook();
+    }
+    return const SubtitleLook().copyWith(
+      sizePercent: parts[0],
+      raisePercent: parts[1],
+      colour: parts.length == 4 ? parts[2] : null,
+      backdrop: parts.length == 4 ? parts[3] : null,
+    );
   }
 }

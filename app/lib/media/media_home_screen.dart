@@ -19,7 +19,9 @@ import 'media_mdblist_screen.dart';
 import 'media_simkl_screen.dart';
 import 'media_trakt_screen.dart';
 import 'media_library.dart';
+import 'media_player_options_screen.dart';
 import 'media_providers.dart';
+import '../viewer/player_options.dart';
 import 'media_models.dart';
 import 'media_widgets.dart';
 import 'tmdb_client.dart';
@@ -44,6 +46,8 @@ class _MediaHomeScreenState extends ConsumerState<MediaHomeScreen> {
   void initState() {
     super.initState();
     unawaited(ref.read(mediaLibraryProvider).refresh());
+    // Ready before the first video starts.
+    unawaited(PlayerOptions.load(() => ref.read(databaseProvider)));
   }
 
   void _open(Widget screen) {
@@ -224,6 +228,12 @@ class _MediaHomeScreenState extends ConsumerState<MediaHomeScreen> {
                     label: l10n.profilesTitle,
                     selected: false,
                     onTap: () => _open(const MediaProfilesScreen()),
+                  ),
+                  MusicPillTab(
+                    key: const ValueKey('media-playback'),
+                    label: l10n.playerOptionsTitle,
+                    selected: false,
+                    onTap: () => _open(const MediaPlayerOptionsScreen()),
                   ),
                   MusicPillTab(
                     key: const ValueKey('media-music'),
