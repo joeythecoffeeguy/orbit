@@ -7261,12 +7261,6 @@ abstract class AppLocalizations {
   /// **'OneDrive sign-in needs the client ID of an app registered in Microsoft Entra, with public client flows allowed. It is entered once.'**
   String get storageKeyOnedrive;
 
-  /// No description provided for @storageKeyDropbox.
-  ///
-  /// In en, this message translates to:
-  /// **'Dropbox sign-in needs the app key of an app made in the Dropbox App Console. It is entered once.'**
-  String get storageKeyDropbox;
-
   /// No description provided for @storageSignIn.
   ///
   /// In en, this message translates to:
@@ -7278,12 +7272,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open sign-in page'**
   String get storageOpenPage;
-
-  /// No description provided for @storageCode.
-  ///
-  /// In en, this message translates to:
-  /// **'Code from Dropbox'**
-  String get storageCode;
 
   /// No description provided for @storageDeviceCode.
   ///

@@ -3907,16 +3907,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get storageKeyOnedrive => 'OneDrive sign-in needs the client ID of an app registered in Microsoft Entra, with public client flows allowed. It is entered once.';
 
   @override
-  String get storageKeyDropbox => 'Dropbox sign-in needs the app key of an app made in the Dropbox App Console. It is entered once.';
-
-  @override
   String get storageSignIn => 'Sign in';
 
   @override
   String get storageOpenPage => 'Open sign-in page';
-
-  @override
-  String get storageCode => 'Code from Dropbox';
 
   @override
   String storageDeviceCode(String code) {

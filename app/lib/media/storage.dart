@@ -915,34 +915,107 @@ Future<Map<String, String>> googleSignIn({
   }
 }
 
-/// A Dropbox sign-in under way: the person opens [url], allows Orbit and
-/// brings back the code Dropbox shows.
-class DropboxSignIn {
-  DropboxSignIn(this.client, {this.endpoints = const StorageEndpoints()})
-      : _verifier = _randomText(64);
+/// The address on the phone itself that Dropbox sends the browser back to.
+/// It is registered with the Dropbox app, so the port cannot change.
+const dropboxRedirect = 'http://localhost:53682/';
 
-  final String client;
-  final StorageEndpoints endpoints;
-  final String _verifier;
+HttpServer? _dropboxWaiting;
 
-  Uri get url => Uri.parse(endpoints.dropboxAuth).replace(
+/// What the browser shows once sign-in is over: it hands the person back
+/// to Orbit by itself, with a button in case the browser will not.
+String _returnPage(bool good) {
+  const back = 'intent://signin#Intent;scheme=orbitmedia;'
+      'package=com.joeythecoffeeguy.orbit;end';
+  return '<html><head><meta name="viewport" content="width=device-width">'
+      '</head><body style="font-family:sans-serif;padding:2em;'
+      'text-align:center">'
+      '<p>${good ? 'Signed in.' : 'Sign-in did not finish.'}</p>'
+      '<p><a href="$back" style="display:inline-block;padding:14px 28px;'
+      'border-radius:28px;background:#1a56db;color:#fff;'
+      'text-decoration:none">Back to Orbit</a></p>'
+      '${good ? '<script>location.href="$back";</script>' : ''}'
+      '</body></html>';
+}
+
+/// Signs in to Dropbox in the browser, which comes back to
+/// [dropboxRedirect] and from there to Orbit. Nothing is typed.
+Future<Map<String, String>> dropboxSignIn({
+  required String client,
+  required Future<void> Function(Uri url) open,
+  StorageEndpoints endpoints = const StorageEndpoints(),
+  Duration wait = const Duration(minutes: 5),
+  int port = 53682,
+}) async {
+  if (client.isEmpty) throw const StorageException(StorageProblem.needsKey);
+  final verifier = _randomText(64);
+  final state = _randomText(24);
+  // An earlier try that was given up on still holds the port.
+  await _dropboxWaiting?.close(force: true);
+  final servers = <HttpServer>[];
+  try {
+    final code = Completer<String>();
+    // The browser may look for "localhost" at either address.
+    for (final address in [
+      InternetAddress.loopbackIPv4,
+      InternetAddress.loopbackIPv6,
+    ]) {
+      try {
+        servers.add(await HttpServer.bind(address, port));
+      } on Object {
+        if (servers.isEmpty && address == InternetAddress.loopbackIPv6) {
+          throw const StorageException(StorageProblem.offline);
+        }
+      }
+    }
+    if (servers.isEmpty) throw const StorageException(StorageProblem.offline);
+    _dropboxWaiting = servers.first;
+    final redirect = port == 53682
+        ? dropboxRedirect
+        : 'http://localhost:${servers.first.port}/';
+    for (final server in servers) {
+      server.listen((request) async {
+        final query = request.uri.queryParameters;
+        final good = query['state'] == state && query['code'] != null;
+        // Other pages the browser asks for, such as an icon, are not it.
+        final answer = query.containsKey('state') || query.containsKey('error');
+        request.response.headers.contentType = ContentType.html;
+        if (answer) request.response.write(_returnPage(good));
+        await request.response.close();
+        if (code.isCompleted) return;
+        if (good) {
+          code.complete(query['code']);
+        } else if (answer) {
+          code.completeError(const StorageException(StorageProblem.denied));
+        }
+      });
+    }
+    await open(
+      Uri.parse(endpoints.dropboxAuth).replace(
         queryParameters: {
           'client_id': client,
           'response_type': 'code',
-          'code_challenge': _challenge(_verifier),
+          'redirect_uri': redirect,
+          'code_challenge': _challenge(verifier),
           'code_challenge_method': 'S256',
           'token_access_type': 'offline',
+          'state': state,
         },
-      );
-
-  Future<Map<String, String>> finish(String code) async {
+      ),
+    );
+    final String got;
+    try {
+      got = await code.future.timeout(wait);
+    } on TimeoutException {
+      throw const StorageException(StorageProblem.denied);
+    }
     final json = await _tokenCall(
       Uri.parse('${endpoints.dropboxApi}/oauth2/token'),
       {
         'grant_type': 'authorization_code',
-        'code': code.trim(),
+        'code': got,
         'client_id': client,
-        'code_verifier': _verifier,
+        'redirect_uri': redirect,
+        'code_verifier': verifier,
       },
     );
     if (json['access_token'] is! String) {
@@ -951,6 +1024,13 @@ class DropboxSignIn {
     final config = {'client': client};
     applyTokens(config, json);
     return config;
+  } finally {
+    // Leave the page a moment to reach the browser.
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    for (final server in servers) {
+      await server.close(force: true);
+    }
+    if (servers.contains(_dropboxWaiting)) _dropboxWaiting = null;
   }
 }
 

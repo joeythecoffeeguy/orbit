@@ -3907,16 +3907,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get storageKeyOnedrive => 'El inicio de sesión de OneDrive necesita el ID de cliente de una app registrada en Microsoft Entra, con los flujos de cliente público permitidos. Se introduce una vez.';
 
   @override
-  String get storageKeyDropbox => 'El inicio de sesión de Dropbox necesita la clave de una app creada en la App Console de Dropbox. Se introduce una vez.';
-
-  @override
   String get storageSignIn => 'Iniciar sesión';
 
   @override
   String get storageOpenPage => 'Abrir la página de inicio de sesión';
-
-  @override
-  String get storageCode => 'Código de Dropbox';
 
   @override
   String storageDeviceCode(String code) {

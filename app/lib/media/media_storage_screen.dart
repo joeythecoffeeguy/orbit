@@ -71,6 +71,41 @@ class _MediaStorageScreenState extends ConsumerState<MediaStorageScreen> {
   void _open(Widget screen) =>
       unawaited(Navigator.of(context).push(mediaRoute<void>(screen)));
 
+  var _signingIn = false;
+  String? _problem;
+
+  /// One tap: the browser opens Dropbox's own sign-in and comes back here.
+  Future<void> _dropbox() async {
+    final l10n = context.l10n;
+    final storage = ref.read(mediaStorageProvider);
+    setState(() {
+      _signingIn = true;
+      _problem = null;
+    });
+    try {
+      final config = await dropboxSignIn(
+        client: _builtInKeys['dropbox.client'] ?? '',
+        open: ref.read(mediaOpenUrlProvider),
+        endpoints: storage.endpoints,
+      );
+      final taken = storage.accounts.map((a) => a.name).toSet();
+      var name = 'Dropbox';
+      for (var n = 2; taken.contains(name); n++) {
+        name = 'Dropbox $n';
+      }
+      final account = await storage.connect(StorageKind.dropbox, name, config);
+      if (!mounted) return;
+      setState(() => _signingIn = false);
+      _open(StorageBrowseScreen(account: account, folder: '', title: name));
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _signingIn = false;
+        _problem = storageProblemText(l10n, error);
+      });
+    }
+  }
+
   Future<void> _disconnect(StorageAccount account) async {
     final storage = ref.read(mediaStorageProvider);
     final library = ref.read(mediaLibraryProvider);
@@ -95,16 +130,34 @@ class _MediaStorageScreenState extends ConsumerState<MediaStorageScreen> {
           title: storageKindName(l10n, kind),
           value: soon ? l10n.storageSoon : null,
           trailing: soon ? const SizedBox.shrink() : null,
-          onTap: soon ? null : () => _open(StorageConnectScreen(kind: kind)),
+          onTap: soon || _signingIn
+              ? null
+              : kind == StorageKind.dropbox
+                  ? () => unawaited(_dropbox())
+                  : () => _open(StorageConnectScreen(kind: kind)),
         ),
       );
     }
 
     return MediaSheetScaffold(
       title: l10n.storageTitle,
+      busy: _signingIn,
       child: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
+          if (_signingIn || _problem != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+              child: Text(
+                _problem ?? l10n.storageWaiting,
+                key: const ValueKey('storage-status'),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: _problem != null
+                          ? Theme.of(context).colorScheme.error
+                          : Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+              ),
+            ),
           if (storage.accounts.isNotEmpty) ...[
             MediaGroupLabel(l10n.storageConnected),
             MediaGroup(
@@ -180,12 +233,10 @@ class _StorageConnectScreenState extends ConsumerState<StorageConnectScreen> {
   final _domain = TextEditingController();
   final _client = TextEditingController();
   final _secret = TextEditingController();
-  final _code = TextEditingController();
   var _insecure = false;
   var _busy = false;
   var _failed = false;
   String? _message;
-  DropboxSignIn? _dropbox;
   OneDriveSignIn? _onedrive;
 
   StorageKind get _kind => widget.kind;
@@ -220,7 +271,6 @@ class _StorageConnectScreenState extends ConsumerState<StorageConnectScreen> {
       _domain,
       _client,
       _secret,
-      _code,
     ]) {
       field.dispose();
     }
@@ -322,21 +372,16 @@ class _StorageConnectScreenState extends ConsumerState<StorageConnectScreen> {
         setState(() => _message = l10n.storageDeviceCode(signIn.code));
         await _finish(_named('OneDrive'), await signIn.wait());
       case StorageKind.dropbox:
-        final signIn = _dropbox;
-        if (signIn == null || _code.text.trim().isEmpty) {
-          if (client.isEmpty) {
-            throw const StorageException(StorageProblem.needsKey);
-          }
-          await _saveKeys();
-          final started = DropboxSignIn(
-            client,
+        await _saveKeys();
+        setState(() => _message = l10n.storageWaiting);
+        await _finish(
+          _named('Dropbox'),
+          await dropboxSignIn(
+            client: client,
+            open: open,
             endpoints: ref.read(mediaStorageProvider).endpoints,
-          );
-          setState(() => _dropbox = started);
-          await open(started.url);
-        } else {
-          await _finish(_named('Dropbox'), await signIn.finish(_code.text));
-        }
+          ),
+        );
     }
   }
 
@@ -361,7 +406,6 @@ class _StorageConnectScreenState extends ConsumerState<StorageConnectScreen> {
     final cloud = _kind == StorageKind.gdrive ||
         _kind == StorageKind.onedrive ||
         _kind == StorageKind.dropbox;
-    final dropboxCode = _kind == StorageKind.dropbox && _dropbox != null;
     final onedrive = _onedrive;
     return MediaSheetScaffold(
       title: storageKindName(l10n, _kind),
@@ -373,7 +417,6 @@ class _StorageConnectScreenState extends ConsumerState<StorageConnectScreen> {
             note: switch (_kind) {
               StorageKind.gdrive => l10n.storageKeyGoogle,
               StorageKind.onedrive => l10n.storageKeyOnedrive,
-              StorageKind.dropbox when !_keyBuiltIn => l10n.storageKeyDropbox,
               _ => l10n.storageNote,
             },
             children: [
@@ -429,8 +472,6 @@ class _StorageConnectScreenState extends ConsumerState<StorageConnectScreen> {
                       l10n.storageClientSecret,
                       obscure: true,
                     ),
-                  if (dropboxCode)
-                    field('storage-code', _code, l10n.storageCode),
                   if (onedrive != null)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
@@ -449,11 +490,7 @@ class _StorageConnectScreenState extends ConsumerState<StorageConnectScreen> {
                     child: MediaPill(
                       key: const ValueKey('storage-connect'),
                       icon: cloud ? Icons.login_rounded : Icons.link_rounded,
-                      label: !cloud || dropboxCode
-                          ? l10n.debridConnect
-                          : _kind == StorageKind.dropbox
-                              ? l10n.storageOpenPage
-                              : l10n.storageSignIn,
+                      label: cloud ? l10n.storageSignIn : l10n.debridConnect,
                       accent: true,
                       height: 54,
                       onPressed: _busy ? null : () => unawaited(_try(_connect)),

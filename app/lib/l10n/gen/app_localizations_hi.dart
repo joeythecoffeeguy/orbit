@@ -3907,16 +3907,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get storageKeyOnedrive => 'OneDrive साइन-इन के लिए Microsoft Entra में पंजीकृत ऐप की क्लाइंट ID चाहिए, जिसमें पब्लिक क्लाइंट फ़्लो की अनुमति हो। इसे एक बार दर्ज किया जाता है।';
 
   @override
-  String get storageKeyDropbox => 'Dropbox साइन-इन के लिए Dropbox App Console में बने ऐप की कुंजी चाहिए। इसे एक बार दर्ज किया जाता है।';
-
-  @override
   String get storageSignIn => 'साइन इन करें';
 
   @override
   String get storageOpenPage => 'साइन-इन पेज खोलें';
-
-  @override
-  String get storageCode => 'Dropbox का कोड';
 
   @override
   String storageDeviceCode(String code) {

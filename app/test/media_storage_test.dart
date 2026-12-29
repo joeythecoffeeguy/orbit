@@ -352,11 +352,23 @@ void main() {
     expect(await _all(drive.read('I2', 3, 5)), [4, 5]);
   });
 
-  test('Dropbox trades the pasted code, lists in pages and reads', () async {
+  test('Dropbox signs in through the browser, lists in pages and reads',
+      () async {
     final server = await _serve((request, body) async {
       switch (request.uri.path) {
+        case '/authorize':
+          // Stands in for the browser after the person allows Orbit.
+          request.response.redirect(
+            Uri.parse(request.uri.queryParameters['redirect_uri']!).replace(
+              queryParameters: {
+                'code': 'CODE9',
+                'state': request.uri.queryParameters['state'],
+              },
+            ),
+          );
         case '/oauth2/token':
-          expect(body, contains('code=PASTED'));
+          expect(body, contains('code=CODE9'));
+          expect(body, contains('redirect_uri='));
           request.response.write(
             jsonEncode({
               'access_token': 'A1',
@@ -401,11 +413,28 @@ void main() {
       }
     });
     final base = 'http://127.0.0.1:${server.port}';
-    final endpoints = StorageEndpoints(dropboxApi: base, dropboxContent: base);
-    final signIn = DropboxSignIn('KEY', endpoints: endpoints);
-    expect(signIn.url.queryParameters['client_id'], 'KEY');
-    expect(signIn.url.queryParameters['code_challenge_method'], 'S256');
-    final config = await signIn.finish(' PASTED ');
+    final endpoints = StorageEndpoints(
+      dropboxAuth: '$base/authorize',
+      dropboxApi: base,
+      dropboxContent: base,
+    );
+    String? page;
+    final config = await dropboxSignIn(
+      client: 'KEY',
+      endpoints: endpoints,
+      port: 0,
+      open: (url) async {
+        expect(url.queryParameters['client_id'], 'KEY');
+        expect(url.queryParameters['code_challenge_method'], 'S256');
+        final client = HttpClient();
+        final response = await (await client.getUrl(url)).close();
+        page = await utf8.decodeStream(response);
+        client.close();
+      },
+    );
+    // The page sends the person back to Orbit by itself.
+    expect(page, contains('scheme=orbitmedia'));
+    expect(config['refresh'], 'R1');
     final dropbox = DropboxBackend(config, endpoints, (_) async {});
     final entries = await dropbox.list('');
     expect(entries.map((e) => e.name), ['Música', 'b.mp3']);
@@ -548,43 +577,11 @@ void main() {
       expect(storage.accounts, isEmpty);
     });
 
-    testWidgets('Dropbox asks for no key and opens its sign-in page',
-        (tester) async {
-      final opened = <Uri>[];
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            databaseProvider.overrideWithValue(db),
-            mediaStorageProvider.overrideWith((ref) => open()),
-            mediaOpenUrlProvider.overrideWithValue(
-              (url) async => opened.add(url),
-            ),
-          ],
-          child: const MaterialApp(
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: MediaTheme(
-              child: StorageConnectScreen(kind: StorageKind.dropbox),
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('storage-client')), findsNothing);
-      expect(find.byKey(const ValueKey('storage-code')), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('storage-connect')));
-      await tester.pumpAndSettle();
-      expect(opened.single.host, 'www.dropbox.com');
-      expect(opened.single.queryParameters['client_id'], isNotEmpty);
-      expect(opened.single.queryParameters['token_access_type'], 'offline');
-      // The code Dropbox shows is pasted here next.
-      expect(find.byKey(const ValueKey('storage-code')), findsOneWidget);
-    });
-
     testWidgets('a folder is browsed to and added as Series', (tester) async {
       tester.view.physicalSize = const Size(420, 1400);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
+      final opened = <Uri>[];
       final storage = open();
       final source = CombinedSource(_NoTelegram(), storage);
       await tester.runAsync(
@@ -596,6 +593,11 @@ void main() {
             databaseProvider.overrideWithValue(db),
             mediaStorageProvider.overrideWith((ref) => storage),
             mediaChannelSourceProvider.overrideWithValue(source),
+            mediaOpenUrlProvider.overrideWithValue((url) async {
+              opened.add(url);
+              // No browser here: the sign-in ends at once.
+              throw const StorageException(StorageProblem.denied);
+            }),
           ],
           child: const MaterialApp(
             localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -611,6 +613,21 @@ void main() {
         expect(
             find.byKey(ValueKey('storage-add-${kind.name}')), findsOneWidget);
       }
+
+      // Dropbox opens its sign-in page straight from the list.
+      await tester.tap(find.byKey(const ValueKey('storage-add-dropbox')));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 500)),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 300)),
+      );
+      await tester.pumpAndSettle();
+      expect(opened.single.host, 'www.dropbox.com');
+      expect(opened.single.queryParameters['redirect_uri'], dropboxRedirect);
+      expect(find.byKey(const ValueKey('storage-connect')), findsNothing);
+      expect(find.byKey(const ValueKey('storage-status')), findsOneWidget);
 
       // Google Drive and OneDrive are listed but not open yet.
       expect(find.text('Coming soon'), findsNWidgets(2));
