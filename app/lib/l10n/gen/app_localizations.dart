@@ -6228,6 +6228,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Each profile has its own watched marks, watchlist and Continue watching. Simkl, Trakt and MDBList sync with the main profile only.'**
   String get profilesNote;
+
+  /// No description provided for @navWatchListen.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch and listen'**
+  String get navWatchListen;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

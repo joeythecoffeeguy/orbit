@@ -34,10 +34,7 @@ MaterialPageRoute<T> mediaRoute<T>(Widget screen) => MaterialPageRoute<T>(
     );
 
 /// The tinted colour behind a Media screen's header.
-Color mediaHeaderColor(ColorScheme scheme) => Color.alphaBlend(
-      scheme.primaryContainer.withOpacity(0.4),
-      scheme.surface,
-    );
+Color mediaHeaderColor(ColorScheme scheme) => scheme.surface;
 
 /// A Media screen below the home: a tinted header with a round back button
 /// and a large title (or [header], such as a search field), over a rounded
@@ -87,8 +84,8 @@ class MediaSheetScaffold extends StatelessWidget {
                           title ?? '',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: roundedSans(30, FontWeight.w800)
-                              .copyWith(color: scheme.primary),
+                          style: roundedSans(26, FontWeight.w700)
+                              .copyWith(color: scheme.onSurface),
                         ),
                   ),
                   for (final action in actions) ...[
@@ -204,7 +201,10 @@ class MediaTile extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
       child: Material(
         color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(24),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: scheme.outlineVariant),
+        ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
@@ -453,8 +453,8 @@ class MediaPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final enabled = onPressed != null;
-    final background = accent ? scheme.tertiaryFixedDim : scheme.primary;
-    final foreground = accent ? scheme.onTertiaryFixed : scheme.onPrimary;
+    final background = accent ? scheme.primary : scheme.surfaceContainerHigh;
+    final foreground = accent ? scheme.onPrimary : scheme.onSurface;
     final style = roundedSans(stacked ? 14 : 20, FontWeight.w800)
         .copyWith(color: foreground);
     final text = Text(
@@ -467,7 +467,11 @@ class MediaPill extends StatelessWidget {
       opacity: enabled ? 1 : 0.4,
       child: Material(
         color: background,
-        shape: const StadiumBorder(),
+        shape: StadiumBorder(
+          side: accent
+              ? BorderSide.none
+              : BorderSide(color: scheme.outlineVariant),
+        ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onPressed,
@@ -589,7 +593,12 @@ class MediaCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: color ?? Theme.of(context).colorScheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(28),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
+        ),
         child: Padding(padding: const EdgeInsets.all(18), child: child),
       );
 }

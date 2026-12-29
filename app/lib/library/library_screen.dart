@@ -14,6 +14,10 @@ import '../db/database.dart';
 import '../health/health_screen.dart';
 import '../l10n/l10n.dart';
 import '../main.dart';
+import '../media/live_tv_screen.dart';
+import '../media/media_providers.dart';
+import '../media/media_widgets.dart';
+import '../music/music_home_screen.dart';
 import '../sharing/orbit_picker.dart';
 import '../transfers/transfers_button.dart';
 import '../ui/clean_surfaces.dart';
@@ -198,6 +202,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
   @override
   void initState() {
     super.initState();
+    ref.listenManual<int>(libraryDrawerRequestProvider, (_, __) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_openLibraryDrawer());
+      });
+    });
     _loadThumbnail = ref.read(vaultServiceProvider).thumbnailEntryFor;
     _folderTransition = AnimationController(
       vsync: this,
@@ -390,6 +399,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(mediaChannelSourceProvider);
     Theme.of(context);
     final path = ref.watch(libraryPathProvider);
     final ready = ref.watch(vaultReadyProvider);
@@ -489,6 +499,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
                 ? Row(
                     children: [
                       LibrarySidebar(
+                        mediaCard: _mediaNavCard('sidebar-', (go) => go()),
                         onImport: () => unawaited(_importFile()),
                         onOpenSettings: () =>
                             ref.read(selectedTabProvider.notifier).state = 2,
@@ -1307,6 +1318,20 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     }
   }
 
+  /// The Media, Live TV and Music rows; null in a vault without channels.
+  Widget? _mediaNavCard(String prefix, void Function(VoidCallback) run) {
+    if (ref.read(mediaChannelSourceProvider) == null) return null;
+    void push(Widget screen) =>
+        unawaited(Navigator.of(context).push(mediaRoute<void>(screen)));
+    return LibraryNavMediaCard(
+      keyPrefix: prefix,
+      onOpenMedia: () =>
+          run(() => ref.read(selectedTabProvider.notifier).state = 3),
+      onOpenLiveTv: () => run(() => push(const LiveTvScreen())),
+      onOpenMusic: () => run(() => push(const MusicHomeScreen())),
+    );
+  }
+
   Future<void> _showLibraryDrawerDialog() async {
     final l10n = context.l10n;
     final recent = _recentFolders();
@@ -1330,6 +1355,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
           Navigator.of(dialogContext).pop();
           action();
         }
+
+        final mediaCard = _mediaNavCard('drawer-', runAction);
 
         final importAction = LibraryNavActionTile(
           key: const ValueKey('library-menu-import'),
@@ -1399,6 +1426,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
                                   Expanded(child: newFolderAction),
                                 ],
                               ),
+                            if (mediaCard != null) ...[
+                              LibraryNavSectionLabel(l10n.navWatchListen),
+                              mediaCard,
+                            ],
                             LibraryNavSectionLabel(l10n.homeCollectionsTitle),
                             LibraryNavCollectionsCard(
                               foldersKey:

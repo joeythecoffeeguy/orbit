@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/l10n.dart';
+import '../main.dart';
 import '../music/music_home_screen.dart';
 import '../music/music_theme.dart';
 import '../music/music_widgets.dart';
@@ -102,16 +103,29 @@ class _MediaHomeScreenState extends ConsumerState<MediaHomeScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 6, 14, 0),
+              padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
               child: Row(
                 children: [
+                  if (MediaQuery.sizeOf(context).width < 720) ...[
+                    MusicRoundButton(
+                      key: const ValueKey('media-menu'),
+                      icon: Icons.menu_rounded,
+                      tooltip: l10n.tabLibrary,
+                      onPressed: () {
+                        ref.read(selectedTabProvider.notifier).state = 0;
+                        ref.read(libraryDrawerRequestProvider.notifier).state++;
+                      },
+                    ),
+                    const SizedBox(width: 10),
+                  ] else
+                    const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       l10n.tabMedia,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: roundedSans(40, FontWeight.w800, spacing: 1)
-                          .copyWith(color: scheme.primary),
+                      style: roundedSans(28, FontWeight.w700)
+                          .copyWith(color: scheme.onSurface),
                     ),
                   ),
                   MusicRoundButton(

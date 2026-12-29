@@ -95,8 +95,9 @@ class MusicRoundButton extends StatelessWidget {
     return IconButton.filled(
       tooltip: tooltip,
       style: IconButton.styleFrom(
-        backgroundColor: scheme.primaryContainer,
-        foregroundColor: scheme.onPrimaryContainer,
+        backgroundColor: scheme.surfaceContainerHigh,
+        foregroundColor: scheme.onSurface,
+        side: BorderSide(color: scheme.outlineVariant),
       ),
       icon: Icon(icon),
       onPressed: onPressed,

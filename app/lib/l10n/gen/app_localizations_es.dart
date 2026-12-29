@@ -3367,4 +3367,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get profilesNote => 'Cada perfil tiene sus propias marcas de visto, su lista y Seguir viendo. Simkl, Trakt y MDBList solo se sincronizan con el perfil principal.';
+
+  @override
+  String get navWatchListen => 'Ver y escuchar';
 }

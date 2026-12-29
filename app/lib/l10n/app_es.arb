@@ -1021,5 +1021,6 @@
   "profileWrongPin": "Ese PIN no es correcto.",
   "profileWatching": "Viendo ahora",
   "profileLocked": "PIN",
-  "profilesNote": "Cada perfil tiene sus propias marcas de visto, su lista y Seguir viendo. Simkl, Trakt y MDBList solo se sincronizan con el perfil principal."
+  "profilesNote": "Cada perfil tiene sus propias marcas de visto, su lista y Seguir viendo. Simkl, Trakt y MDBList solo se sincronizan con el perfil principal.",
+  "navWatchListen": "Ver y escuchar"
 }

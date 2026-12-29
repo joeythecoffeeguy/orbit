@@ -3367,4 +3367,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get profilesNote => 'हर प्रोफ़ाइल के अपने देखे गए निशान, वॉचलिस्ट और देखना जारी रखें होते हैं। Simkl, Trakt और MDBList सिर्फ़ मुख्य प्रोफ़ाइल से सिंक होते हैं।';
+
+  @override
+  String get navWatchListen => 'देखें और सुनें';
 }

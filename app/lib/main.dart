@@ -370,6 +370,9 @@ final transferJobsProvider = StreamProvider<List<JobRow>>(
 
 final selectedTabProvider = StateProvider<int>((ref) => 0);
 
+/// Bumped to ask the Library to open its drawer, from another tab.
+final libraryDrawerRequestProvider = StateProvider<int>((ref) => 0);
+
 final transfersOpenProvider = StateProvider<bool>((ref) => false);
 
 final orbitPickerProvider = Provider<OrbitPicker>((ref) => OrbitPicker());

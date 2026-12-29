@@ -376,6 +376,53 @@ class LibraryNavCollectionsCard extends StatelessWidget {
   }
 }
 
+/// Media, Live TV and Music, at the top of the sidebar and the drawer.
+class LibraryNavMediaCard extends StatelessWidget {
+  const LibraryNavMediaCard({
+    super.key,
+    required this.keyPrefix,
+    required this.onOpenMedia,
+    required this.onOpenLiveTv,
+    required this.onOpenMusic,
+  });
+
+  final String keyPrefix;
+  final VoidCallback onOpenMedia;
+  final VoidCallback onOpenLiveTv;
+  final VoidCallback onOpenMusic;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return CleanGroupCard(
+      children: [
+        LibraryNavRow(
+          key: ValueKey('${keyPrefix}media'),
+          glyph: OrbitGlyph.play,
+          label: l10n.tabMedia,
+          selected: true,
+          showChevron: true,
+          onTap: onOpenMedia,
+        ),
+        LibraryNavRow(
+          key: ValueKey('${keyPrefix}live'),
+          glyph: OrbitGlyph.movie,
+          label: l10n.liveTitle,
+          showChevron: true,
+          onTap: onOpenLiveTv,
+        ),
+        LibraryNavRow(
+          key: ValueKey('${keyPrefix}music'),
+          glyph: OrbitGlyph.musicNote,
+          label: l10n.musicTitle,
+          showChevron: true,
+          onTap: onOpenMusic,
+        ),
+      ],
+    );
+  }
+}
+
 /// Shared Utilities card used by both the wide sidebar and mobile drawer.
 class LibraryNavUtilitiesCard extends StatelessWidget {
   const LibraryNavUtilitiesCard({
@@ -519,6 +566,7 @@ class LibrarySidebar extends StatelessWidget {
     required this.onOpenStorage,
     required this.onImport,
     required this.onOpenSettings,
+    this.mediaCard,
     required this.onOpenTags,
     this.onOpenFolders,
     this.onOpenTrash,
@@ -537,6 +585,9 @@ class LibrarySidebar extends StatelessWidget {
   final VoidCallback onOpenStorage;
   final VoidCallback onImport;
   final VoidCallback onOpenSettings;
+
+  /// Media, Live TV and Music, when this vault has them.
+  final Widget? mediaCard;
   final VoidCallback onOpenTags;
   final VoidCallback? onOpenFolders;
   final VoidCallback? onOpenTrash;
@@ -575,6 +626,10 @@ class LibrarySidebar extends StatelessWidget {
                   primary: true,
                   onTap: onImport,
                 ),
+                if (mediaCard != null) ...[
+                  LibraryNavSectionLabel(l10n.navWatchListen),
+                  mediaCard!,
+                ],
                 LibraryNavSectionLabel(l10n.homeCollectionsTitle),
                 LibraryNavCollectionsCard(
                   categoriesKey: const ValueKey('sidebar-categories'),

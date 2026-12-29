@@ -1,4 +1,4 @@
-// The look of the Music screens is ported from PixelMusic
+// The layout of the Music screens is ported from PixelMusic
 // (https://github.com/ianshulyadav/PixelMusic), which is licensed under the
 // GNU General Public License v3.0. See docs/THIRD_PARTY_NOTICES.md.
 
@@ -7,12 +7,13 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../ui/theme.dart';
+import '../ui/tokens.dart';
 import 'music_metadata.dart';
 import 'music_models.dart';
 
-const _family = 'GoogleSansFlex';
-
-/// PixelMusic's rounded sans: Google Sans Flex with its roundness axis full.
+/// The type of the Music and Media screens: the app's own sans. (The name is
+/// kept from PixelMusic's rounded sans, which these screens began with.)
 TextStyle roundedSans(
   double size,
   FontWeight weight, {
@@ -20,15 +21,12 @@ TextStyle roundedSans(
   double? height,
 }) =>
     TextStyle(
-      fontFamily: _family,
+      fontFamily: orbitFontFamily,
+      fontFamilyFallback: orbitFontFallback,
       fontSize: size,
-      fontWeight: weight,
-      letterSpacing: spacing,
+      fontWeight: weight.value > 700 ? FontWeight.w700 : weight,
+      letterSpacing: spacing.clamp(-0.5, 0.5),
       height: height,
-      fontVariations: [
-        FontVariation('wght', weight.value.toDouble()),
-        const FontVariation('ROND', 100),
-      ],
     );
 
 final musicTextTheme = TextTheme(
@@ -49,13 +47,40 @@ final musicTextTheme = TextTheme(
   labelSmall: roundedSans(11, FontWeight.w500, spacing: 0.5),
 );
 
-/// PixelMusic's default purple, used until a cover gives its own colours.
-const musicSeed = Color(0xFF6C4FF5);
-
-final _schemes = <Brightness, ColorScheme>{};
-
-ColorScheme musicScheme(Brightness brightness) => _schemes[brightness] ??=
-    ColorScheme.fromSeed(seedColor: musicSeed, brightness: brightness);
+/// The app's own colours as a Material scheme, so Music and Media sit on the
+/// same black (or light) surfaces, cards and accent as the Library.
+ColorScheme musicScheme(Brightness brightness) {
+  final card = OrbitColors.settingsCard;
+  final accent = OrbitColors.accent;
+  return ColorScheme.fromSeed(seedColor: accent, brightness: brightness)
+      .copyWith(
+    surface: OrbitColors.settingsBackground,
+    onSurface: OrbitColors.textPrimary,
+    onSurfaceVariant: OrbitColors.textSecondary,
+    surfaceContainerLowest: OrbitColors.settingsBackground,
+    surfaceContainerLow: card,
+    surfaceContainer: card,
+    surfaceContainerHigh: OrbitColors.settingsSegmentActive,
+    surfaceContainerHighest: OrbitColors.surfaceRaised,
+    primary: accent,
+    onPrimary: OrbitColors.onAccent,
+    primaryContainer: OrbitColors.accentSoft,
+    onPrimaryContainer: OrbitColors.isDark ? accent : OrbitColors.textPrimary,
+    secondary: accent,
+    onSecondary: OrbitColors.onAccent,
+    secondaryContainer: OrbitColors.settingsSegmentActive,
+    onSecondaryContainer: OrbitColors.textPrimary,
+    tertiary: accent,
+    onTertiary: OrbitColors.onAccent,
+    tertiaryContainer: OrbitColors.accentSoft,
+    onTertiaryContainer: OrbitColors.isDark ? accent : OrbitColors.textPrimary,
+    tertiaryFixedDim: accent,
+    onTertiaryFixed: OrbitColors.onAccent,
+    error: OrbitColors.danger,
+    outline: OrbitColors.settingsSegmentBorder,
+    outlineVariant: OrbitColors.settingsSegmentBorder,
+  );
+}
 
 /// Works out a colour scheme from an album cover; null when there is none.
 typedef PaletteLoader = Future<ColorScheme?> Function(
@@ -89,25 +114,19 @@ final albumSchemeProvider =
   (ref, key) => ref.watch(musicPaletteLoaderProvider)(key.$1, key.$2),
 );
 
-/// Gives everything below it PixelMusic's type and colours. With a
-/// [cover], the colours follow that picture.
-class MusicTheme extends ConsumerWidget {
+/// Gives everything below it the app's type and colours. [cover] is kept for
+/// callers; the colours no longer follow it.
+class MusicTheme extends StatelessWidget {
   const MusicTheme({super.key, required this.child, this.cover});
 
   final Widget child;
   final Cover? cover;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final outer = Theme.of(context);
-    final brightness = outer.brightness;
-    final id = cover;
-    final fromCover = id == null || id.isEmpty
-        ? null
-        : ref.watch(albumSchemeProvider((id, brightness))).valueOrNull;
-    final scheme = fromCover ?? musicScheme(brightness);
-    return AnimatedTheme(
-      duration: const Duration(milliseconds: 400),
+    final scheme = musicScheme(outer.brightness);
+    return Theme(
       data: ThemeData(
         useMaterial3: true,
         colorScheme: scheme,

@@ -1812,5 +1812,6 @@
   "profileWrongPin": "That PIN is not right.",
   "profileWatching": "Watching now",
   "profileLocked": "PIN",
-  "profilesNote": "Each profile has its own watched marks, watchlist and Continue watching. Simkl, Trakt and MDBList sync with the main profile only."
+  "profilesNote": "Each profile has its own watched marks, watchlist and Continue watching. Simkl, Trakt and MDBList sync with the main profile only.",
+  "navWatchListen": "Watch and listen"
 }
