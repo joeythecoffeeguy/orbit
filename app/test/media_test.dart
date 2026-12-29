@@ -428,6 +428,76 @@ void main() {
     await stopUi(tester);
   });
 
+  testWidgets('the calendar, downloads and add-on streams open from Media',
+      (tester) async {
+    await startUi(
+      tester,
+      width: 400,
+      overrides: [
+        mediaChannelSourceProvider.overrideWithValue(_FakeSource([_video])),
+        musicPaletteLoaderProvider.overrideWithValue((c, b) async => null),
+        mediaLibraryProvider.overrideWith(
+          (ref) => MediaLibrary(
+            db: ref.watch(databaseProvider),
+            source: _FakeSource([_video]),
+            tmdb: (token) => TmdbClient(token: token, fetch: _fakeTmdb),
+          ),
+        ),
+      ],
+    );
+    await tester.tap(find.byKey(const ValueKey('tab-media')));
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byKey(const ValueKey('media-channels'))),
+    );
+    final library = container.read(mediaLibraryProvider);
+    await library.setToken('token');
+    await library.addChannel(
+      const MediaChannel(chatId: 1, title: 'Film Club', kind: MediaKind.movie),
+    );
+    await library.setWatchlist('movie:2', true);
+    await tester.pumpAndSettle();
+
+    // The watchlist's movie has a release day in the fake TMDB.
+    final calendar = find.byKey(const ValueKey('media-calendar'));
+    await tester.ensureVisible(calendar);
+    await tester.tap(calendar);
+    await tester.pumpAndSettle();
+    expect(find.text('Calendar'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('calendar-message')).evaluate().length +
+          find.byKey(const ValueKey('calendar-0')).evaluate().length,
+      1,
+    );
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    final downloads = find.byKey(const ValueKey('media-downloads'));
+    await tester.ensureVisible(downloads);
+    await tester.tap(downloads);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Nothing downloaded yet'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // With no add-on, a title's streams point at where to add one.
+    final movies = find.byKey(const ValueKey('media-tab-movies'));
+    await tester.ensureVisible(movies);
+    await tester.tap(movies);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('The Salt Road').last);
+    await tester.pumpAndSettle();
+    final streams = find.byKey(const ValueKey('media-addon-streams'));
+    await tester.ensureVisible(streams);
+    await tester.tap(streams);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('addon-manage')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('addon-manage')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('live-link')), findsOneWidget);
+    await stopUi(tester);
+  });
+
   testWidgets('the Media tab lists titles and keeps a watchlist',
       (tester) async {
     await startUi(

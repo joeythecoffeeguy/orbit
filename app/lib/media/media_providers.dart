@@ -4,7 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../main.dart';
 import '../telegram_gateway/tdlib_gateway.dart';
 import 'channel_source.dart';
+import 'dart:io';
+
+import 'package:path_provider/path_provider.dart';
+
+import '../l10n/l10n.dart';
+import '../transfers/foreground_service.dart';
 import 'live_proxy.dart';
+import 'media_downloads.dart';
 import 'live_tv.dart';
 import 'media_extras.dart';
 import 'media_library.dart';
@@ -41,6 +48,23 @@ final liveTvProvider = ChangeNotifierProvider<LiveTv>(
   (ref) => LiveTv(
     db: ref.watch(databaseProvider),
     fetch: ref.watch(mediaTextFetchProvider),
+  ),
+);
+
+/// Movies and episodes kept on the device from add-on streams.
+final mediaDownloadsProvider = ChangeNotifierProvider<MediaDownloads>(
+  (ref) => MediaDownloads(
+    db: ref.watch(databaseProvider),
+    directory: () async => Directory(
+      '${(await getApplicationSupportDirectory()).path}/media_downloads',
+    ),
+    hold: (text) => text == null
+        ? releaseForeground('downloads')
+        : holdForeground(
+            'downloads',
+            title: fallbackLocalizations().downloadsNotification,
+            text: text,
+          ),
   ),
 );
 

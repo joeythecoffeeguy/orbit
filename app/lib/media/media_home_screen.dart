@@ -8,6 +8,7 @@ import '../music/music_home_screen.dart';
 import '../music/music_theme.dart';
 import '../music/music_widgets.dart';
 import 'live_tv_screen.dart';
+import 'media_addon_screens.dart';
 import 'media_channels_screen.dart';
 import 'media_detail_screen.dart';
 import 'media_review_screen.dart';
@@ -184,6 +185,18 @@ class _MediaHomeScreenState extends ConsumerState<MediaHomeScreen> {
                     label: l10n.liveTitle,
                     selected: false,
                     onTap: () => _open(const LiveTvScreen()),
+                  ),
+                  MusicPillTab(
+                    key: const ValueKey('media-calendar'),
+                    label: l10n.calendarTitle,
+                    selected: false,
+                    onTap: () => _open(const MediaCalendarScreen()),
+                  ),
+                  MusicPillTab(
+                    key: const ValueKey('media-downloads'),
+                    label: l10n.downloadsTitle,
+                    selected: false,
+                    onTap: () => _open(const MediaDownloadsScreen()),
                   ),
                   MusicPillTab(
                     key: const ValueKey('media-music'),

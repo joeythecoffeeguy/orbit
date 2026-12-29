@@ -139,11 +139,28 @@ class LiveSource {
     this.base,
     this.catalogs = const [],
     this.channels = const [],
+    this.streamTypes = const [],
+    this.idPrefixes = const [],
   });
 
   final String id;
   final String name;
   final String? logo;
+
+  /// The kinds of title (`movie`, `series`, ...) an add-on finds streams
+  /// for, and the starts of the ids it answers to; none means any id.
+  final List<String> streamTypes;
+  final List<String> idPrefixes;
+
+  /// Whether it has anything for the Live TV page.
+  bool get isLive => catalogs.isNotEmpty || channels.isNotEmpty;
+
+  /// Whether it finds streams for movies or shows known by an IMDb id.
+  bool streamsFor(String type) =>
+      isAddon &&
+      streamTypes.contains(type) &&
+      (idPrefixes.isEmpty ||
+          idPrefixes.any((p) => 'tt'.startsWith(p) || p.startsWith('tt')));
 
   /// Where it was read from, to read it again; null for a picked file.
   final String? link;
@@ -170,6 +187,8 @@ class LiveSource {
         if (base != null) 'base': base,
         'catalogs': [for (final c in catalogs) c.toJson()],
         'channels': [for (final c in channels) c.toJson()],
+        if (streamTypes.isNotEmpty) 'streamTypes': streamTypes,
+        if (idPrefixes.isNotEmpty) 'idPrefixes': idPrefixes,
       };
 
   static LiveSource fromJson(Map<String, dynamic> json) => LiveSource(
@@ -186,6 +205,8 @@ class LiveSource {
           for (final c in json['channels'] as List? ?? const [])
             LiveChannel.fromJson((c as Map).cast<String, dynamic>()),
         ],
+        streamTypes: [for (final t in json['streamTypes'] as List? ?? []) '$t'],
+        idPrefixes: [for (final p in json['idPrefixes'] as List? ?? []) '$p'],
       );
 }
 
@@ -196,8 +217,11 @@ class LiveStream {
     this.name = '',
     this.detail = '',
     this.headers = const {},
+    this.fileName,
   });
 
+  /// The name of the file behind the stream, when the add-on gives it.
+  final String? fileName;
   final String url;
   final String name;
   final String detail;
@@ -278,16 +302,41 @@ LiveSource parseManifest(Map<String, dynamic> json, Uri base, String link) {
       ),
     );
   }
-  if (catalogs.isEmpty) throw const LiveTvException(LiveTvProblem.unreadable);
-  // Live channels first; an add-on with none still shows what it has.
-  final live = catalogs.where((c) => c.type == 'tv' || c.type == 'channel');
+  List<String> strings(Object? raw) => [
+        for (final entry in raw as List? ?? const []) '$entry',
+      ];
+  // An add-on says it finds streams with the word, or with an entry that
+  // narrows the kinds and ids it answers to.
+  var streamTypes = const <String>[];
+  var idPrefixes = strings(json['idPrefixes']);
+  for (final resource in json['resources'] as List? ?? const []) {
+    if (resource == 'stream') {
+      streamTypes = strings(json['types']);
+    } else if (resource is Map && resource['name'] == 'stream') {
+      streamTypes = strings(resource['types'] ?? json['types']);
+      if (resource['idPrefixes'] is List) {
+        idPrefixes = strings(resource['idPrefixes']);
+      }
+    }
+  }
+  final live = [
+    for (final c in catalogs)
+      if (c.type == 'tv' || c.type == 'channel') c,
+  ];
+  final titles =
+      streamTypes.contains('movie') || streamTypes.contains('series');
+  if (live.isEmpty && !titles) {
+    throw const LiveTvException(LiveTvProblem.unreadable);
+  }
   return LiveSource(
     id: 'addon:${_base(base)}',
     name: _text(json['name']) ?? base.host,
     logo: _text(json['logo']),
     link: link,
     base: _base(base),
-    catalogs: live.isEmpty ? catalogs : live.toList(),
+    catalogs: live,
+    streamTypes: streamTypes,
+    idPrefixes: idPrefixes,
   );
 }
 
@@ -346,6 +395,21 @@ List<LiveChannel> parseCatalog(String body) {
   return channels;
 }
 
+/// How many streams of an add-on answer the app cannot play: torrents and
+/// links to other apps or pages.
+int countOtherStreams(String body) {
+  final json = jsonDecode(body);
+  var count = 0;
+  for (final raw in (json is Map ? json['streams'] : null) as List? ?? []) {
+    if (raw is Map &&
+        !_isWeb(_text(raw['url'])) &&
+        (raw['infoHash'] != null || raw['ytId'] != null)) {
+      count++;
+    }
+  }
+  return count;
+}
+
 /// The streams of an add-on answer that are plain web addresses.
 List<LiveStream> parseStreams(String body) {
   final json = jsonDecode(body);
@@ -361,6 +425,7 @@ List<LiveStream> parseStreams(String body) {
         url: url!,
         name: _text(raw['name']) ?? '',
         detail: _text(raw['title']) ?? _text(raw['description']) ?? '',
+        fileName: _text(hints is Map ? hints['filename'] : null),
         headers: {
           ..._stringMap(hints is Map ? hints['headers'] : null),
           ..._stringMap(proxy is Map ? proxy['request'] : null),
@@ -576,6 +641,52 @@ class LiveTv extends ChangeNotifier {
   bool _disposed = false;
 
   List<LiveSource> get sources => List.unmodifiable(_sources);
+
+  /// The sources with channels for the Live TV page.
+  List<LiveSource> get liveSources => [
+        for (final source in _sources)
+          if (source.isLive) source,
+      ];
+
+  /// Whether any add-on finds streams for movies or shows.
+  bool get findsTitles =>
+      _sources.any((s) => s.streamsFor('movie') || s.streamsFor('series'));
+
+  /// What the add-ons offer for a movie, or for one episode of a show,
+  /// known by its IMDb id. [others] counts offers the app cannot play.
+  Future<({List<({LiveSource source, LiveStream stream})> streams, int others})>
+      titleStreams(String imdbId, {int? season, int? episode}) async {
+    await load();
+    final type = season == null ? 'movie' : 'series';
+    final id = season == null ? imdbId : '$imdbId:$season:$episode';
+    var others = 0;
+    final answers = await Future.wait([
+      for (final source in _sources)
+        if (source.streamsFor(type))
+          () async {
+            try {
+              final body = await _get(_resourceUrl(source, 'stream', type, id));
+              others += countOtherStreams(body);
+              return [
+                for (final stream in parseStreams(body))
+                  (source: source, stream: stream),
+              ];
+            } on Object {
+              // One add-on being down does not hide the others.
+              return const <({LiveSource source, LiveStream stream})>[];
+            }
+          }(),
+    ]);
+    final seen = <String>{};
+    return (
+      streams: [
+        for (final answer in answers)
+          for (final found in answer)
+            if (seen.add(found.stream.url)) found,
+      ],
+      others: others,
+    );
+  }
 
   List<({LiveSource source, LiveChannel channel})> get favourites => [
         for (final entry in _favourites)

@@ -304,8 +304,17 @@ class MediaLibrary extends ChangeNotifier {
   /// Whether a movie has been watched. Shows are marked per episode.
   bool isTitleWatched(String titleKey) => _watched.containsKey(titleKey);
 
-  Future<void> setWatched(MediaItem item, bool watched) async {
-    final key = watchKey(item);
+  Future<void> setWatched(MediaItem item, bool watched) =>
+      setWatchedKey(watchKey(item), watched);
+
+  /// The mark of an episode of [titleKey], or of the movie itself.
+  static String watchKeyOf(String titleKey, {int? season, int? episode}) =>
+      season == null ? titleKey : '$titleKey:s${season}e$episode';
+
+  bool isWatchedKey(String key) => _watched.containsKey(key);
+
+  /// Marks by key, for something played that is not a file in a channel.
+  Future<void> setWatchedKey(String key, bool watched) async {
     if (watched) {
       _watched[key] = DateTime.now().millisecondsSinceEpoch;
     } else {
@@ -437,6 +446,70 @@ class MediaLibrary extends ChangeNotifier {
     ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
   }
 
+  List<CalendarEntry>? _calendar;
+  DateTime? _calendarAt;
+
+  /// What airs for the shows in the library and everything on the
+  /// watchlist: from two weeks back onward, soonest first. Kept for six
+  /// hours unless [refresh] is set. Null without a TMDB key.
+  Future<List<CalendarEntry>?> calendar({
+    bool refresh = false,
+    DateTime? now,
+  }) async {
+    final client = tmdb;
+    if (client == null) return null;
+    final today = now ?? DateTime.now();
+    final kept = _calendar;
+    if (!refresh &&
+        kept != null &&
+        today.difference(_calendarAt!) < const Duration(hours: 6)) {
+      return kept;
+    }
+    final wanted = <String, TitleInfo>{
+      for (final title in owned(MediaKind.tv)) title.key: title,
+      for (final title in watchlist) title.key: title,
+    }.values.take(120).toList();
+    final from = DateTime(today.year, today.month, today.day)
+        .subtract(const Duration(days: 14));
+    final entries = <CalendarEntry>[];
+    var failed = 0;
+    // A few at a time, so a large library does not flood TMDB.
+    for (var at = 0; at < wanted.length; at += 6) {
+      await Future.wait([
+        for (final title in wanted.skip(at).take(6))
+          () async {
+            try {
+              for (final airing
+                  in await client.airings(title.kind, title.tmdbId)) {
+                if (airing.date.isBefore(from)) continue;
+                entries.add(
+                  (
+                    title: title,
+                    date: airing.date,
+                    season: airing.season,
+                    episode: airing.episode,
+                    name: airing.name,
+                  ),
+                );
+              }
+            } on Object {
+              failed++;
+            }
+          }(),
+      ]);
+    }
+    if (wanted.isNotEmpty && failed == wanted.length) {
+      throw const TmdbException(0);
+    }
+    entries.sort((a, b) {
+      final byDate = a.date.compareTo(b.date);
+      return byDate != 0 ? byDate : a.title.name.compareTo(b.title.name);
+    });
+    _calendar = entries;
+    _calendarAt = today;
+    return entries;
+  }
+
   /// Where a title was left off, when it is part-watched or up next.
   Resume? resumeOf(String titleKey) =>
       continueWatching.where((r) => r.item.titleKey == titleKey).firstOrNull;
@@ -493,3 +566,12 @@ class MediaLibrary extends ChangeNotifier {
     super.dispose();
   }
 }
+
+/// One line of the calendar: an episode of [title], or the movie itself.
+typedef CalendarEntry = ({
+  TitleInfo title,
+  DateTime date,
+  int? season,
+  int? episode,
+  String name,
+});

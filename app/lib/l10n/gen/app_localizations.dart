@@ -5772,6 +5772,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Everything'**
   String get liveEverything;
+
+  /// No description provided for @addonFindStreams.
+  ///
+  /// In en, this message translates to:
+  /// **'Find streams'**
+  String get addonFindStreams;
+
+  /// No description provided for @addonNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No add-on has this yet.'**
+  String get addonNone;
+
+  /// No description provided for @addonNoAddons.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an add-on that finds movies and shows to stream what your channels don\'t have.'**
+  String get addonNoAddons;
+
+  /// No description provided for @addonManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Add-ons'**
+  String get addonManage;
+
+  /// No description provided for @addonOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} torrent offers were left out; Orbit plays direct links only.'**
+  String addonOthers(int count);
+
+  /// No description provided for @addonNoId.
+  ///
+  /// In en, this message translates to:
+  /// **'This title has no IMDb id, which add-ons need.'**
+  String get addonNoId;
+
+  /// No description provided for @addonDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded'**
+  String get addonDownloaded;
+
+  /// No description provided for @addonDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get addonDownload;
+
+  /// No description provided for @downloadsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads'**
+  String get downloadsTitle;
+
+  /// No description provided for @downloadsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing downloaded yet. Use the download button next to a stream.'**
+  String get downloadsEmpty;
+
+  /// No description provided for @downloadsNotification.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading'**
+  String get downloadsNotification;
+
+  /// No description provided for @downloadQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get downloadQueued;
+
+  /// No description provided for @downloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped. Tap to carry on.'**
+  String get downloadFailed;
+
+  /// No description provided for @downloadNotAFile.
+  ///
+  /// In en, this message translates to:
+  /// **'This stream comes in pieces and can\'t be kept. Try another one.'**
+  String get downloadNotAFile;
+
+  /// No description provided for @downloadStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Download started'**
+  String get downloadStarted;
+
+  /// No description provided for @downloadRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get downloadRemove;
+
+  /// No description provided for @calendarTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get calendarTitle;
+
+  /// No description provided for @calendarEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing coming up for your shows and watchlist.'**
+  String get calendarEmpty;
+
+  /// No description provided for @calendarOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the calendar. Try again.'**
+  String get calendarOffline;
+
+  /// No description provided for @calendarToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get calendarToday;
+
+  /// No description provided for @calendarTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get calendarTomorrow;
+
+  /// No description provided for @calendarRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently aired'**
+  String get calendarRecent;
+
+  /// No description provided for @calendarEpisode.
+  ///
+  /// In en, this message translates to:
+  /// **'S{season} E{episode}'**
+  String calendarEpisode(int season, int episode);
+
+  /// No description provided for @calendarMovie.
+  ///
+  /// In en, this message translates to:
+  /// **'Movie release'**
+  String get calendarMovie;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

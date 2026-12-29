@@ -62,7 +62,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
     unawaited(
       live.load().then((_) {
         if (!mounted) return;
-        final first = live.sources.firstOrNull;
+        final first = live.liveSources.firstOrNull;
         if (first != null) _choose(first.id);
       }),
     );
@@ -170,7 +170,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
     if (!mounted) return;
     final live = ref.read(liveTvProvider);
     if (_sourceId == null || live.sourceOf(_sourceId!) == null) {
-      final first = live.sources.firstOrNull;
+      final first = live.liveSources.firstOrNull;
       if (first != null) {
         _choose(first.id);
       } else {
@@ -185,7 +185,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final sources = live.sources;
+    final sources = live.liveSources;
     final favourites = live.favourites;
     final showFavourites = _sourceId == _favourites;
     final source = showFavourites ? null : live.sourceOf(_sourceId ?? '');

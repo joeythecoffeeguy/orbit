@@ -3117,4 +3117,80 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get liveEverything => 'Everything';
+
+  @override
+  String get addonFindStreams => 'Find streams';
+
+  @override
+  String get addonNone => 'No add-on has this yet.';
+
+  @override
+  String get addonNoAddons => 'Add an add-on that finds movies and shows to stream what your channels don\'t have.';
+
+  @override
+  String get addonManage => 'Add-ons';
+
+  @override
+  String addonOthers(int count) {
+    return '$count torrent offers were left out; Orbit plays direct links only.';
+  }
+
+  @override
+  String get addonNoId => 'This title has no IMDb id, which add-ons need.';
+
+  @override
+  String get addonDownloaded => 'Downloaded';
+
+  @override
+  String get addonDownload => 'Download';
+
+  @override
+  String get downloadsTitle => 'Downloads';
+
+  @override
+  String get downloadsEmpty => 'Nothing downloaded yet. Use the download button next to a stream.';
+
+  @override
+  String get downloadsNotification => 'Downloading';
+
+  @override
+  String get downloadQueued => 'Waiting';
+
+  @override
+  String get downloadFailed => 'Stopped. Tap to carry on.';
+
+  @override
+  String get downloadNotAFile => 'This stream comes in pieces and can\'t be kept. Try another one.';
+
+  @override
+  String get downloadStarted => 'Download started';
+
+  @override
+  String get downloadRemove => 'Remove';
+
+  @override
+  String get calendarTitle => 'Calendar';
+
+  @override
+  String get calendarEmpty => 'Nothing coming up for your shows and watchlist.';
+
+  @override
+  String get calendarOffline => 'Could not load the calendar. Try again.';
+
+  @override
+  String get calendarToday => 'Today';
+
+  @override
+  String get calendarTomorrow => 'Tomorrow';
+
+  @override
+  String get calendarRecent => 'Recently aired';
+
+  @override
+  String calendarEpisode(int season, int episode) {
+    return 'S$season E$episode';
+  }
+
+  @override
+  String get calendarMovie => 'Movie release';
 }

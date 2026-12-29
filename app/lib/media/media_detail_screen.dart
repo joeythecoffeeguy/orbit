@@ -9,6 +9,7 @@ import '../music/music_theme.dart';
 import '../music/music_widgets.dart';
 import '../ui/format.dart';
 import 'mdblist.dart';
+import 'media_addon_screens.dart';
 import 'media_extras.dart';
 import 'media_fix_screen.dart';
 import 'media_library.dart';
@@ -340,6 +341,21 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
           ],
         ),
       ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+        child: MediaPill(
+          key: const ValueKey('media-addon-streams'),
+          icon: Icons.extension_rounded,
+          label: l10n.addonFindStreams,
+          height: 56,
+          onPressed: () => showTitleStreams(
+            _inner,
+            ref,
+            title: title,
+            imdbId: _details?.imdbId,
+          ),
+        ),
+      ),
       if (next == null)
         Padding(
           padding: const EdgeInsets.fromLTRB(28, 12, 28, 0),
@@ -625,6 +641,14 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
                   source: files.containsKey(number)
                       ? _sourceLine(library, files[number]!)
                       : l10n.mediaNotInChannels,
+                  onStreams: () => showTitleStreams(
+                    _inner,
+                    ref,
+                    title: title,
+                    imdbId: _details?.imdbId,
+                    season: season,
+                    episode: number,
+                  ),
                 ),
             ],
           ),
@@ -644,7 +668,11 @@ class _EpisodeTile extends ConsumerWidget {
     required this.item,
     required this.resume,
     required this.source,
+    required this.onStreams,
   });
+
+  /// Looks for the episode in the add-ons.
+  final VoidCallback onStreams;
 
   final int number;
   final EpisodeInfo? info;
@@ -676,14 +704,16 @@ class _EpisodeTile extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Opacity(
-        opacity: file == null ? 0.5 : 1,
+        opacity: file == null ? 0.6 : 1,
         child: Material(
           color: current ? scheme.primary : scheme.surfaceContainerHigh,
           borderRadius: BorderRadius.circular(current ? 36 : 24),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap:
-                file == null ? null : () => playMediaItem(context, ref, file),
+            onTap: file == null
+                ? onStreams
+                : () => playMediaItem(context, ref, file),
+            onLongPress: file == null ? null : onStreams,
             child: Padding(
               padding: const EdgeInsets.all(10),
               child: Row(
@@ -739,7 +769,12 @@ class _EpisodeTile extends ConsumerWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                       child: Icon(Icons.play_arrow_rounded, color: foreground),
                     )
-                  else if (file != null) ...[
+                  else if (file == null)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 10),
+                      child: Icon(Icons.extension_rounded, size: 20),
+                    )
+                  else ...[
                     WatchedButton(item: file),
                     FixMatchButton(item: file),
                   ],

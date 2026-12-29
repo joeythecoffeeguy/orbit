@@ -112,3 +112,22 @@ inside HLS playlists to point back at itself. Each stream gets a random
 token in its address, so another app on the device cannot use the relay,
 and the token stops working when the player closes.
 
+
+## Add-on streams, calendar and downloads
+
+Ported in idea from Nuvio (GPL-3), written fresh in Dart.
+
+- An add-on whose manifest finds streams for `movie` or `series` is kept
+  as a source even when it has no live channels. A title page asks every
+  such add-on with the title's IMDb id (`tt…`, or `tt…:season:episode`)
+  and lists the answers. Only plain web addresses are offered; torrents
+  are counted and named as left out. No add-on is bundled.
+- Add-on playback goes through the same loopback relay as Live TV and
+  keeps its place under `addon:<title>[:sNeM]`, the same id a download
+  of it uses.
+- The calendar asks TMDB for the last and next episode of each show in
+  the library or on the watchlist, and the release day of watchlist
+  movies; it is kept in memory for six hours.
+- Downloads fetch a stream that is a single file into the app's own
+  storage, one at a time, resuming with a range request. HLS playlists
+  are refused. Finished files are served to the player by the relay.

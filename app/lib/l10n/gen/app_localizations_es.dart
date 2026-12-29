@@ -3117,4 +3117,80 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get liveEverything => 'Todo junto';
+
+  @override
+  String get addonFindStreams => 'Buscar emisiones';
+
+  @override
+  String get addonNone => 'Ningún complemento lo tiene todavía.';
+
+  @override
+  String get addonNoAddons => 'Añade un complemento que encuentre películas y series para ver lo que tus canales no tienen.';
+
+  @override
+  String get addonManage => 'Complementos';
+
+  @override
+  String addonOthers(int count) {
+    return 'Se omitieron $count ofertas de torrent; Orbit solo reproduce enlaces directos.';
+  }
+
+  @override
+  String get addonNoId => 'Este título no tiene id de IMDb, que los complementos necesitan.';
+
+  @override
+  String get addonDownloaded => 'Descargado';
+
+  @override
+  String get addonDownload => 'Descargar';
+
+  @override
+  String get downloadsTitle => 'Descargas';
+
+  @override
+  String get downloadsEmpty => 'Aún no hay descargas. Usa el botón de descarga junto a una emisión.';
+
+  @override
+  String get downloadsNotification => 'Descargando';
+
+  @override
+  String get downloadQueued => 'En espera';
+
+  @override
+  String get downloadFailed => 'Detenida. Toca para continuar.';
+
+  @override
+  String get downloadNotAFile => 'Esta emisión llega en partes y no se puede guardar. Prueba otra.';
+
+  @override
+  String get downloadStarted => 'Descarga iniciada';
+
+  @override
+  String get downloadRemove => 'Quitar';
+
+  @override
+  String get calendarTitle => 'Calendario';
+
+  @override
+  String get calendarEmpty => 'No hay nada próximo para tus series y tu lista.';
+
+  @override
+  String get calendarOffline => 'No se pudo cargar el calendario. Inténtalo de nuevo.';
+
+  @override
+  String get calendarToday => 'Hoy';
+
+  @override
+  String get calendarTomorrow => 'Mañana';
+
+  @override
+  String get calendarRecent => 'Emitido hace poco';
+
+  @override
+  String calendarEpisode(int season, int episode) {
+    return 'T$season E$episode';
+  }
+
+  @override
+  String get calendarMovie => 'Estreno de película';
 }

@@ -98,6 +98,10 @@ class TmdbClient {
         }),
       );
 
+  /// When a show's last and next episodes air, or when a movie comes out.
+  Future<List<Airing>> airings(MediaKind kind, int id) async =>
+      parseAirings(kind, await _get('${kind.name}/$id'));
+
   /// The movies and shows a person appeared in.
   Future<List<TitleInfo>> personTitles(int personId) async =>
       parsePersonTitles(await _get('person/$personId/combined_credits'));
@@ -173,4 +177,31 @@ class TmdbClient {
       client.close(force: true);
     }
   }
+}
+
+/// A day something airs: an episode, or a movie when [season] is null.
+typedef Airing = ({DateTime date, int? season, int? episode, String name});
+
+/// Reads the release date of a TMDB movie answer, or the last and next
+/// episodes of a show answer.
+List<Airing> parseAirings(MediaKind kind, Map<String, dynamic> json) {
+  DateTime? day(Object? raw) =>
+      raw is String && raw.length >= 10 ? DateTime.tryParse(raw) : null;
+  if (kind == MediaKind.movie) {
+    final date = day(json['release_date']);
+    return [
+      if (date != null) (date: date, season: null, episode: null, name: ''),
+    ];
+  }
+  return [
+    for (final key in const ['last_episode_to_air', 'next_episode_to_air'])
+      if (json[key] case final Map episode)
+        if (day(episode['air_date']) case final date?)
+          (
+            date: date,
+            season: episode['season_number'] as int?,
+            episode: episode['episode_number'] as int?,
+            name: episode['name'] as String? ?? '',
+          ),
+  ];
 }

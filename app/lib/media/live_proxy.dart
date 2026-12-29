@@ -31,9 +31,12 @@ String rewritePlaylist(String body, Uri base, String Function(Uri) wrap) {
 }
 
 class _Session {
-  _Session(this.headers);
+  _Session(this.headers, {this.file});
 
   final Map<String, String> headers;
+
+  /// A file on this device served in place of a stream.
+  final File? file;
   final client = HttpClient()
     ..connectionTimeout = const Duration(seconds: 15)
     ..idleTimeout = const Duration(seconds: 30);
@@ -132,15 +135,84 @@ class LiveProxy {
       }
       final first = await response.first.timeout(const Duration(seconds: 30));
       final playlist = _isPlaylist(response, first);
+      final type = response.headers.contentType?.mimeType.toLowerCase() ?? '';
+      final named = stream.fileName?.replaceAll(RegExp('[^A-Za-z0-9._-]'), '');
       return MediaStreamHandle(
-        url: _wrap(token, url, name: playlist ? 'index.m3u8' : null),
-        contentType: playlist ? 'application/vnd.apple.mpegurl' : 'video/mp2t',
+        url: _wrap(
+          token,
+          url,
+          name: playlist
+              ? 'index.m3u8'
+              : named == null || named.isEmpty
+                  ? null
+                  : named,
+        ),
+        contentType: playlist
+            ? 'application/vnd.apple.mpegurl'
+            : type.startsWith('video/')
+                ? type
+                : 'video/mp2t',
         stop: stop,
       );
     } on Object {
       await stop();
       throw const LiveTvException(LiveTvProblem.offline);
     }
+  }
+
+  /// Serves a file on this device to the player.
+  Future<MediaStreamHandle> openFile(String path) async {
+    final file = File(path);
+    if (!await file.exists()) {
+      throw const LiveTvException(LiveTvProblem.offline);
+    }
+    await _start();
+    final token = List.generate(24, (_) => _random.nextInt(16))
+        .map((n) => n.toRadixString(16))
+        .join();
+    final session = _Session(const {}, file: file);
+    _sessions[token] = session;
+    final name = path.split('/').last.replaceAll(RegExp('[^A-Za-z0-9._-]'), '');
+    return MediaStreamHandle(
+      url: 'http://127.0.0.1:${_server!.port}/$token/file/$name',
+      contentType: 'video/mp4',
+      stop: () async {
+        _sessions.remove(token);
+        session.client.close(force: true);
+      },
+    );
+  }
+
+  static final _range = RegExp(r'^bytes=(\d*)-(\d*)$');
+
+  Future<void> _serveFile(HttpRequest request, File file) async {
+    final reply = request.response;
+    final length = await file.length();
+    var start = 0;
+    var end = length - 1;
+    final asked = request.headers.value(HttpHeaders.rangeHeader);
+    final match = asked == null ? null : _range.firstMatch(asked.trim());
+    if (match != null) {
+      final from = int.tryParse(match.group(1)!);
+      final to = int.tryParse(match.group(2)!);
+      if (from == null && to != null) {
+        start = length - to < 0 ? 0 : length - to;
+      } else {
+        start = from ?? 0;
+        if (to != null && to < end) end = to;
+      }
+      if (start > end || start >= length) {
+        reply.statusCode = HttpStatus.requestedRangeNotSatisfiable;
+        reply.headers.set(HttpHeaders.contentRangeHeader, 'bytes */$length');
+        return;
+      }
+      reply.statusCode = HttpStatus.partialContent;
+      reply.headers
+          .set(HttpHeaders.contentRangeHeader, 'bytes $start-$end/$length');
+    }
+    reply.headers.set(HttpHeaders.acceptRangesHeader, 'bytes');
+    reply.contentLength = end - start + 1;
+    await reply.addStream(file.openRead(start, end + 1));
   }
 
   Future<void> _serve(HttpRequest request) async {
@@ -150,6 +222,11 @@ class LiveProxy {
       final session = parts.length < 3 ? null : _sessions[parts[0]];
       if (request.method != 'GET' || session == null) {
         reply.statusCode = HttpStatus.forbidden;
+        return;
+      }
+      final file = session.file;
+      if (file != null) {
+        await _serveFile(request, file);
         return;
       }
       final target = Uri.parse(

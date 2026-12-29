@@ -3117,4 +3117,80 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get liveEverything => 'सब कुछ';
+
+  @override
+  String get addonFindStreams => 'स्ट्रीम खोजें';
+
+  @override
+  String get addonNone => 'किसी ऐड-ऑन में यह अभी नहीं है।';
+
+  @override
+  String get addonNoAddons => 'ऐसा ऐड-ऑन जोड़ें जो फ़िल्में और शो ढूँढता हो, ताकि जो आपके चैनलों में नहीं है वह भी चल सके।';
+
+  @override
+  String get addonManage => 'ऐड-ऑन';
+
+  @override
+  String addonOthers(int count) {
+    return '$count टोरेंट विकल्प छोड़ दिए गए; Orbit सिर्फ़ सीधे लिंक चलाता है।';
+  }
+
+  @override
+  String get addonNoId => 'इस शीर्षक की IMDb आईडी नहीं है, जो ऐड-ऑन को चाहिए।';
+
+  @override
+  String get addonDownloaded => 'डाउनलोड हो चुका';
+
+  @override
+  String get addonDownload => 'डाउनलोड';
+
+  @override
+  String get downloadsTitle => 'डाउनलोड';
+
+  @override
+  String get downloadsEmpty => 'अभी कुछ डाउनलोड नहीं हुआ। स्ट्रीम के पास वाला डाउनलोड बटन दबाएँ।';
+
+  @override
+  String get downloadsNotification => 'डाउनलोड हो रहा है';
+
+  @override
+  String get downloadQueued => 'प्रतीक्षा में';
+
+  @override
+  String get downloadFailed => 'रुक गया। जारी रखने के लिए टैप करें।';
+
+  @override
+  String get downloadNotAFile => 'यह स्ट्रीम टुकड़ों में आती है और रखी नहीं जा सकती। कोई और आज़माएँ।';
+
+  @override
+  String get downloadStarted => 'डाउनलोड शुरू हुआ';
+
+  @override
+  String get downloadRemove => 'हटाएँ';
+
+  @override
+  String get calendarTitle => 'कैलेंडर';
+
+  @override
+  String get calendarEmpty => 'आपके शो और वॉचलिस्ट के लिए आगे कुछ नहीं है।';
+
+  @override
+  String get calendarOffline => 'कैलेंडर लोड नहीं हो सका। फिर कोशिश करें।';
+
+  @override
+  String get calendarToday => 'आज';
+
+  @override
+  String get calendarTomorrow => 'कल';
+
+  @override
+  String get calendarRecent => 'हाल में प्रसारित';
+
+  @override
+  String calendarEpisode(int season, int episode) {
+    return 'S$season E$episode';
+  }
+
+  @override
+  String get calendarMovie => 'फ़िल्म रिलीज़';
 }
