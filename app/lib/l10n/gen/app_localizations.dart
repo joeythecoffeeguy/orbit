@@ -6412,7 +6412,7 @@ abstract class AppLocalizations {
   /// No description provided for @serverAddress.
   ///
   /// In en, this message translates to:
-  /// **'Server address, such as http://192.168.1.20:8096'**
+  /// **'Server address'**
   String get serverAddress;
 
   /// No description provided for @serverUser.
@@ -6436,13 +6436,13 @@ abstract class AppLocalizations {
   /// No description provided for @serverPasswordNote.
   ///
   /// In en, this message translates to:
-  /// **'The password is used once to sign in and is not kept. The server\'s access token is kept on this device, encrypted.'**
+  /// **'For example http://192.168.1.20:8096. The password is used once to sign in and is not kept. The server\'s access token is kept on this device, encrypted.'**
   String get serverPasswordNote;
 
   /// No description provided for @serverPlexNote.
   ///
   /// In en, this message translates to:
-  /// **'The token is kept on this device, encrypted. Plex shows it under Get Info, View XML, at the end of the address.'**
+  /// **'For example http://192.168.1.20:32400. The token is kept on this device, encrypted. Plex shows it under Get Info, View XML, at the end of the address.'**
   String get serverPlexNote;
 
   /// No description provided for @serverBadAddress.
@@ -6684,6 +6684,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not post to the group'**
   String get partyNotSent;
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Media settings'**
+  String get settingsTitle;
+
+  /// No description provided for @settingsLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get settingsLibrary;
+
+  /// No description provided for @settingsSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Sources'**
+  String get settingsSources;
+
+  /// No description provided for @settingsAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts and sync'**
+  String get settingsAccounts;
+
+  /// No description provided for @settingsWatching.
+  ///
+  /// In en, this message translates to:
+  /// **'Watching'**
+  String get settingsWatching;
+
+  /// No description provided for @settingsHomeLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Home layout'**
+  String get settingsHomeLayout;
+
+  /// No description provided for @settingsEpisodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Episodes'**
+  String get settingsEpisodes;
+
+  /// No description provided for @settingsLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'Languages and loading'**
+  String get settingsLanguages;
+
+  /// No description provided for @layoutRows.
+  ///
+  /// In en, this message translates to:
+  /// **'Rows on the home'**
+  String get layoutRows;
+
+  /// No description provided for @layoutPosters.
+  ///
+  /// In en, this message translates to:
+  /// **'Posters'**
+  String get layoutPosters;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

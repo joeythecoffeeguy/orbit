@@ -6,11 +6,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit/db/database.dart';
 import 'package:orbit/l10n/l10n.dart';
 import 'package:orbit/main.dart';
+import 'package:orbit/media/channel_source.dart';
 import 'package:orbit/media/media_home_layout.dart';
+import 'package:orbit/media/media_providers.dart';
+import 'package:orbit/media/media_settings_screen.dart';
 import 'package:orbit/media/media_library.dart';
 import 'package:orbit/media/media_models.dart';
 import 'package:orbit/media/media_widgets.dart';
 import 'package:orbit/media/watch_party.dart';
+import 'package:orbit/vault/vault_service.dart';
 
 class _Group implements PartyLink {
   final messages = <int, String>{};
@@ -271,10 +275,66 @@ void main() {
       ref.read(mediaHomeLayoutProvider).shows(HomeRow.trendingSeries),
       isFalse,
     );
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('layout-size-more')),
+      200,
+    );
     expect(find.text('Medium'), findsOneWidget);
     await tester.ensureVisible(find.byKey(const ValueKey('layout-size-more')));
     await tester.tap(find.byKey(const ValueKey('layout-size-more')));
     await tester.pumpAndSettle();
     expect(find.text('Large'), findsOneWidget);
   });
+
+  testWidgets('Media settings lists its sections and opens one',
+      (tester) async {
+    final db = OrbitDatabase.memory();
+    addTearDown(db.close);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          watchPartyProvider.overrideWith((ref) => WatchParty(_Group())),
+          mediaLibraryProvider.overrideWith(
+            (ref) => MediaLibrary(db: db, source: _NoSource()),
+          ),
+        ],
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: MediaTheme(child: MediaSettingsScreen()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final key in ['channels', 'servers', 'debrid', 'simkl']) {
+      await tester.scrollUntilVisible(
+        find.byKey(ValueKey('settings-$key')),
+        200,
+      );
+      if (key == 'debrid') expect(find.text('Not set up'), findsOneWidget);
+    }
+    final playback = find.byKey(const ValueKey('settings-playback'));
+    await tester.scrollUntilVisible(playback, 200);
+    expect(find.byKey(const ValueKey('settings-party')), findsOneWidget);
+    await tester.tap(playback);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('player-auto-next')), findsOneWidget);
+  });
+}
+
+class _NoSource implements MediaChannelSource {
+  @override
+  Future<List<MediaChat>> listChats() async => const [];
+
+  @override
+  Future<List<PublicChat>> searchPublic(String query) async => const [];
+
+  @override
+  Future<List<MediaItem>> fetchMedia(int chatId, {String? username}) async =>
+      const [];
+
+  @override
+  Future<MediaStreamHandle> openStream(MediaItem item) =>
+      throw UnimplementedError();
 }

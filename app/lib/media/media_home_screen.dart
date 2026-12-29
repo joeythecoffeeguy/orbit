@@ -15,16 +15,10 @@ import 'media_collections.dart';
 import 'media_detail_screen.dart';
 import 'media_review_screen.dart';
 import 'media_search_screen.dart';
-import 'media_mdblist_screen.dart';
-import 'media_simkl_screen.dart';
-import 'media_trakt_screen.dart';
+import 'media_settings_screen.dart';
 import 'media_library.dart';
-import 'media_player_options_screen.dart';
 import 'media_home_layout.dart';
-import 'media_party_screen.dart';
 import 'media_providers.dart';
-import 'watch_party.dart';
-import 'media_server_screens.dart';
 import '../viewer/player_options.dart';
 import 'media_models.dart';
 import 'media_widgets.dart';
@@ -66,34 +60,6 @@ class _MediaHomeScreenState extends ConsumerState<MediaHomeScreen> {
 
   void _open(Widget screen) {
     Navigator.of(context).push(mediaRoute<void>(screen));
-  }
-
-  Future<void> _editToken() async {
-    final l10n = context.l10n;
-    final controller = TextEditingController();
-    final token = await showDialog<String>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(l10n.mediaTokenTitle),
-        content: TextField(
-          controller: controller,
-          obscureText: true,
-          decoration: InputDecoration(labelText: l10n.mediaTokenLabel),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialog),
-            child: Text(l10n.mediaCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialog, controller.text),
-            child: Text(l10n.mediaSave),
-          ),
-        ],
-      ),
-    );
-    if (token == null || token.trim().isEmpty || !mounted) return;
-    await ref.read(mediaLibraryProvider).setToken(token);
   }
 
   @override
@@ -152,44 +118,17 @@ class _MediaHomeScreenState extends ConsumerState<MediaHomeScreen> {
                     tooltip: l10n.mediaSearch,
                     onPressed: () => _open(const MediaSearchScreen()),
                   ),
-                  PopupMenuButton<Object>(
-                    key: const ValueKey('media-sync'),
-                    tooltip: l10n.mediaSync,
-                    onSelected: (choice) =>
-                        choice is Widget ? _open(choice) : _editToken(),
-                    itemBuilder: (_) => [
-                      const PopupMenuItem(
-                        value: MediaSimklScreen(),
-                        child: Text('Simkl'),
-                      ),
-                      const PopupMenuItem(
-                        value: MediaTraktScreen(),
-                        child: Text('Trakt'),
-                      ),
-                      const PopupMenuItem(
-                        value: MediaMdbListScreen(),
-                        child: Text('MDBList'),
-                      ),
-                      PopupMenuItem(
-                        key: const ValueKey('media-token'),
-                        value: 0,
-                        child: Text(l10n.mediaTokenTitle),
-                      ),
-                    ],
-                    // Drawn as the other round buttons; the menu opens it.
-                    child: IgnorePointer(
-                      child: MusicRoundButton(
-                        icon: Icons.sync_rounded,
-                        tooltip: l10n.mediaSync,
-                        onPressed: () {},
-                      ),
-                    ),
-                  ),
                   MusicRoundButton(
                     key: const ValueKey('media-channels'),
                     icon: Icons.add_rounded,
                     tooltip: l10n.mediaChannels,
                     onPressed: () => _open(const MediaChannelsScreen()),
+                  ),
+                  MusicRoundButton(
+                    key: const ValueKey('media-settings'),
+                    icon: Icons.tune_rounded,
+                    tooltip: l10n.settingsTitle,
+                    onPressed: () => _open(const MediaSettingsScreen()),
                   ),
                 ],
               ),
@@ -236,38 +175,6 @@ class _MediaHomeScreenState extends ConsumerState<MediaHomeScreen> {
                     label: l10n.downloadsTitle,
                     selected: false,
                     onTap: () => _open(const MediaDownloadsScreen()),
-                  ),
-                  MusicPillTab(
-                    key: const ValueKey('media-profiles'),
-                    label: l10n.profilesTitle,
-                    selected: false,
-                    onTap: () => _open(const MediaProfilesScreen()),
-                  ),
-                  MusicPillTab(
-                    key: const ValueKey('media-servers'),
-                    label: l10n.serversTitle,
-                    selected: false,
-                    onTap: () => _open(const MediaServersScreen()),
-                  ),
-                  if (ref.watch(watchPartyProvider).available)
-                    MusicPillTab(
-                      key: const ValueKey('media-party'),
-                      label: l10n.partyTitle,
-                      selected:
-                          ref.watch(watchPartyProvider).role != PartyRole.none,
-                      onTap: () => _open(const MediaPartyScreen()),
-                    ),
-                  MusicPillTab(
-                    key: const ValueKey('media-layout'),
-                    label: l10n.layoutTitle,
-                    selected: false,
-                    onTap: () => _open(const MediaHomeLayoutScreen()),
-                  ),
-                  MusicPillTab(
-                    key: const ValueKey('media-playback'),
-                    label: l10n.playerOptionsTitle,
-                    selected: false,
-                    onTap: () => _open(const MediaPlayerOptionsScreen()),
                   ),
                   MusicPillTab(
                     key: const ValueKey('media-music'),

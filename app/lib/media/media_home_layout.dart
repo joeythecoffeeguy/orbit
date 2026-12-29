@@ -221,58 +221,32 @@ class MediaHomeLayoutScreen extends ConsumerWidget {
     return MediaSheetScaffold(
       title: l10n.layoutTitle,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(14, 18, 14, 32),
+        padding: const EdgeInsets.only(bottom: 32),
         children: [
-          MediaCard(
-            child: Column(
-              children: [
-                for (final row in HomeRow.values)
-                  SwitchListTile(
-                    key: ValueKey('layout-${row.name}'),
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(names[row]!),
-                    value: layout.shows(row),
-                    onChanged: (on) => unawaited(layout.setShown(row, on)),
-                  ),
-              ],
-            ),
+          MediaGroupLabel(l10n.layoutRows),
+          MediaGroup(
+            children: [
+              for (final row in HomeRow.values)
+                MediaSwitchRow(
+                  key: ValueKey('layout-${row.name}'),
+                  title: names[row]!,
+                  value: layout.shows(row),
+                  onChanged: (on) => unawaited(layout.setShown(row, on)),
+                ),
+            ],
           ),
-          const SizedBox(height: 12),
-          MediaCard(
-            child: Row(
-              children: [
-                Expanded(child: Text(l10n.layoutPosterSize)),
-                IconButton(
-                  key: const ValueKey('layout-size-less'),
-                  tooltip: l10n.mediaStepLess(l10n.layoutPosterSize),
-                  icon: const Icon(Icons.remove_rounded),
-                  onPressed: () => unawaited(layout.setSize(layout.size - 1)),
-                ),
-                SizedBox(
-                  width: 72,
-                  child: Text(
-                    sizes[layout.size],
-                    key: const ValueKey('layout-size-value'),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-                IconButton(
-                  key: const ValueKey('layout-size-more'),
-                  tooltip: l10n.mediaStepMore(l10n.layoutPosterSize),
-                  icon: const Icon(Icons.add_rounded),
-                  onPressed: () => unawaited(layout.setSize(layout.size + 1)),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 14, 8, 0),
-            child: Text(
-              l10n.layoutThemeNote,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-            ),
+          MediaGroupLabel(l10n.layoutPosters),
+          MediaGroup(
+            note: l10n.layoutThemeNote,
+            children: [
+              MediaStepRow(
+                id: 'layout-size',
+                icon: Icons.photo_size_select_large_rounded,
+                title: l10n.layoutPosterSize,
+                value: sizes[layout.size],
+                onStep: (by) => unawaited(layout.setSize(layout.size + by)),
+              ),
+            ],
           ),
         ],
       ),

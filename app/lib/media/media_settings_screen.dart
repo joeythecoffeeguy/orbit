@@ -1,0 +1,190 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../l10n/l10n.dart';
+import 'live_tv_screen.dart';
+import 'media_channels_screen.dart';
+import 'media_collections.dart';
+import 'media_home_layout.dart';
+import 'media_mdblist_screen.dart';
+import 'media_party_screen.dart';
+import 'media_player_options_screen.dart';
+import 'media_providers.dart';
+import 'media_review_screen.dart';
+import 'media_server_screens.dart';
+import 'media_simkl_screen.dart';
+import 'media_trakt_screen.dart';
+import 'media_widgets.dart';
+import 'watch_party.dart';
+
+/// Everything about Media that is set up rather than watched, in one place.
+class MediaSettingsScreen extends ConsumerWidget {
+  const MediaSettingsScreen({super.key});
+
+  Future<void> _editToken(BuildContext context, WidgetRef ref) async {
+    final l10n = context.l10n;
+    final controller = TextEditingController();
+    final token = await showDialog<String>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(l10n.mediaTokenTitle),
+        content: TextField(
+          controller: controller,
+          obscureText: true,
+          decoration: InputDecoration(labelText: l10n.mediaTokenLabel),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog),
+            child: Text(l10n.mediaCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, controller.text),
+            child: Text(l10n.mediaSave),
+          ),
+        ],
+      ),
+    );
+    if (token == null || token.trim().isEmpty) return;
+    await ref.read(mediaLibraryProvider).setToken(token);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final library = ref.watch(mediaLibraryProvider);
+    final servers = ref.watch(mediaServersProvider).servers.length;
+    final debrid = ref.watch(debridProvider).kind;
+    final party = ref.watch(watchPartyProvider);
+    final notices = ref.watch(episodeNoticesProvider);
+    void open(Widget screen) =>
+        unawaited(Navigator.of(context).push(mediaRoute<void>(screen)));
+    return MediaSheetScaffold(
+      title: l10n.settingsTitle,
+      child: ListView(
+        padding: const EdgeInsets.only(bottom: 32),
+        children: [
+          MediaGroupLabel(l10n.settingsLibrary),
+          MediaGroup(
+            children: [
+              MediaRow(
+                key: const ValueKey('settings-channels'),
+                icon: Icons.forum_rounded,
+                title: l10n.mediaChannels,
+                value: '${library.channels.length}',
+                onTap: () => open(const MediaChannelsScreen()),
+              ),
+              MediaRow(
+                key: const ValueKey('settings-review'),
+                icon: Icons.rule_folder_rounded,
+                title: l10n.mediaForReview,
+                value: '${library.unmatched.length}',
+                onTap: () => open(const MediaReviewScreen()),
+              ),
+              MediaRow(
+                key: const ValueKey('settings-collections'),
+                icon: Icons.view_carousel_rounded,
+                title: l10n.collectionsTitle,
+                onTap: () => open(const MediaCollectionsScreen()),
+              ),
+              MediaRow(
+                key: const ValueKey('settings-profiles'),
+                icon: Icons.account_circle_rounded,
+                title: l10n.profilesTitle,
+                onTap: () => open(const MediaProfilesScreen()),
+              ),
+            ],
+          ),
+          MediaGroupLabel(l10n.settingsSources),
+          MediaGroup(
+            children: [
+              MediaRow(
+                key: const ValueKey('settings-addons'),
+                icon: Icons.extension_rounded,
+                title: l10n.addonManage,
+                onTap: () => open(const LiveSourcesScreen()),
+              ),
+              MediaRow(
+                key: const ValueKey('settings-servers'),
+                icon: Icons.dns_rounded,
+                title: l10n.serversTitle,
+                value: servers == 0 ? null : '$servers',
+                onTap: () => open(const MediaServersScreen()),
+              ),
+              MediaRow(
+                key: const ValueKey('settings-debrid'),
+                icon: Icons.cloud_download_rounded,
+                title: l10n.debridTitle,
+                value: debrid?.label ?? l10n.debridNotSet,
+                onTap: () => open(const MediaDebridScreen()),
+              ),
+            ],
+          ),
+          MediaGroupLabel(l10n.settingsAccounts),
+          MediaGroup(
+            children: [
+              MediaRow(
+                key: const ValueKey('media-token'),
+                icon: Icons.key_rounded,
+                title: l10n.mediaTokenTitle,
+                onTap: () => unawaited(_editToken(context, ref)),
+              ),
+              MediaRow(
+                key: const ValueKey('settings-simkl'),
+                icon: Icons.sync_rounded,
+                title: 'Simkl',
+                onTap: () => open(const MediaSimklScreen()),
+              ),
+              MediaRow(
+                key: const ValueKey('settings-trakt'),
+                icon: Icons.sync_rounded,
+                title: 'Trakt',
+                onTap: () => open(const MediaTraktScreen()),
+              ),
+              MediaRow(
+                key: const ValueKey('settings-mdblist'),
+                icon: Icons.star_rounded,
+                title: 'MDBList',
+                onTap: () => open(const MediaMdbListScreen()),
+              ),
+            ],
+          ),
+          MediaGroupLabel(l10n.settingsWatching),
+          MediaGroup(
+            children: [
+              MediaRow(
+                key: const ValueKey('settings-playback'),
+                icon: Icons.play_circle_rounded,
+                title: l10n.playerOptionsTitle,
+                onTap: () => open(const MediaPlayerOptionsScreen()),
+              ),
+              if (party.available)
+                MediaRow(
+                  key: const ValueKey('settings-party'),
+                  icon: Icons.groups_rounded,
+                  title: l10n.partyTitle,
+                  value: party.role == PartyRole.none ? null : party.chatTitle,
+                  onTap: () => open(const MediaPartyScreen()),
+                ),
+              MediaSwitchRow(
+                key: const ValueKey('settings-notices'),
+                icon: Icons.notifications_rounded,
+                title: l10n.noticeToggle,
+                value: notices.on,
+                onChanged: (on) => unawaited(notices.setOn(on)),
+              ),
+              MediaRow(
+                key: const ValueKey('settings-layout'),
+                icon: Icons.dashboard_customize_rounded,
+                title: l10n.settingsHomeLayout,
+                onTap: () => open(const MediaHomeLayoutScreen()),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

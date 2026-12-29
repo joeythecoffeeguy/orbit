@@ -3459,7 +3459,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serverAdd => 'Add a server';
 
   @override
-  String get serverAddress => 'Server address, such as http://192.168.1.20:8096';
+  String get serverAddress => 'Server address';
 
   @override
   String get serverUser => 'User name';
@@ -3471,10 +3471,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serverPlexToken => 'X-Plex-Token';
 
   @override
-  String get serverPasswordNote => 'The password is used once to sign in and is not kept. The server\'s access token is kept on this device, encrypted.';
+  String get serverPasswordNote => 'For example http://192.168.1.20:8096. The password is used once to sign in and is not kept. The server\'s access token is kept on this device, encrypted.';
 
   @override
-  String get serverPlexNote => 'The token is kept on this device, encrypted. Plex shows it under Get Info, View XML, at the end of the address.';
+  String get serverPlexNote => 'For example http://192.168.1.20:32400. The token is kept on this device, encrypted. Plex shows it under Get Info, View XML, at the end of the address.';
 
   @override
   String get serverBadAddress => 'That is not a web address. Start it with http:// or https://.';
@@ -3607,4 +3607,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get partyNotSent => 'Could not post to the group';
+
+  @override
+  String get settingsTitle => 'Media settings';
+
+  @override
+  String get settingsLibrary => 'Library';
+
+  @override
+  String get settingsSources => 'Sources';
+
+  @override
+  String get settingsAccounts => 'Accounts and sync';
+
+  @override
+  String get settingsWatching => 'Watching';
+
+  @override
+  String get settingsHomeLayout => 'Home layout';
+
+  @override
+  String get settingsEpisodes => 'Episodes';
+
+  @override
+  String get settingsLanguages => 'Languages and loading';
+
+  @override
+  String get layoutRows => 'Rows on the home';
+
+  @override
+  String get layoutPosters => 'Posters';
 }

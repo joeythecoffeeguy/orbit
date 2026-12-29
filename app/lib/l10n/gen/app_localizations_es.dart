@@ -3459,7 +3459,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get serverAdd => 'Añadir un servidor';
 
   @override
-  String get serverAddress => 'Dirección del servidor, como http://192.168.1.20:8096';
+  String get serverAddress => 'Dirección del servidor';
 
   @override
   String get serverUser => 'Nombre de usuario';
@@ -3471,10 +3471,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get serverPlexToken => 'X-Plex-Token';
 
   @override
-  String get serverPasswordNote => 'La contraseña se usa una vez para iniciar sesión y no se guarda. El token de acceso del servidor se guarda cifrado en este dispositivo.';
+  String get serverPasswordNote => 'Por ejemplo http://192.168.1.20:8096. La contraseña se usa una vez para iniciar sesión y no se guarda. El token de acceso del servidor se guarda cifrado en este dispositivo.';
 
   @override
-  String get serverPlexNote => 'El token se guarda cifrado en este dispositivo. Plex lo muestra en Obtener información, Ver XML, al final de la dirección.';
+  String get serverPlexNote => 'Por ejemplo http://192.168.1.20:32400. El token se guarda cifrado en este dispositivo. Plex lo muestra en Obtener información, Ver XML, al final de la dirección.';
 
   @override
   String get serverBadAddress => 'Eso no es una dirección web. Empieza con http:// o https://.';
@@ -3607,4 +3607,34 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get partyNotSent => 'No se pudo publicar en el grupo';
+
+  @override
+  String get settingsTitle => 'Ajustes de Media';
+
+  @override
+  String get settingsLibrary => 'Biblioteca';
+
+  @override
+  String get settingsSources => 'Fuentes';
+
+  @override
+  String get settingsAccounts => 'Cuentas y sincronización';
+
+  @override
+  String get settingsWatching => 'Reproducción';
+
+  @override
+  String get settingsHomeLayout => 'Diseño del inicio';
+
+  @override
+  String get settingsEpisodes => 'Episodios';
+
+  @override
+  String get settingsLanguages => 'Idiomas y carga';
+
+  @override
+  String get layoutRows => 'Filas del inicio';
+
+  @override
+  String get layoutPosters => 'Pósteres';
 }

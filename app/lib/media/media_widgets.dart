@@ -565,22 +565,29 @@ class MediaField extends StatelessWidget {
   final bool number;
 
   @override
-  Widget build(BuildContext context) => TextField(
-        controller: controller,
-        obscureText: obscure,
-        keyboardType: number ? TextInputType.number : null,
-        decoration: InputDecoration(
-          labelText: label,
-          filled: true,
-          fillColor: Theme.of(context).colorScheme.surfaceContainerHigh,
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(22),
-            borderSide: BorderSide.none,
-          ),
-        ),
-      );
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    OutlineInputBorder border(Color color, [double width = 1]) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: color, width: width),
+        );
+    return TextField(
+      controller: controller,
+      obscureText: obscure,
+      keyboardType: number ? TextInputType.number : null,
+      decoration: InputDecoration(
+        labelText: label,
+        filled: true,
+        fillColor: scheme.surface,
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        border: border(scheme.outlineVariant),
+        enabledBorder: border(scheme.outlineVariant),
+        focusedBorder: border(scheme.primary, 1.5),
+      ),
+    );
+  }
 }
 
 /// A rounded panel inside a Media sheet.
@@ -817,4 +824,272 @@ String formatRemaining(AppLocalizations l10n, int milliseconds) {
         ? '${minutes ~/ 60}h ${(minutes % 60).toString().padLeft(2, '0')}m'
         : '${minutes}m',
   );
+}
+
+/// A small heading above a [MediaGroup] on a settings page.
+class MediaGroupLabel extends StatelessWidget {
+  const MediaGroupLabel(this.label, {super.key});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(30, 22, 30, 8),
+        child: Text(
+          label.toUpperCase(),
+          style: roundedSans(12, FontWeight.w700).copyWith(
+            letterSpacing: 0.8,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+      );
+}
+
+/// Rows of a settings page as one card, with a hairline between rows.
+class MediaGroup extends StatelessWidget {
+  const MediaGroup({super.key, required this.children, this.note});
+
+  final List<Widget> children;
+
+  /// Small print under the card.
+  final String? note;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Material(
+            color: scheme.surfaceContainerHigh,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: BorderSide(color: scheme.outlineVariant),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (final (index, child) in children.indexed) ...[
+                  if (index > 0)
+                    Divider(
+                      height: 1,
+                      thickness: 1,
+                      indent: 16,
+                      endIndent: 16,
+                      color: scheme.outlineVariant,
+                    ),
+                  child,
+                ],
+              ],
+            ),
+          ),
+          if (note != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Text(
+                note!,
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall
+                    ?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One row of a [MediaGroup]: an icon, a label, and on the right a value,
+/// a control, or an arrow when it opens something.
+class MediaRow extends StatelessWidget {
+  const MediaRow({
+    super.key,
+    required this.title,
+    this.icon,
+    this.subtitle,
+    this.value,
+    this.trailing,
+    this.onTap,
+  });
+
+  final String title;
+  final IconData? icon;
+  final String? subtitle;
+  final String? value;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final muted = scheme.onSurfaceVariant;
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 58),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 10, 8),
+          child: Row(
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 22, color: scheme.primary),
+                const SizedBox(width: 14),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: roundedSans(15, FontWeight.w600)
+                          .copyWith(color: scheme.onSurface),
+                    ),
+                    if (subtitle != null && subtitle!.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          subtitle!,
+                          style:
+                              theme.textTheme.bodySmall?.copyWith(color: muted),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (value != null)
+                Padding(
+                  padding: const EdgeInsets.only(left: 10),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 130),
+                    child: Text(
+                      value!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                    ),
+                  ),
+                ),
+              if (trailing != null)
+                Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: trailing,
+                )
+              else if (onTap != null)
+                Icon(Icons.chevron_right_rounded, color: muted)
+              else
+                const SizedBox(width: 6),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A [MediaRow] with a switch.
+class MediaSwitchRow extends StatelessWidget {
+  const MediaSwitchRow({
+    super.key,
+    required this.title,
+    required this.value,
+    required this.onChanged,
+    this.icon,
+    this.subtitle,
+  });
+
+  final String title;
+  final String? subtitle;
+  final IconData? icon;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+        child: MediaRow(
+          title: title,
+          subtitle: subtitle,
+          icon: icon,
+          onTap: () => onChanged(!value),
+          trailing: Switch(value: value, onChanged: onChanged),
+        ),
+      );
+}
+
+/// A [MediaRow] whose value is stepped back and forth. Its buttons are
+/// keyed `<id>-less` and `<id>-more`, its value `<id>-value`.
+class MediaStepRow extends StatelessWidget {
+  const MediaStepRow({
+    super.key,
+    required this.id,
+    required this.title,
+    required this.value,
+    required this.onStep,
+    this.icon,
+  });
+
+  final String id;
+  final String title;
+  final String value;
+  final IconData? icon;
+  final void Function(int by) onStep;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    Widget button(String end, IconData glyph, String tip, int by) => IconButton(
+          key: ValueKey('$id-$end'),
+          tooltip: tip,
+          visualDensity: VisualDensity.compact,
+          icon: Icon(glyph, size: 20),
+          onPressed: () => onStep(by),
+        );
+    return MediaRow(
+      title: title,
+      icon: icon,
+      trailing: DecoratedBox(
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: scheme.outlineVariant),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            button(
+              'less',
+              Icons.chevron_left_rounded,
+              l10n.mediaStepLess(title),
+              -1,
+            ),
+            SizedBox(
+              width: 74,
+              child: Text(
+                value,
+                key: ValueKey('$id-value'),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: roundedSans(13, FontWeight.w600)
+                    .copyWith(color: scheme.onSurface),
+              ),
+            ),
+            button(
+              'more',
+              Icons.chevron_right_rounded,
+              l10n.mediaStepMore(title),
+              1,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

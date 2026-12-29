@@ -62,149 +62,92 @@ class _State extends ConsumerState<MediaPlayerOptionsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
     final options = _options;
-    final note = theme.textTheme.bodySmall
-        ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
-    Widget toggle(String id, String label, bool value, PlayerOptions to) =>
-        SwitchListTile(
-          key: ValueKey('player-$id'),
-          contentPadding: EdgeInsets.zero,
-          title: Text(label),
-          value: value,
-          onChanged: (_) => _set(to),
-        );
     return MediaSheetScaffold(
       title: l10n.playerOptionsTitle,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(14, 18, 14, 32),
+        padding: const EdgeInsets.only(bottom: 32),
         children: [
-          MediaCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                toggle(
-                  'auto-next',
-                  l10n.playerAutoNext,
-                  options.autoNext,
-                  options.copyWith(autoNext: !options.autoNext),
+          MediaGroupLabel(l10n.settingsEpisodes),
+          MediaGroup(
+            note: l10n.playerSkipNote,
+            children: [
+              MediaSwitchRow(
+                key: const ValueKey('player-auto-next'),
+                icon: Icons.skip_next_rounded,
+                title: l10n.playerAutoNext,
+                value: options.autoNext,
+                onChanged: (on) => _set(options.copyWith(autoNext: on)),
+              ),
+              MediaStepRow(
+                id: 'player-countdown',
+                icon: Icons.timer_outlined,
+                title: l10n.playerCountdown,
+                value: '${options.countdown}',
+                onStep: (by) => _set(
+                  options.copyWith(countdown: options.countdown + by),
                 ),
-                _Stepper(
-                  id: 'countdown',
-                  label: l10n.playerCountdown,
-                  value: '${options.countdown}',
-                  onStep: (by) => _set(
-                    options.copyWith(countdown: options.countdown + by),
-                  ),
-                ),
-                toggle(
-                  'skip-intro',
-                  l10n.playerSkipIntro,
-                  options.skipIntro,
-                  options.copyWith(skipIntro: !options.skipIntro),
-                ),
-                toggle(
-                  'skip-recap',
-                  l10n.playerSkipRecap,
-                  options.skipRecap,
-                  options.copyWith(skipRecap: !options.skipRecap),
-                ),
-                Text(l10n.playerSkipNote, style: note),
-              ],
-            ),
+              ),
+              MediaSwitchRow(
+                key: const ValueKey('player-skip-intro'),
+                icon: Icons.fast_forward_rounded,
+                title: l10n.playerSkipIntro,
+                value: options.skipIntro,
+                onChanged: (on) => _set(options.copyWith(skipIntro: on)),
+              ),
+              MediaSwitchRow(
+                key: const ValueKey('player-skip-recap'),
+                icon: Icons.replay_rounded,
+                title: l10n.playerSkipRecap,
+                value: options.skipRecap,
+                onChanged: (on) => _set(options.copyWith(skipRecap: on)),
+              ),
+            ],
           ),
-          const SizedBox(height: 12),
-          MediaCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _Stepper(
-                  id: 'audio',
-                  label: l10n.playerAudioLanguage,
-                  value: _languageNames[options.audioLanguage] ??
-                      l10n.playerLanguageFile,
-                  onStep: (by) => _set(
-                    options.copyWith(
-                      audioLanguage: _step(options.audioLanguage, by),
-                    ),
+          MediaGroupLabel(l10n.settingsLanguages),
+          MediaGroup(
+            note: l10n.playerNextVideoNote,
+            children: [
+              MediaStepRow(
+                id: 'player-audio',
+                icon: Icons.graphic_eq_rounded,
+                title: l10n.playerAudioLanguage,
+                value: _languageNames[options.audioLanguage] ??
+                    l10n.playerLanguageFile,
+                onStep: (by) => _set(
+                  options.copyWith(
+                    audioLanguage: _step(options.audioLanguage, by),
                   ),
                 ),
-                _Stepper(
-                  id: 'subtitles',
-                  label: l10n.playerSubtitleLanguage,
-                  value: _languageNames[options.subtitleLanguage] ??
-                      l10n.playerLanguageNone,
-                  onStep: (by) => _set(
-                    options.copyWith(
-                      subtitleLanguage: _step(options.subtitleLanguage, by),
-                    ),
+              ),
+              MediaStepRow(
+                id: 'player-subtitles',
+                icon: Icons.subtitles_rounded,
+                title: l10n.playerSubtitleLanguage,
+                value: _languageNames[options.subtitleLanguage] ??
+                    l10n.playerLanguageNone,
+                onStep: (by) => _set(
+                  options.copyWith(
+                    subtitleLanguage: _step(options.subtitleLanguage, by),
                   ),
                 ),
-                _Stepper(
-                  id: 'buffer',
-                  label: l10n.playerBuffer,
-                  value: [
-                    l10n.playerBufferLow,
-                    l10n.playerBufferNormal,
-                    l10n.playerBufferHigh,
-                  ][options.buffer],
-                  onStep: (by) =>
-                      _set(options.copyWith(buffer: options.buffer + by)),
-                ),
-                const SizedBox(height: 6),
-                Text(l10n.playerNextVideoNote, style: note),
-              ],
-            ),
+              ),
+              MediaStepRow(
+                id: 'player-buffer',
+                icon: Icons.downloading_rounded,
+                title: l10n.playerBuffer,
+                value: [
+                  l10n.playerBufferLow,
+                  l10n.playerBufferNormal,
+                  l10n.playerBufferHigh,
+                ][options.buffer],
+                onStep: (by) =>
+                    _set(options.copyWith(buffer: options.buffer + by)),
+              ),
+            ],
           ),
         ],
       ),
-    );
-  }
-}
-
-/// One choice with a button to go back and one to go on.
-class _Stepper extends StatelessWidget {
-  const _Stepper({
-    required this.id,
-    required this.label,
-    required this.value,
-    required this.onStep,
-  });
-
-  final String id;
-  final String label;
-  final String value;
-  final void Function(int by) onStep;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return Row(
-      children: [
-        Expanded(child: Text(label)),
-        IconButton(
-          key: ValueKey('player-$id-less'),
-          tooltip: l10n.mediaStepLess(label),
-          icon: const Icon(Icons.chevron_left_rounded),
-          onPressed: () => onStep(-1),
-        ),
-        SizedBox(
-          width: 84,
-          child: Text(
-            value,
-            key: ValueKey('player-$id-value'),
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        IconButton(
-          key: ValueKey('player-$id-more'),
-          tooltip: l10n.mediaStepMore(label),
-          icon: const Icon(Icons.chevron_right_rounded),
-          onPressed: () => onStep(1),
-        ),
-      ],
     );
   }
 }

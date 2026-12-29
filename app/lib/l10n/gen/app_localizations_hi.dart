@@ -3459,7 +3459,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get serverAdd => 'सर्वर जोड़ें';
 
   @override
-  String get serverAddress => 'सर्वर का पता, जैसे http://192.168.1.20:8096';
+  String get serverAddress => 'सर्वर का पता';
 
   @override
   String get serverUser => 'उपयोगकर्ता नाम';
@@ -3471,10 +3471,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get serverPlexToken => 'X-Plex-Token';
 
   @override
-  String get serverPasswordNote => 'पासवर्ड केवल एक बार साइन इन के लिए इस्तेमाल होता है और रखा नहीं जाता। सर्वर का एक्सेस टोकन इस डिवाइस पर एन्क्रिप्ट करके रखा जाता है।';
+  String get serverPasswordNote => 'उदाहरण: http://192.168.1.20:8096। पासवर्ड केवल एक बार साइन इन के लिए इस्तेमाल होता है और रखा नहीं जाता। सर्वर का एक्सेस टोकन इस डिवाइस पर एन्क्रिप्ट करके रखा जाता है।';
 
   @override
-  String get serverPlexNote => 'टोकन इस डिवाइस पर एन्क्रिप्ट करके रखा जाता है। Plex इसे Get Info, View XML में पते के अंत में दिखाता है।';
+  String get serverPlexNote => 'उदाहरण: http://192.168.1.20:32400। टोकन इस डिवाइस पर एन्क्रिप्ट करके रखा जाता है। Plex इसे Get Info, View XML में पते के अंत में दिखाता है।';
 
   @override
   String get serverBadAddress => 'यह वेब पता नहीं है। इसे http:// या https:// से शुरू करें।';
@@ -3607,4 +3607,34 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get partyNotSent => 'समूह में संदेश नहीं भेजा जा सका';
+
+  @override
+  String get settingsTitle => 'मीडिया सेटिंग';
+
+  @override
+  String get settingsLibrary => 'लाइब्रेरी';
+
+  @override
+  String get settingsSources => 'स्रोत';
+
+  @override
+  String get settingsAccounts => 'खाते और सिंक';
+
+  @override
+  String get settingsWatching => 'देखना';
+
+  @override
+  String get settingsHomeLayout => 'होम लेआउट';
+
+  @override
+  String get settingsEpisodes => 'एपिसोड';
+
+  @override
+  String get settingsLanguages => 'भाषाएँ और लोडिंग';
+
+  @override
+  String get layoutRows => 'होम की पंक्तियाँ';
+
+  @override
+  String get layoutPosters => 'पोस्टर';
 }
