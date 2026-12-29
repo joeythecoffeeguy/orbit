@@ -157,6 +157,7 @@ class MainActivity : FlutterActivity() {
         )
         thumbnailBridge?.dispose()
         thumbnailBridge = ThumbnailBridge(
+            applicationContext,
             flutterEngine.dartExecutor.binaryMessenger,
         )
         media3Bridge?.dispose()

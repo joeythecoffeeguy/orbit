@@ -1,12 +1,21 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
+import 'package:drift/native.dart';
 import 'package:file_picker/file_picker.dart';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart' show SemanticsFlag;
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orbit/db/database.dart';
+import 'package:orbit/main.dart';
+import 'package:orbit/telegram_gateway/local_gateway.dart';
+import 'package:orbit/ui/format.dart';
+import 'package:orbit/ui/tokens.dart';
+import 'package:orbit/vault/local_metadata_gateway.dart';
+import 'package:orbit/vault/recovery_phrase.dart';
+import 'package:orbit/vault/secret_store.dart';
 import 'package:orbit/viewer/gallery_entry.dart';
 import 'package:orbit/viewer/viewer_screen.dart';
 
@@ -73,6 +82,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.tap(find.byKey(const ValueKey('collection-folders')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(ValueKey('row-$docs')));
     await tester.pumpAndSettle();
     expect(find.byKey(ValueKey('row-$note')), findsOneWidget);
@@ -86,13 +97,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(ValueKey('row-$note')), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('tab-recent')));
+    await openRecentTab(tester);
     await tester.pumpAndSettle();
     expect(find.byKey(ValueKey('recent-file-$note')), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('tab-library')));
+    await openLibraryTab(tester);
     await tester.pumpAndSettle();
-    expect(find.byKey(ValueKey('row-$note')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('collection-folders')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(ValueKey('row-$docs')), findsOneWidget);
+    expect(find.byKey(ValueKey('row-$note')), findsNothing);
 
     await stopUi(tester);
   });
@@ -138,18 +152,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('category-page')), findsNothing);
     expect(find.byKey(const ValueKey('category-images')), findsOneWidget);
-    expect(find.byKey(ValueKey('row-$photo')), findsOneWidget);
-    expect(find.byKey(ValueKey('row-$doc')), findsOneWidget);
-    expect(find.byKey(ValueKey('row-$other')), findsOneWidget);
-
-    await tester.tap(find.byKey(const ValueKey('library-view-toggle')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(ValueKey('grid-$photo')), findsOneWidget);
     expect(find.byKey(ValueKey('row-$photo')), findsNothing);
+    expect(find.byKey(ValueKey('row-$doc')), findsNothing);
+    expect(find.byKey(ValueKey('row-$other')), findsNothing);
 
-    await tester.tap(find.byKey(const ValueKey('library-view-toggle')));
+    await tester.tap(find.byKey(const ValueKey('category-images')));
     await tester.pumpAndSettle();
-    expect(find.byKey(ValueKey('row-$photo')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('category-view-toggle')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(ValueKey('category-item-$photo')), findsOneWidget);
+    expect(find.text('pixel.png'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('category-view-toggle')));
+    await tester.pumpAndSettle();
+    expect(find.text('pixel.png'), findsNothing);
 
     await stopUi(tester);
   });
@@ -179,14 +195,14 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('category-images')),
-        matching: find.text('1'),
+        matching: find.text('Images'),
       ),
       findsOneWidget,
     );
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('category-documents')),
-        matching: find.text('1'),
+        matching: find.text('Documents'),
       ),
       findsOneWidget,
     );
@@ -223,14 +239,16 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(ValueKey('row-$second')));
+    await tester.tap(find.byKey(const ValueKey('category-images')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ValueKey('category-item-$second')));
     await tester.pumpAndSettle();
     final viewer = tester.widget<ViewerScreen>(find.byType(ViewerScreen));
     expect(viewer.gallery, [
-      GalleryEntry(nodeId: first, name: 'a.png'),
       GalleryEntry(nodeId: second, name: 'b.png'),
+      GalleryEntry(nodeId: first, name: 'a.png'),
     ]);
-    expect(viewer.initialIndex, 1);
+    expect(viewer.initialIndex, 0);
 
     await stopUi(tester);
   });
@@ -252,13 +270,19 @@ void main() {
 
     final folders = await app.service.childrenOf(null);
     expect(folders, hasLength(1));
-    expect(find.byKey(ValueKey('row-${folders.single.id}')), findsOneWidget);
+    // Home stays clean: no folders or files appear after Utilities.
+    expect(find.byKey(ValueKey('row-${folders.single.id}')), findsNothing);
     expect(find.text('Nothing here yet'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('collection-folders')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(ValueKey('row-${folders.single.id}')), findsOneWidget);
 
     await stopUi(tester);
   });
 
-  testWidgets('library more menu lists new folder and rewind', (tester) async {
+  testWidgets('library more menu lists new folder and trash at root',
+      (tester) async {
     await startUi(tester);
 
     await tester.tap(find.byKey(const ValueKey('library-more')));
@@ -267,7 +291,8 @@ void main() {
       find.byKey(const ValueKey('library-menu-new-folder')),
       findsOneWidget,
     );
-    expect(find.byKey(const ValueKey('library-menu-rewind')), findsOneWidget);
+    expect(find.byKey(const ValueKey('library-menu-trash')), findsOneWidget);
+    expect(find.byKey(const ValueKey('library-menu-rewind')), findsNothing);
 
     await stopUi(tester);
   });
@@ -277,18 +302,17 @@ void main() {
     final docs = await app.service.createFolder(null, 'Docs');
     await tester.pumpAndSettle();
 
+    await tester.tap(find.byKey(const ValueKey('collection-folders')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(ValueKey('row-$docs')));
     await tester.pumpAndSettle();
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
 
     expect(find.byKey(ValueKey('row-$docs')), findsOneWidget);
-    final semantics = tester.ensureSemantics();
-    final node = tester.getSemantics(
-      find.byKey(const ValueKey('tab-library')),
-    );
-    expect(node.hasFlag(SemanticsFlag.isSelected), isTrue);
-    semantics.dispose();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('category-images')), findsOneWidget);
 
     await stopUi(tester);
   });
@@ -317,7 +341,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(ValueKey('row-$note')));
+    await tester.tap(find.byKey(ValueKey('home-recent-$note')));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Delete'), findsOneWidget);
 
@@ -332,11 +356,11 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Moved to Trash.'), findsOneWidget);
-    expect(find.byKey(ValueKey('row-$note')), findsNothing);
+    expect(find.byKey(ValueKey('home-recent-$note')), findsNothing);
 
     await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
-    expect(find.byKey(ValueKey('row-$note')), findsOneWidget);
+    expect(find.byKey(ValueKey('home-recent-$note')), findsOneWidget);
 
     await stopUi(tester);
   });
@@ -350,7 +374,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(ValueKey('row-$photo')));
+    await tester.tap(find.byKey(ValueKey('home-recent-$photo')));
     await tester.pumpAndSettle();
     final viewer = tester.widget<InteractiveViewer>(
       find.byType(InteractiveViewer),
@@ -378,6 +402,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.tap(find.byKey(const ValueKey('category-documents')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('category-view-toggle')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(ValueKey('menu-$note')));
     await tester.pumpAndSettle();
     expect(find.byKey(ValueKey('menu-rename-$note')), findsOneWidget);
@@ -412,7 +440,7 @@ void main() {
     expect(find.byKey(const ValueKey('delete-confirm-dialog')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('delete-cancel')));
     await tester.pumpAndSettle();
-    expect(find.byKey(ValueKey('row-$note')), findsOneWidget);
+    expect(find.byKey(ValueKey('category-item-$note')), findsOneWidget);
 
     await tester.tap(find.byKey(ValueKey('menu-$note')));
     await tester.pumpAndSettle();
@@ -420,7 +448,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('delete-confirm')));
     await tester.pumpAndSettle();
-    expect(find.byKey(ValueKey('row-$note')), findsNothing);
+    expect(find.byKey(ValueKey('category-item-$note')), findsNothing);
     await stopUi(tester);
   });
 
@@ -483,9 +511,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey('home-search-bar')), findsOneWidget);
-    expect(find.byKey(const ValueKey('home-search-icon')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('home-search-bar')));
+    expect(find.byKey(const ValueKey('home-search-bar')), findsNothing);
+    expect(find.byKey(const ValueKey('nav-search')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('nav-search')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('search-field')), findsOneWidget);
     await tester.pageBack();
@@ -506,32 +534,25 @@ void main() {
   });
 
   testWidgets(
-      'vault storage pulse card opens storage and subfolder keeps import and new folder',
+      'storage opens from drawer and subfolder keeps import and new folder',
       (tester) async {
     final app = await startUi(tester, width: 390, height: 844);
     final trips = await app.service.createFolder(null, 'Trips');
     await app.service.importFile(null, 'notes.txt', utf8.encode('orbit'));
     await tester.pumpAndSettle();
 
-    final pulse = find.byKey(const ValueKey('home-vault-pulse'));
-    expect(pulse, findsOneWidget);
-    await tester.tap(
-      find.descendant(
-        of: pulse,
-        matching: find.text('Storage'),
-      ),
-    );
+    expect(find.byKey(const ValueKey('home-vault-pulse')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('library-more')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('library-menu-storage')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('storage-screen')), findsOneWidget);
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.byKey(const ValueKey('collection-folders')));
+    await tester.pumpAndSettle();
     final tripsRow = find.byKey(ValueKey('row-$trips'));
-    await tester.scrollUntilVisible(
-      tripsRow,
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
     await tester.ensureVisible(tripsRow);
     await tester.pumpAndSettle();
     await tester.tap(tripsRow);
@@ -540,4 +561,294 @@ void main() {
     expect(find.byKey(const ValueKey('new-folder-fab')), findsOneWidget);
     await stopUi(tester);
   });
+
+  testWidgets('home headers align, match style, and omit root view pill',
+      (tester) async {
+    final app = await startUi(tester, width: 390, height: 1400);
+    await app.service.createFolder(null, 'Taxes');
+    await app.service.importFile(null, 'a.txt', utf8.encode('a'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('library-sort-button')), findsNothing);
+    expect(find.byKey(const ValueKey('library-filter-button')), findsNothing);
+    expect(find.byKey(const ValueKey('library-view-toggle')), findsNothing);
+    expect(find.text('Taxes'), findsNothing);
+    expect(find.byKey(const ValueKey('collection-folders')), findsOneWidget);
+
+    final headers = [
+      find.text('Recent').first,
+      find.text('Categories'),
+      find.text('Collections'),
+      find.text('Utilities'),
+    ];
+    final firstLeft = tester.getTopLeft(headers.first).dx;
+    final firstStyle = tester.widget<Text>(headers.first).style!;
+    expect(firstStyle.color, OrbitColors.textSecondary);
+    expect(firstStyle.fontSize, lessThan(17));
+    for (final header in headers.skip(1)) {
+      expect(tester.getTopLeft(header).dx, closeTo(firstLeft, 0.5));
+      final style = tester.widget<Text>(header).style!;
+      expect(style.fontSize, firstStyle.fontSize);
+      expect(style.fontWeight, firstStyle.fontWeight);
+      expect(style.color, firstStyle.color);
+    }
+
+    await stopUi(tester);
+  });
+
+  testWidgets('recent carousel grows cards and narrows edge cards on scroll',
+      (tester) async {
+    final app = await startUi(tester, width: 390, height: 844);
+    final ids = <String>[];
+    for (var i = 0; i < 4; i++) {
+      ids.add(await app.service.importFile(
+        null,
+        'file-$i.txt',
+        utf8.encode('content-$i'),
+      ));
+    }
+    await tester.pumpAndSettle();
+
+    final carousel = find.byKey(const ValueKey('home-recent-carousel'));
+    expect(carousel, findsOneWidget);
+
+    final newestCard = find.byKey(ValueKey('home-recent-${ids.last}'));
+    final firstSize = tester.getSize(newestCard);
+    expect(firstSize.width, greaterThan(145));
+    expect(firstSize.height, greaterThan(170));
+
+    // At rest the third (peeking) card is clipped narrower than the full card.
+    final thirdClip = find
+        .ancestor(
+          of: find.byKey(ValueKey('home-recent-${ids[1]}')),
+          matching: find.byType(ClipRRect),
+        )
+        .first;
+    expect(tester.getSize(thirdClip).width, lessThan(firstSize.width));
+
+    await tester.drag(carousel, const Offset(-200, 0));
+    await tester.pumpAndSettle();
+
+    // After scrolling forward, the third card expands to full width.
+    expect(tester.getSize(thirdClip).width, closeTo(firstSize.width, 2.0));
+
+    await stopUi(tester);
+  });
+
+  testWidgets('edge swipe opens minimal drawer and swipe left closes it',
+      (tester) async {
+    await startUi(tester, width: 390, height: 844);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('library-drawer')), findsNothing);
+    await tester.drag(
+      find.byKey(const ValueKey('library-drawer-edge-swipe')),
+      const Offset(80, 0),
+    );
+    await tester.pumpAndSettle();
+
+    final drawer = find.byKey(const ValueKey('library-drawer'));
+    expect(drawer, findsOneWidget);
+    expect(
+      find.descendant(of: drawer, matching: find.text('Library')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('library-menu-import')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('library-menu-new-folder')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('library-menu-settings')),
+      findsOneWidget,
+    );
+
+    await tester.drag(drawer, const Offset(-160, 0));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('library-drawer')), findsNothing);
+
+    await stopUi(tester);
+  });
+
+  testWidgets(
+      'swipe right from lower home opens drawer without hijacking carousel',
+      (tester) async {
+    final app = await startUi(tester, width: 390, height: 844);
+    for (var i = 0; i < 4; i++) {
+      await app.service.importFile(
+        null,
+        'clip-$i.txt',
+        utf8.encode('data-$i'),
+      );
+    }
+    await tester.pumpAndSettle();
+
+    // Dragging the Recent carousel horizontally scrolls it, not the drawer.
+    await tester.drag(
+      find.byKey(const ValueKey('home-recent-carousel')),
+      const Offset(-160, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('library-drawer')), findsNothing);
+
+    // Swiping right near the lower body (e.g. Collections) opens the drawer.
+    await tester.drag(
+      find.byKey(const ValueKey('collection-folders')),
+      const Offset(120, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('library-drawer')), findsOneWidget);
+
+    await stopUi(tester);
+  });
+
+  testWidgets('recent carousel scrolls across offsets without clamp errors',
+      (tester) async {
+    final app = await startUi(tester, width: 390, height: 844);
+    for (var i = 0; i < 6; i++) {
+      await app.service.importFile(
+        null,
+        'item-$i.txt',
+        utf8.encode('content-$i'),
+      );
+    }
+    await tester.pumpAndSettle();
+
+    final carousel = find.byKey(const ValueKey('home-recent-carousel'));
+    expect(carousel, findsOneWidget);
+    for (final dx in const [-120.0, -240.0, -180.0, 200.0, 260.0]) {
+      await tester.drag(carousel, Offset(dx, 0));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+
+    await stopUi(tester);
+  });
+
+  testWidgets('home shows vault error when vaultReadyProvider fails',
+      (tester) async {
+    await startUi(
+      tester,
+      width: 390,
+      height: 844,
+      overrides: [
+        vaultReadyProvider.overrideWith(
+          (ref) => Future<void>.error(StateError('vault read failed')),
+        ),
+      ],
+    );
+    expect(find.byKey(const ValueKey('library-vault-error')), findsOneWidget);
+    await stopUi(tester);
+  });
+
+  testWidgets('home shows summary error and recovers on retry', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final root = Directory.systemTemp.createTempSync('orbit-summary-err-');
+    addTearDown(() {
+      if (root.existsSync()) root.deleteSync(recursive: true);
+    });
+    final store = InMemorySecretStore();
+    final key = generateMasterKey(random: Random(19));
+    await store.writeMasterKey(key);
+    final session = VaultSession.fromMasterKey(key);
+    final db = _FlakySummaryDb();
+    addTearDown(db.close);
+    final gateway = await LocalGateway.open(root);
+    final metadata = LocalMetadataGateway(root);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          secretStoreProvider.overrideWithValue(store),
+          databaseProvider.overrideWithValue(db),
+          vaultSessionProvider.overrideWith((ref) => session),
+          telegramGatewayProvider.overrideWithValue(gateway),
+          metadataGatewayProvider.overrideWithValue(metadata),
+          appDirectoryProvider.overrideWithValue(root),
+        ],
+        child: const OrbitApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('library-summary-error')), findsOneWidget);
+    expect(find.byKey(const ValueKey('library-summary-retry')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('library-summary-retry')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('library-summary-error')), findsNothing);
+    expect(find.byKey(const ValueKey('category-images')), findsOneWidget);
+
+    await stopUi(tester);
+  });
+
+  testWidgets('left-edge swipe then body swipe both open library drawer',
+      (tester) async {
+    await startUi(tester, width: 390, height: 844);
+
+    // 1) Left-edge swipe opens drawer, then close it.
+    await tester.drag(
+      find.byKey(const ValueKey('library-drawer-edge-swipe')),
+      const Offset(120, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('library-drawer')), findsOneWidget);
+
+    await tester.drag(
+      find.byKey(const ValueKey('library-drawer')),
+      const Offset(-160, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('library-drawer')), findsNothing);
+
+    // 2) Body swipe also opens drawer cleanly.
+    await tester.drag(
+      find.byKey(const ValueKey('collection-folders')),
+      const Offset(120, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('library-drawer')), findsOneWidget);
+
+    await stopUi(tester);
+  });
+
+  testWidgets('drawer storage summary does not double-count apk bytes',
+      (tester) async {
+    final app = await startUi(tester, width: 390, height: 844);
+    await app.service.importFile(null, 'app.apk', List<int>.filled(1000, 1));
+    await app.service.importFile(null, 'note.txt', List<int>.filled(200, 2));
+    await tester.pumpAndSettle();
+
+    final summary = await app.db.librarySummary();
+    expect(summary.appsBytes, 1000);
+    expect(summary.otherBytes, 1000);
+    expect(summary.documentsBytes, 200);
+
+    await tester.tap(find.byKey(const ValueKey('library-more')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('library-drawer')), findsOneWidget);
+    expect(find.text(formatBytes(1200)), findsWidgets);
+    expect(find.text(formatBytes(2200)), findsNothing);
+
+    await stopUi(tester);
+  });
+}
+
+class _FlakySummaryDb extends OrbitDatabase {
+  _FlakySummaryDb() : super(NativeDatabase.memory());
+
+  bool _shouldFail = true;
+
+  @override
+  Future<LibrarySummary> librarySummary() {
+    if (_shouldFail) {
+      _shouldFail = false;
+      return Future<LibrarySummary>.error(StateError('summary load failed'));
+    }
+    return super.librarySummary();
+  }
 }

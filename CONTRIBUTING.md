@@ -8,32 +8,42 @@ maps, task recipes, and debugging steps.
 
 ## Start here
 
-1. Read this file fully, then [`AGENTS.md`](AGENTS.md) for the hard invariants.
-2. Read [`docs/AGENT_GUIDE.md`](docs/AGENT_GUIDE.md) before editing.
-3. Open an issue first for anything larger than a small fix. Design decisions
+1. Read [`docs/LOCAL_SETUP.md`](docs/LOCAL_SETUP.md) to get Orbit running
+   locally (prerequisites, host test libraries, local-vault dev mode, and
+   troubleshooting).
+2. Read this file fully, then [`AGENTS.md`](AGENTS.md) for the hard invariants.
+3. Read [`docs/AGENT_GUIDE.md`](docs/AGENT_GUIDE.md) before editing.
+4. Open an issue first for anything larger than a small fix. Design decisions
    get an ADR in `docs/adr/`.
-4. Work on a branch. `main` accepts pull requests only.
-5. Run the verification commands below. Green means exit 0 and the stated
+5. Work on a branch. `main` accepts pull requests only.
+6. Run the verification commands below. Green means exit 0 and the stated
    output.
-6. Open the pull request with the template filled in.
+7. Open the pull request with the template filled in.
 
 Done state for a change: format clean, `flutter analyze` clean, full relevant
 tests green, and PR checks green.
 
 ## Toolchain and setup
 
-Flutter is pinned in CI (`.github/workflows/ci.yml`), currently Flutter 3.24.5
-and Dart 3.5.4. `flutter` and `dart` must be on `PATH`. If they are not, find
-the installed SDK and export its `bin` directory before running commands. On
-some machines that is `$HOME/flutter-sdk/bin`.
+For full copy-paste setup instructions (including Ubuntu/Debian host libraries,
+`--dart-define=ORBIT_E2E=1` local-vault testing without Telegram keys, building
+gitignored `libtdjson.so`, and troubleshooting), see
+**[`docs/LOCAL_SETUP.md`](docs/LOCAL_SETUP.md)**.
 
-Host tests need libsodium. Encrypted database tests need host SQLCipher;
-`app/test/sqlcipher_host.dart` explains how to build or point at it with
-`ORBIT_SQLCIPHER_LIB`. When host SQLCipher is missing, database tests skip and
-the output reports skipped tests. A skipped database test is not proof.
+Summary:
 
-Android builds need Android SDK, platform tools, NDK 27, Java 17, and an Android
-8.0 (API 26) or newer emulator or device.
+- Flutter is pinned in CI (`.github/workflows/ci.yml`), currently **Flutter
+  3.24.5** and **Dart 3.5.4**. `flutter` and `dart` must be on `PATH` (for
+  example, `$HOME/flutter-sdk/bin`).
+- Host tests need **`libsodium`** (`libsodium23` and `libsodium-dev` on
+  Debian/Ubuntu). Encrypted database tests need host **SQLCipher**; build it
+  using the command in [`docs/LOCAL_SETUP.md`](docs/LOCAL_SETUP.md#3-set-up-host-libraries-for-full-tests)
+  or point at it with `ORBIT_SQLCIPHER_LIB` (see `app/test/sqlcipher_host.dart`).
+  When host SQLCipher is missing, database tests skip silently — a skipped
+  database test is not proof.
+- Android builds need **Java 17**, **Android SDK** (`compileSdk 35`, `minSdk
+  26`), **NDK `27.1.12297006`**, **CMake `3.22.1`**, and a **64-bit**
+  (`arm64-v8a` or `x86_64`) Android 8.0+ emulator or device.
 
 ## Verification commands
 

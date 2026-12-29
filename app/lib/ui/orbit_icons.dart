@@ -107,6 +107,7 @@ enum OrbitGlyph {
   textSize,
   send,
   phone,
+  globe,
 }
 
 const String _svgOpen =
@@ -403,16 +404,31 @@ String _body(OrbitGlyph glyph, {bool filled = false}) => switch (glyph) {
           '<path d="m9.7 12.8 4.6-4.6"/>',
       OrbitGlyph.phone =>
         '<path d="M7.2 4.5h2.6l1.2 3.6-1.8 1.3a11 11 0 0 0 5.4 5.4l1.3-1.8 3.6 1.2v2.6a1.8 1.8 0 0 1-1.9 1.8C10.2 18 6 13.8 5.4 6.4a1.8 1.8 0 0 1 1.8-1.9Z"/>',
+      OrbitGlyph.globe => '<circle cx="12" cy="12" r="8.5"/>'
+          '<path d="M3.8 12h16.4M12 3.5a13 13 0 0 1 0 17M12 3.5a13 13 0 0 0 0 17"/>',
     };
 
-final Map<OrbitGlyph, String> _outlineSvgs = {
-  for (final glyph in OrbitGlyph.values)
-    glyph: '$_svgOpen${_body(glyph)}$_svgClose',
-};
-final Map<OrbitGlyph, String> _filledSvgs = {
-  for (final glyph in OrbitGlyph.values)
-    glyph: '$_svgOpen${_body(glyph, filled: true)}$_svgClose',
-};
+var _svgCacheConfigured = false;
+
+void _configureSvgCache() {
+  if (_svgCacheConfigured) return;
+  _svgCacheConfigured = true;
+  if (svg.cache.maximumSize < 300) svg.cache.maximumSize = 300;
+}
+
+Map<OrbitGlyph, SvgStringLoader> _buildLoaders({required bool filled}) {
+  _configureSvgCache();
+  return {
+    for (final glyph in OrbitGlyph.values)
+      glyph:
+          SvgStringLoader('$_svgOpen${_body(glyph, filled: filled)}$_svgClose'),
+  };
+}
+
+final Map<OrbitGlyph, SvgStringLoader> _outlineLoaders =
+    _buildLoaders(filled: false);
+final Map<OrbitGlyph, SvgStringLoader> _filledLoaders =
+    _buildLoaders(filled: true);
 
 /// A single rounded line glyph from Orbit's icon family.
 class OrbitIcon extends StatelessWidget {
@@ -435,9 +451,9 @@ class OrbitIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final tint =
         color ?? IconTheme.of(context).color ?? OrbitColors.textPrimary;
-    final svg = (filled ? _filledSvgs : _outlineSvgs)[glyph]!;
-    final picture = SvgPicture.string(
-      svg,
+    final loader = (filled ? _filledLoaders : _outlineLoaders)[glyph]!;
+    final picture = SvgPicture(
+      loader,
       width: size,
       height: size,
       colorFilter: ColorFilter.mode(tint, BlendMode.srcIn),

@@ -5,7 +5,6 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart' show SemanticsFlag;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit/core_models/models.dart';
@@ -332,7 +331,7 @@ void main() {
     expect(find.text('movie.bin'), findsOneWidget);
     expect(find.text('Complete'), findsOneWidget);
     expect(find.text('4 of 4 parts'), findsOneWidget);
-    expect(find.text('COMPLETED'), findsOneWidget);
+    expect(find.text('Completed'), findsOneWidget);
     expect(find.byKey(ValueKey('transfer-pause-$jobId')), findsNothing);
     expect(find.byKey(ValueKey('transfer-cancel-$jobId')), findsNothing);
 
@@ -377,7 +376,7 @@ void main() {
     expect(find.byKey(ValueKey('transfer-pause-$jobId')), findsNothing);
     expect((await _jobNow(tester, ui.db, jobId)).state, JobState.paused.index);
 
-    await tester.tap(find.byKey(const ValueKey('tab-library')));
+    await tester.tap(find.byKey(const ValueKey('transfers-back')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('transfer-pill')), findsNothing);
     await tester.tap(find.byKey(const ValueKey('open-transfers')));
@@ -683,15 +682,11 @@ void main() {
 
     await tester.tap(pill);
     await tester.pumpAndSettle();
-    final node = tester.getSemantics(
-      find.byKey(const ValueKey('tab-library')),
-    );
-    expect(node.hasFlag(SemanticsFlag.isSelected), isTrue);
     expect(find.byKey(const ValueKey('transfer-pill')), findsNothing);
     expect(find.text('one.bin'), findsOneWidget);
     expect(find.text('two.bin'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('tab-library')));
+    await tester.tap(find.byKey(const ValueKey('transfers-back')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('transfer-pill')), findsOneWidget);
 
@@ -725,13 +720,36 @@ void main() {
 
     await tester.tap(find.text('Browse library'));
     await tester.pumpAndSettle();
-    final semantics = tester.ensureSemantics();
-    final node = tester.getSemantics(
-      find.byKey(const ValueKey('tab-library')),
-    );
-    expect(node.hasFlag(SemanticsFlag.isSelected), isTrue);
-    semantics.dispose();
     expect(find.byKey(const ValueKey('category-images')), findsOneWidget);
+    await _stopUi(tester, ui);
+  });
+
+  testWidgets('paired transfer action buttons fit at 200 percent text scale',
+      (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final ui = await _createUi(tester);
+    tester.view.physicalSize = const Size(360, 800);
+    ui.slow.failAtAttempt = 1;
+    final id = await _enqueue(
+      tester,
+      ui,
+      'big.bin',
+      _patternBytes(32 * 1024, 9),
+    );
+    await _pumpUi(tester, ui);
+
+    await tester.tap(find.byKey(const ValueKey('open-transfers')));
+    await tester.pumpAndSettle();
+    await _pumpUntil(
+      tester,
+      () => find.byKey(ValueKey('transfer-retry-$id')).evaluate().isNotEmpty,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(ValueKey('transfer-retry-$id')), findsOneWidget);
+    expect(find.byKey(ValueKey('transfer-cancel-$id')), findsOneWidget);
+    expect(tester.takeException(), isNull);
     await _stopUi(tester, ui);
   });
 }

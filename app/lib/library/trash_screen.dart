@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core_models/models.dart';
 import '../l10n/l10n.dart';
 import '../main.dart';
+import '../ui/clean_surfaces.dart';
 import '../ui/components.dart';
 import '../ui/format.dart';
 import '../ui/orbit_feedback.dart';
@@ -12,6 +13,7 @@ import '../ui/orbit_icons.dart';
 import '../ui/theme.dart';
 import '../ui/tokens.dart';
 import '../vault/vault_service.dart';
+import 'library_file_actions.dart' show vaultLocationFor;
 
 class TrashScreen extends ConsumerStatefulWidget {
   const TrashScreen({super.key});
@@ -34,25 +36,6 @@ class _TrashEntry {
   String get id => node.id;
   String get name => node.name;
   int get deletedMillis => node.deletedClock?.physicalMillis ?? 0;
-}
-
-String _trashLocationFor(
-  String? folderId,
-  Map<String, OrbitNode> nodesById,
-  AppLocalizations l10n,
-) {
-  final parts = <String>[];
-  var current = folderId;
-  final seen = <String>{};
-  while (current != null && seen.add(current)) {
-    final node = nodesById[current];
-    if (node == null) break;
-    parts.insert(0, node.name);
-    current = node.parentId;
-  }
-  return parts.isEmpty
-      ? l10n.settingsVaultSection
-      : l10n.commonVaultPath(parts.join(' / '));
 }
 
 class _TrashScreenState extends ConsumerState<TrashScreen> {
@@ -89,8 +72,9 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
     if (items.isEmpty) return const <_TrashEntry>[];
     if (!mounted) return const <_TrashEntry>[];
     final l10n = context.l10n;
-    final nodes = await db.allNodes();
-    final byId = {for (final node in nodes) node.id: node};
+    final byId = await db.ancestorNodesFor(
+      items.map((node) => node.parentId),
+    );
     final fileIds = [
       for (final node in items)
         if (node.kind == NodeKind.fileNode) node.id,
@@ -102,7 +86,7 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
       for (final node in items)
         _TrashEntry(
           node: node,
-          location: _trashLocationFor(node.parentId, byId, l10n),
+          location: vaultLocationFor(node.parentId, byId, l10n),
           size: node.kind == NodeKind.fileNode ? sizes[node.id] : null,
         ),
     ];
@@ -168,6 +152,7 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     final l10n = context.l10n;
     final entries = _entries;
     final selecting = _selected.isNotEmpty;
@@ -178,120 +163,220 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && _selected.isNotEmpty) _clearSelection();
       },
-      child: Scaffold(
-        key: const ValueKey('trash-screen'),
-        backgroundColor: OrbitColors.background,
-        appBar: AppBar(
-          leading: selecting
-              ? IconButton(
-                  key: const ValueKey('selection-close'),
-                  tooltip: l10n.actionCloseSelection,
-                  onPressed: _clearSelection,
-                  icon: const OrbitIcon(OrbitGlyph.close),
-                )
-              : IconButton(
-                  tooltip: l10n.actionBack,
-                  onPressed: () {
-                    HapticFeedback.selectionClick();
-                    Navigator.of(context).maybePop();
-                  },
-                  icon: const OrbitIcon(OrbitGlyph.back),
-                ),
-          title: Text(
-            selecting
-                ? l10n.selectionCount(_selected.length)
-                : l10n.settingsTrashTitle,
-            key: selecting ? const ValueKey('trash-selection-count') : null,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: selecting ? orbitTabularStyle() : null,
-          ),
-          actions: [
-            if (selecting)
-              TextButton(
-                key: const ValueKey('selection-select-all'),
-                onPressed: entries == null || entries.isEmpty
-                    ? null
-                    : () => _toggleSelectAll(entries),
-                child: Text(
-                  entries != null && _allSelected(entries)
-                      ? l10n.actionClearAll
-                      : l10n.actionSelectAll,
-                  style: TextStyle(
-                    color: OrbitColors.accent,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            if (!selecting && entries != null && entries.isNotEmpty)
-              IconButton(
-                key: const ValueKey('trash-empty'),
-                tooltip: l10n.trashEmptyAction,
-                onPressed: emptyBusy || batchBusy ? null : _emptyTrash,
-                icon: emptyBusy
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const OrbitIcon(OrbitGlyph.trash),
-              ),
-            const SizedBox(width: OrbitSpacing.two),
-          ],
-        ),
-        body: SafeArea(
-          top: false,
-          child: _loading
-              ? const Center(child: OrbitLoadingBlock())
-              : _loadError != null
-                  ? _errorBody(context)
-                  : entries == null || entries.isEmpty
-                      ? OrbitEmptyState(
-                          key: const ValueKey('trash-empty-state'),
-                          glyph: OrbitGlyph.trash,
-                          title: l10n.trashEmptyTitle,
-                          body: l10n.trashEmptyBody,
-                        )
-                      : Column(
+      child: ColoredBox(
+        color: OrbitColors.settingsBackground,
+        child: Scaffold(
+          key: const ValueKey('trash-screen'),
+          backgroundColor: Colors.transparent,
+          bottomNavigationBar: selecting ? _batchBar(context) : null,
+          body: SafeArea(
+            bottom: !selecting,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final inset = cleanContentInset(constraints.maxWidth);
+                return Column(
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        OrbitSpacing.page + inset,
+                        10,
+                        OrbitSpacing.page + inset,
+                        14,
+                      ),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minHeight: CleanMetrics.headerHeight,
+                        ),
+                        child: Stack(
+                          alignment: Alignment.center,
                           children: [
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: selecting
+                                  ? CleanCircleButton(
+                                      key: const ValueKey('selection-close'),
+                                      glyph: OrbitGlyph.close,
+                                      tooltip: l10n.actionCloseSelection,
+                                      onPressed: _clearSelection,
+                                    )
+                                  : CleanCircleButton(
+                                      glyph: OrbitGlyph.chevronLeft,
+                                      tooltip: l10n.actionBack,
+                                      onPressed: () =>
+                                          Navigator.of(context).maybePop(),
+                                    ),
+                            ),
                             Padding(
-                              padding: const EdgeInsets.fromLTRB(
-                                OrbitSpacing.four,
-                                OrbitSpacing.two,
-                                OrbitSpacing.four,
-                                OrbitSpacing.one,
+                              padding: EdgeInsets.symmetric(
+                                horizontal: selecting ? 92 : 56,
                               ),
-                              child: Align(
-                                alignment: AlignmentDirectional.centerStart,
+                              child: Semantics(
+                                header: true,
                                 child: Text(
-                                  l10n.itemsCount(entries.length),
-                                  key: const ValueKey('trash-count'),
-                                  style: orbitTabularStyle(
-                                    Theme.of(context).textTheme.bodySmall,
-                                  ),
+                                  selecting
+                                      ? l10n.selectionCount(_selected.length)
+                                      : l10n.settingsTrashTitle,
+                                  key: selecting
+                                      ? const ValueKey('trash-selection-count')
+                                      : null,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
+                                  style: selecting
+                                      ? orbitTabularStyle(
+                                          cleanTitleStyle(context),
+                                        )
+                                      : cleanTitleStyle(context),
                                 ),
                               ),
                             ),
-                            Expanded(
-                              child: ListView.builder(
-                                padding: const EdgeInsets.fromLTRB(
-                                  OrbitSpacing.four,
-                                  OrbitSpacing.one,
-                                  OrbitSpacing.four,
-                                  OrbitSpacing.six,
-                                ),
-                                itemCount: entries.length,
-                                itemBuilder: (context, index) => Padding(
-                                  padding: const EdgeInsets.only(
-                                    bottom: OrbitSpacing.two,
-                                  ),
-                                  child: _row(context, entries[index]),
-                                ),
-                              ),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: selecting
+                                  ? TextButton(
+                                      key: const ValueKey(
+                                        'selection-select-all',
+                                      ),
+                                      onPressed:
+                                          entries == null || entries.isEmpty
+                                              ? null
+                                              : () => _toggleSelectAll(entries),
+                                      child: Text(
+                                        entries != null && _allSelected(entries)
+                                            ? l10n.actionClearAll
+                                            : l10n.actionSelectAll,
+                                        style: TextStyle(
+                                          color: OrbitColors.accent,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    )
+                                  : (entries != null && entries.isNotEmpty)
+                                      ? _emptyTrashButton(
+                                          l10n,
+                                          emptyBusy: emptyBusy,
+                                          batchBusy: batchBusy,
+                                        )
+                                      : const SizedBox.shrink(),
                             ),
-                            if (selecting) _batchBar(context),
                           ],
                         ),
+                      ),
+                    ),
+                    Expanded(
+                      child: _loading
+                          ? const Center(
+                              child: OrbitLoadingBlock(
+                                key: ValueKey('trash-loading'),
+                              ),
+                            )
+                          : _loadError != null
+                              ? _errorBody(context)
+                              : entries == null || entries.isEmpty
+                                  ? CleanEmptyCard(
+                                      key: const ValueKey('trash-empty-state'),
+                                      glyph: OrbitGlyph.trash,
+                                      title: l10n.trashEmptyTitle,
+                                      body: l10n.trashEmptyBody,
+                                    )
+                                  : CustomScrollView(
+                                      key: const ValueKey('trash-content'),
+                                      slivers: [
+                                        SliverPadding(
+                                          padding: EdgeInsets.fromLTRB(
+                                            OrbitSpacing.page + inset,
+                                            2,
+                                            OrbitSpacing.page + inset,
+                                            0,
+                                          ),
+                                          sliver: SliverToBoxAdapter(
+                                            child: Padding(
+                                              padding:
+                                                  const EdgeInsets.fromLTRB(
+                                                10,
+                                                0,
+                                                4,
+                                                10,
+                                              ),
+                                              child: Text(
+                                                l10n.itemsCount(entries.length),
+                                                key: const ValueKey(
+                                                  'trash-count',
+                                                ),
+                                                style: orbitTabularStyle(
+                                                  Theme.of(context)
+                                                      .textTheme
+                                                      .bodyMedium
+                                                      ?.copyWith(
+                                                        fontSize: 14,
+                                                        fontWeight:
+                                                            FontWeight.w500,
+                                                        color: OrbitColors
+                                                            .textSecondary,
+                                                      ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        CleanSliverList(
+                                          padding: EdgeInsets.fromLTRB(
+                                            OrbitSpacing.page + inset,
+                                            0,
+                                            OrbitSpacing.page + inset,
+                                            36,
+                                          ),
+                                          dividerIndent: 72,
+                                          itemCount: entries.length,
+                                          itemBuilder: (context, index) => _row(
+                                            context,
+                                            entries[index],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _emptyTrashButton(
+    AppLocalizations l10n, {
+    required bool emptyBusy,
+    required bool batchBusy,
+  }) {
+    return SizedBox(
+      width: 48,
+      height: 48,
+      child: Material(
+        color: OrbitColors.settingsSubtleButton,
+        shape: CircleBorder(
+          side: BorderSide(color: OrbitColors.settingsCardBorder),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: IconButton(
+          key: const ValueKey('trash-empty'),
+          tooltip: l10n.trashEmptyAction,
+          constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+          padding: EdgeInsets.zero,
+          onPressed: emptyBusy || batchBusy ? null : _emptyTrash,
+          icon: emptyBusy
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : OrbitIcon(
+                  OrbitGlyph.trash,
+                  size: 20,
+                  color: OrbitColors.textPrimary,
+                ),
         ),
       ),
     );
@@ -299,34 +384,21 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
 
   Widget _errorBody(BuildContext context) {
     final l10n = context.l10n;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(OrbitSpacing.six),
-        child: Column(
-          key: const ValueKey('trash-error'),
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              l10n.trashLoadFailed,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: OrbitSpacing.four),
-            FilledButton.icon(
-              key: const ValueKey('trash-retry'),
-              onPressed: () {
-                setState(() {
-                  _loading = true;
-                  _loadError = null;
-                });
-                _reload();
-              },
-              icon: const OrbitIcon(OrbitGlyph.rotate),
-              label: Text(l10n.actionRetry),
-            ),
-          ],
-        ),
-      ),
+    return CleanEmptyCard(
+      key: const ValueKey('trash-error-view'),
+      glyph: OrbitGlyph.alert,
+      iconColor: OrbitColors.danger,
+      title: l10n.trashLoadFailed,
+      body: l10n.trashEmptyBody,
+      primaryKey: const ValueKey('trash-retry'),
+      primaryLabel: l10n.actionRetry,
+      onPrimary: () {
+        setState(() {
+          _loading = true;
+          _loadError = null;
+        });
+        _reload();
+      },
     );
   }
 
@@ -336,9 +408,9 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
     return Container(
       key: const ValueKey('selection-bar'),
       decoration: BoxDecoration(
-        color: OrbitColors.surfaceRaised,
+        color: OrbitColors.settingsCard,
         border: Border(
-          top: BorderSide(color: OrbitColors.hairline.withOpacity(0.7)),
+          top: BorderSide(color: OrbitColors.settingsCardBorder),
         ),
       ),
       child: SafeArea(
@@ -360,7 +432,7 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const OrbitIcon(OrbitGlyph.restore),
+                    : const OrbitIcon(OrbitGlyph.restore, size: 19),
                 label: Text(l10n.actionRestore),
               ),
               TextButton.icon(
@@ -375,7 +447,7 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const OrbitIcon(OrbitGlyph.trash),
+                    : const OrbitIcon(OrbitGlyph.trash, size: 19),
                 label: Text(l10n.trashPurge),
               ),
             ],
@@ -393,119 +465,124 @@ class _TrashScreenState extends ConsumerState<TrashScreen> {
     final selected = _selected.contains(node.id);
     final loadThumbnail = ref.read(vaultServiceProvider).thumbnailEntryFor;
     final busyAction = _busy[node.id];
-    final busy = busyAction != null || _batchBusy != null;
+    final emptyBusy = _busy.containsKey(_emptyBusyKey);
+    final busy = busyAction != null || _batchBusy != null || emptyBusy;
     final sizeLabel = folder
         ? l10n.commonFolder
         : (entry.size == null ? '—' : formatBytes(entry.size!));
     return Material(
-      color: selected ? OrbitColors.accentSoft : OrbitColors.surfaceRaised,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(OrbitRadii.large),
-        side: BorderSide(
-          color: selected
-              ? OrbitColors.accent.withOpacity(0.55)
-              : OrbitColors.hairline.withOpacity(
-                  OrbitColors.isDark ? 0.55 : 0.65,
-                ),
-        ),
-      ),
-      child: InkWell(
-        onLongPress: () => _toggleSelected(node.id),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            OrbitSpacing.two,
-            OrbitSpacing.three,
-            OrbitSpacing.three,
-            OrbitSpacing.two,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Checkbox(
-                    key: ValueKey('trash-check-${node.id}'),
-                    value: selected,
-                    onChanged: (_) => _toggleSelected(node.id),
-                  ),
-                  const SizedBox(width: OrbitSpacing.one),
-                  if (folder)
-                    TypeTile(name: node.name, folder: true, size: 44)
-                  else
-                    FileTile(
-                      nodeId: node.id,
-                      name: node.name,
-                      size: 44,
-                      loadThumbnail: loadThumbnail,
+      key: ValueKey('trash-row-${node.id}'),
+      type: MaterialType.transparency,
+      child: Ink(
+        color: selected ? OrbitColors.accentSoft : Colors.transparent,
+        child: InkWell(
+          onLongPress: busy ? null : () => _toggleSelected(node.id),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              OrbitSpacing.two,
+              OrbitSpacing.three,
+              OrbitSpacing.three,
+              OrbitSpacing.two,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Semantics(
+                      label: node.name,
+                      child: Checkbox(
+                        key: ValueKey('trash-check-${node.id}'),
+                        value: selected,
+                        onChanged:
+                            busy ? null : (_) => _toggleSelected(node.id),
+                      ),
                     ),
-                  const SizedBox(width: OrbitSpacing.three),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          node.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodyLarge
-                              ?.copyWith(fontWeight: FontWeight.w600),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          '$sizeLabel · ${l10n.trashDeletedOn(formatFullDate(entry.deletedMillis, l10n: l10n))}',
-                          style: orbitTabularStyle(theme.textTheme.bodySmall),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          entry.location,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: OrbitColors.textSecondary,
+                    const SizedBox(width: OrbitSpacing.one),
+                    if (folder)
+                      TypeTile(name: node.name, folder: true, size: 44)
+                    else
+                      FileTile(
+                        nodeId: node.id,
+                        name: node.name,
+                        size: 44,
+                        loadThumbnail: loadThumbnail,
+                      ),
+                    const SizedBox(width: OrbitSpacing.three),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            node.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w500,
+                              color: OrbitColors.textPrimary,
+                            ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 3),
+                          Text(
+                            '$sizeLabel · ${l10n.trashDeletedOn(formatFullDate(entry.deletedMillis, l10n: l10n))}',
+                            style: orbitTabularStyle(
+                              theme.textTheme.bodySmall?.copyWith(
+                                color: OrbitColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            entry.location,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: OrbitColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: OrbitSpacing.one),
-              Wrap(
-                alignment: WrapAlignment.end,
-                spacing: OrbitSpacing.one,
-                children: [
-                  TextButton.icon(
-                    key: ValueKey('trash-restore-${node.id}'),
-                    onPressed: busy ? null : () => _restore(entry),
-                    icon: busyAction == 'restore'
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const OrbitIcon(OrbitGlyph.restore, size: 18),
-                    label: Text(l10n.actionRestore),
-                  ),
-                  TextButton.icon(
-                    key: ValueKey('trash-purge-${node.id}'),
-                    onPressed: busy ? null : () => _purge(entry),
-                    style: TextButton.styleFrom(
-                      foregroundColor: OrbitColors.danger,
+                  ],
+                ),
+                const SizedBox(height: OrbitSpacing.one),
+                Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: OrbitSpacing.one,
+                  children: [
+                    TextButton.icon(
+                      key: ValueKey('trash-restore-${node.id}'),
+                      onPressed: busy ? null : () => _restore(entry),
+                      icon: busyAction == 'restore'
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const OrbitIcon(OrbitGlyph.restore, size: 18),
+                      label: Text(l10n.actionRestore),
                     ),
-                    icon: busyAction == 'purge'
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const OrbitIcon(OrbitGlyph.trash, size: 18),
-                    label: Text(l10n.trashPurge),
-                  ),
-                ],
-              ),
-            ],
+                    TextButton.icon(
+                      key: ValueKey('trash-purge-${node.id}'),
+                      onPressed: busy ? null : () => _purge(entry),
+                      style: TextButton.styleFrom(
+                        foregroundColor: OrbitColors.danger,
+                      ),
+                      icon: busyAction == 'purge'
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const OrbitIcon(OrbitGlyph.trash, size: 18),
+                      label: Text(l10n.trashPurge),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

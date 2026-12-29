@@ -1,10 +1,14 @@
 import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
+import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orbit/tdlib_spike/tdlib_ffi.dart';
 import 'package:orbit/telegram_gateway/gateway.dart';
 import 'package:orbit/telegram_gateway/tdlib_auth.dart';
+import 'package:orbit/telegram_gateway/tdlib_isolate_transport.dart';
 import 'package:orbit/telegram_gateway/tdlib_transport.dart';
 
 class _QueuedTransport implements TdlibTransport {
@@ -203,6 +207,222 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 2));
     }
     expect(received, [for (var i = 0; i < total; i++) i]);
+  });
+
+  test('UpdateRouter.fromIsolate routes updates and sends request maps',
+      () async {
+    final incoming = StreamController<Map<String, dynamic>>();
+    final sent = <Map<String, dynamic>>[];
+    final session = TdlibIsolateSession.fromStream(
+      incoming.stream,
+      send: sent.add,
+      onClose: incoming.close,
+    );
+    final router = UpdateRouter.fromIsolate(session);
+    addTearDown(() async {
+      await router.close();
+      await session.close();
+    });
+
+    final future = router.sendRequest({'@type': 'getOption', 'name': 'x'});
+    expect(sent, hasLength(1));
+    final extra = sent.single['@extra'];
+    incoming.add({'@type': 'ok', '@extra': extra});
+    expect((await future)['@type'], 'ok');
+
+    final updates = <Map<String, dynamic>>[];
+    final sub = router.updates.listen(updates.add);
+    addTearDown(sub.cancel);
+    incoming.add({'@type': 'updateConnectionState'});
+    await pumpEventQueue();
+    expect(updates.single['@type'], 'updateConnectionState');
+  });
+
+  test('awaitFileProgress wakes early, times out cleanly, and fails on close',
+      () async {
+    final router = UpdateRouter(
+      const Stream<Map<String, dynamic>>.empty(),
+      sender: (_) {},
+    );
+
+    final timedOut = await router.awaitFileProgress(
+      7,
+      (p) => p.downloadedPrefixSize >= 10,
+      timeout: const Duration(milliseconds: 20),
+    );
+    expect(timedOut, isNull);
+
+    final waiting = router.awaitFileProgress(
+      7,
+      (p) => p.downloadedPrefixSize >= 10,
+      timeout: const Duration(seconds: 2),
+    );
+    final sw = Stopwatch()..start();
+    Timer(const Duration(milliseconds: 10), () {
+      router.handleDecoded(_fileUpdate(7, 10));
+    });
+    final hit = await waiting;
+    sw.stop();
+    expect(hit, isNotNull);
+    expect(hit!.downloadedPrefixSize, 10);
+    expect(sw.elapsed, lessThan(const Duration(milliseconds: 500)));
+
+    final closedWait = router.awaitFileProgress(
+      8,
+      (p) => p.downloadedPrefixSize >= 10,
+      timeout: const Duration(seconds: 2),
+    );
+    final expectation = expectLater(closedWait, throwsA(isA<GatewayFailure>()));
+    await router.close();
+    await expectation;
+  });
+
+  test('prepareTdlibMessageForTransfer pre-decodes filePart base64', () {
+    final raw = Uint8List.fromList([10, 20, 30, 40, 50]);
+    final padded = base64Encode(raw);
+    final unpadded = padded.replaceAll('=', '');
+
+    for (final encoded in [padded, unpadded]) {
+      final prepared = prepareTdlibMessageForTransfer({
+        '@type': 'filePart',
+        'data': encoded,
+        '@extra': 'e1',
+      });
+      expect(prepared['data'], isA<TransferableTypedData>());
+      final bytes = (prepared['data'] as TransferableTypedData)
+          .materialize()
+          .asUint8List();
+      expect(bytes, raw);
+      expect(prepared['@extra'], 'e1');
+    }
+
+    final invalid = prepareTdlibMessageForTransfer({
+      '@type': 'filePart',
+      'data': '***not-base64***',
+    });
+    expect(invalid['data'], '***not-base64***');
+  });
+
+  test('coalesceTdlibUpdate coalesces progress and flushes completed state',
+      () {
+    final pending = <Object, Map<String, dynamic>>{};
+    expect(coalesceTdlibUpdate(pending, _fileUpdate(4, 1), 1), isFalse);
+    expect(coalesceTdlibUpdate(pending, _fileUpdate(4, 2), 2), isFalse);
+    expect(pending, hasLength(1));
+    expect(
+      ((pending.values.single['file'] as Map)['local']
+          as Map)['downloaded_size'],
+      2,
+    );
+
+    // Completed update triggers immediate flush so a later update cannot drop it.
+    final completed = {
+      '@type': 'updateFile',
+      'file': {
+        '@type': 'file',
+        'id': 4,
+        'local': {
+          '@type': 'localFile',
+          'downloaded_size': 3,
+          'downloaded_prefix_size': 3,
+          'is_downloading_completed': true,
+        },
+      },
+    };
+    expect(coalesceTdlibUpdate(pending, completed, 3), isTrue);
+    expect(isCompletedFileUpdate(completed), isTrue);
+    expect(pending, hasLength(1));
+
+    // Responses with @extra are never coalesced.
+    expect(
+      coalesceTdlibUpdate(
+        pending,
+        {..._fileUpdate(4, 9), '@extra': 'r1'},
+        4,
+      ),
+      isFalse,
+    );
+    expect(pending, hasLength(2));
+  });
+
+  test('nulTerminatedLength handles chunk boundaries and missing terminator',
+      () {
+    expect(
+      nulTerminatedLength((i) => i == 0 ? 0 : 1, maxBytes: 16, available: 16),
+      0,
+    );
+    expect(
+      nulTerminatedLength(
+        (i) => i == 5000 ? 0 : 65,
+        maxBytes: 8192,
+        available: 8192,
+      ),
+      5000,
+    );
+    expect(
+      () => nulTerminatedLength((_) => 65, maxBytes: 8192, available: 100),
+      throwsA(isA<StateError>()),
+    );
+  });
+
+  test('closeTdlibController does not hang without a listener', () async {
+    final unlistened = StreamController<Map<String, dynamic>>();
+    await closeTdlibController(unlistened)
+        .timeout(const Duration(milliseconds: 200));
+    expect(unlistened.isClosed, isTrue);
+
+    final listened = StreamController<Map<String, dynamic>>();
+    final done = Completer<void>();
+    listened.stream.listen((_) {}, onDone: done.complete);
+    await closeTdlibController(listened)
+        .timeout(const Duration(milliseconds: 200));
+    await done.future.timeout(const Duration(milliseconds: 200));
+    expect(listened.isClosed, isTrue);
+  });
+
+  test('awaitTdlibIsolateExit reuses single exit future across timeout kill',
+      () async {
+    final exitPort = ReceivePort();
+    addTearDown(exitPort.close);
+    var killCalls = 0;
+
+    final exited = await awaitTdlibIsolateExit(
+      exitPort,
+      gracefulTimeout: const Duration(milliseconds: 20),
+      killTimeout: const Duration(milliseconds: 200),
+      onTimeoutKill: () {
+        killCalls++;
+        exitPort.sendPort.send(null);
+      },
+    );
+
+    expect(killCalls, 1);
+    expect(exited, isTrue);
+  });
+
+  test('awaitTdlibIsolateExit returns false when forced kill also times out',
+      () async {
+    final exitPort = ReceivePort();
+    addTearDown(exitPort.close);
+    var killCalls = 0;
+
+    final exited = await awaitTdlibIsolateExit(
+      exitPort,
+      gracefulTimeout: const Duration(milliseconds: 20),
+      killTimeout: const Duration(milliseconds: 20),
+      onTimeoutKill: () => killCalls++,
+    );
+
+    expect(killCalls, 1);
+    expect(exited, isFalse);
+  });
+
+  test('TdlibIsolateSession.spawn throws cleanly for missing library',
+      () async {
+    await expectLater(
+      TdlibIsolateSession.spawn(libraryPath: '/nonexistent/libtdjson.so'),
+      throwsA(isA<ArgumentError>()),
+    );
   });
 }
 

@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 
+import '../core_crypto/crypto_worker.dart';
 import '../core_models/models.dart';
 import '../telegram_gateway/gateway.dart';
 import 'parity.dart';
@@ -48,10 +48,6 @@ class ParityCollection {
   /// Part numbers captured in memory during this upload, not downloaded at
   /// finish time.
   Set<int> get capturedPartNumbers => Set<int>.unmodifiable(_captured);
-
-  /// Largest stripe encoded off the UI isolate. Smaller stripes finish in a
-  /// few milliseconds and skip spawning a short-lived isolate.
-  static const int _isolateThresholdBytes = 1024 * 1024;
 
   /// Maximum number of out-of-order parts held in memory. A slow first part
   /// must not let the other worker race ahead and retain hundreds of 4 MiB
@@ -121,23 +117,11 @@ class ParityCollection {
     return _chain;
   }
 
-  Future<List<Uint8List>> _encode(List<Uint8List> shards) async {
-    if (shards.first.length < _isolateThresholdBytes) {
-      return const ReedSolomon().encode(shards, parityShardCount);
-    }
-    final transferable = [
-      for (final shard in shards) TransferableTypedData.fromList([shard]),
-    ];
-    final encoded = await Isolate.run(() {
-      final local = [
-        for (final item in transferable) item.materialize().asUint8List(),
-      ];
-      return [
-        for (final shard in const ReedSolomon().encode(local, parityShardCount))
-          TransferableTypedData.fromList([shard]),
-      ];
-    });
-    return [for (final item in encoded) item.materialize().asUint8List()];
+  Future<List<Uint8List>> _encode(List<Uint8List> shards) {
+    return CryptoWorker.instance.encodeParityStripe(
+      shards: shards,
+      parityCount: parityShardCount,
+    );
   }
 
   Future<void> _writeParity(List<Uint8List> parity) async {
@@ -145,10 +129,7 @@ class ParityCollection {
     for (final shard in parity) {
       final relative = p.join('parity', versionId, 'parity-$_fileIndex.bin');
       _fileIndex++;
-      await File(p.join(_root.path, relative)).writeAsBytes(
-        shard,
-        flush: true,
-      );
+      await File(p.join(_root.path, relative)).writeAsBytes(shard);
       _paths.add(relative);
     }
   }

@@ -81,7 +81,7 @@ Future<UiApp> _startUi(
 }
 
 Future<void> _openSettings(WidgetTester tester) async {
-  await tester.tap(find.byKey(const ValueKey('tab-settings')));
+  await openSettingsTab(tester);
   await tester.pumpAndSettle();
 }
 
@@ -278,6 +278,8 @@ void main() {
     expect(fake.secureFlagCalls, contains(true));
 
     await _openSettings(tester);
+    await tester.tap(find.byKey(const ValueKey('settings-security-nav')));
+    await tester.pumpAndSettle();
     final toggle = find.byKey(const ValueKey('settings-screenshot-toggle'));
     await _scrollTo(tester, toggle);
     expect(tester.widget<Switch>(toggle).value, isTrue);
@@ -295,6 +297,8 @@ void main() {
     final fake = FakeAppLockService(deviceSecure: false);
     final app = await _startUi(tester, fake);
     await _openSettings(tester);
+    await tester.tap(find.byKey(const ValueKey('settings-security-nav')));
+    await tester.pumpAndSettle();
 
     final toggle = find.byKey(const ValueKey('settings-app-lock-toggle'));
     await _scrollTo(tester, toggle);
@@ -327,6 +331,8 @@ void main() {
     );
     final app = await _startUi(tester, fake);
     await _openSettings(tester);
+    await tester.tap(find.byKey(const ValueKey('settings-security-nav')));
+    await tester.pumpAndSettle();
 
     final toggle = find.byKey(const ValueKey('settings-app-lock-toggle'));
     await _scrollTo(tester, toggle);
@@ -355,6 +361,8 @@ void main() {
     final saved = await AppLockStore(app.db).load();
     expect(saved.screenshotProtection, isTrue);
     expect(fake.secureFlagCalls.last, isTrue);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     expect(find.byType(AppShell), findsOneWidget);
     expect(find.byKey(const ValueKey('app-lock-screen')), findsNothing);
     await stopUi(tester);

@@ -34,9 +34,6 @@ class DocumentPickerBridge(
     private var host: Activity? = activity
     private val channel = MethodChannel(messenger, CHANNEL_NAME)
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val workerExecutor = Executors.newFixedThreadPool(MAX_WORKERS) { runnable ->
-        Thread(runnable, "orbit-picker").apply { isDaemon = true }
-    }
     private var pendingPick: MethodChannel.Result? = null
 
     init {
@@ -58,9 +55,9 @@ class DocumentPickerBridge(
             pendingPick = null
             result.error("closed", "Picker closed", null)
         }
-        // Shut down gracefully without interrupting active copies so an
-        // activity recreation or rotation never aborts a background import.
-        workerExecutor.shutdown()
+        // Keep the shared companion workerExecutor alive across Activity
+        // destruction because shouldDestroyEngineWithHost() == false keeps
+        // TransferQueue and active staging jobs running.
     }
 
     fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
@@ -391,7 +388,11 @@ class DocumentPickerBridge(
         private const val MAX_SINGLE_BYTES = 4L * 1024 * 1024 * 1024
 
         // Shared across recreated activities so cancel still reaches a copy
-        // thread that started before the activity was destroyed.
+        // thread that started before the activity was destroyed, and
+        // destroying MainActivity does not shut down active background jobs.
+        private val workerExecutor = Executors.newFixedThreadPool(MAX_WORKERS) { runnable ->
+            Thread(runnable, "orbit-picker").apply { isDaemon = true }
+        }
         private val cancelFlags = ConcurrentHashMap<String, AtomicBoolean>()
         private val jobUris = ConcurrentHashMap<String, String>()
     }

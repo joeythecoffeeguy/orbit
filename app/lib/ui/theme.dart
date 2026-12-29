@@ -56,10 +56,16 @@ SystemUiOverlayStyle orbitOverlayStyle({required bool dark}) {
   );
 }
 
-/// Subtle fade-through and slide used for every push and pop. Incoming pages
-/// fade in over a short horizontal slide on the M3 emphasized decelerate
-/// curve while the page underneath eases back. Reduced motion drops the
-/// transition completely.
+/// Samsung One UI basic interpolator: fast acceleration, gentle settle.
+const Curve orbitSamsungCurve = Cubic(0.22, 0.25, 0.0, 1.0);
+
+/// Full-width horizontal page slide used for every push and pop, matching
+/// Samsung One UI Settings: the incoming page slides in from the right edge
+/// on the emphasized decelerate curve while the page underneath parallaxes
+/// back by [_parallax]. Pop reverses both through the same tweens, so no
+/// direction flag is needed. Reduced motion keeps only a short fade.
+const double _parallax = 0.28;
+
 class OrbitPageTransitionsBuilder extends PageTransitionsBuilder {
   const OrbitPageTransitionsBuilder();
 
@@ -71,38 +77,146 @@ class OrbitPageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    if (MediaQuery.of(context).disableAnimations) return child;
-    return FadeTransition(
-      opacity: animation.drive(
-        CurveTween(
-          curve: const Interval(0.1, 1, curve: Curves.easeOut),
+    // Button pops ease in and out. While a predictive back swipe is live
+    // the animation value already follows the finger, so the slide must
+    // track it linearly or the page would lag far behind the gesture.
+    final inGesture = route.popGestureInProgress;
+    final curve = inGesture ? Curves.linear : OrbitMotion.emphasizedDecelerate;
+    final Widget transitions;
+    if (MediaQuery.of(context).disableAnimations) {
+      // M3 reduced motion: a short plain fade instead of a jump cut, and
+      // no slide, scale, or parallax at all.
+      transitions = FadeTransition(opacity: animation, child: child);
+    } else if (route is OrbitPageRoute<dynamic> &&
+        (route as OrbitPageRoute<dynamic>).fadeThrough) {
+      // Container-transform style open for the viewer: the page fades and
+      // settles in scale while the shared Hero image flies, instead of
+      // sliding the whole page in under the flight.
+      transitions = FadeTransition(
+        opacity: animation.drive(
+          CurveTween(curve: Interval(0, 0.7, curve: curve)),
         ),
-      ),
-      child: SlideTransition(
+        child: ScaleTransition(
+          scale: animation.drive(
+            Tween<double>(begin: 0.96, end: 1).chain(CurveTween(curve: curve)),
+          ),
+          child: FadeTransition(
+            opacity: secondaryAnimation.drive(
+              Tween<double>(begin: 1, end: 0.88)
+                  .chain(CurveTween(curve: curve)),
+            ),
+            child: ScaleTransition(
+              scale: secondaryAnimation.drive(
+                Tween<double>(begin: 1, end: 0.97)
+                    .chain(CurveTween(curve: curve)),
+              ),
+              child: child,
+            ),
+          ),
+        ),
+      );
+    } else {
+      transitions = SlideTransition(
         position: animation.drive(
           Tween<Offset>(
-            begin: const Offset(0.035, 0),
+            begin: const Offset(1, 0),
             end: Offset.zero,
-          ).chain(CurveTween(curve: OrbitMotion.emphasizedDecelerate)),
+          ).chain(CurveTween(curve: curve)),
         ),
         child: SlideTransition(
           position: secondaryAnimation.drive(
             Tween<Offset>(
               begin: Offset.zero,
-              end: const Offset(-0.012, 0),
-            ).chain(CurveTween(curve: OrbitMotion.emphasized)),
+              end: const Offset(-_parallax, 0),
+            ).chain(
+              CurveTween(
+                curve: inGesture ? Curves.linear : OrbitMotion.emphasized,
+              ),
+            ),
           ),
           child: child,
         ),
-      ),
-    );
+      );
+    }
+    return _OrbitPredictiveBackDetector(route: route, child: transitions);
   }
 }
 
-/// Material route with Orbit's faster timings. Zero duration when the system
-/// asks for reduced motion so both the visuals and test clocks settle at once.
+/// Forwards Android predictive-back gesture events to the route, mirroring
+/// the detector inside the stock `PredictiveBackPageTransitionsBuilder`.
+/// The stock builder would swap our slide for a zoom on Android, so it
+/// cannot be used directly. `TransitionRoute` already turns these calls
+/// into animation progress, which makes the slide above follow the finger
+/// during an edge swipe and settle on release. Inert on every platform
+/// that never sends back-gesture events.
+class _OrbitPredictiveBackDetector extends StatefulWidget {
+  const _OrbitPredictiveBackDetector(
+      {required this.route, required this.child});
+
+  final PredictiveBackRoute route;
+  final Widget child;
+
+  @override
+  State<_OrbitPredictiveBackDetector> createState() =>
+      _OrbitPredictiveBackDetectorState();
+}
+
+class _OrbitPredictiveBackDetectorState
+    extends State<_OrbitPredictiveBackDetector> with WidgetsBindingObserver {
+  bool get _enabled => widget.route.isCurrent && widget.route.popGestureEnabled;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  bool handleStartBackGesture(PredictiveBackEvent backEvent) {
+    if (backEvent.isButtonEvent || !_enabled) return false;
+    widget.route.handleStartBackGesture(progress: 1 - backEvent.progress);
+    return true;
+  }
+
+  @override
+  void handleUpdateBackGestureProgress(PredictiveBackEvent backEvent) {
+    widget.route
+        .handleUpdateBackGestureProgress(progress: 1 - backEvent.progress);
+  }
+
+  @override
+  void handleCancelBackGesture() {
+    widget.route.handleCancelBackGesture();
+  }
+
+  @override
+  void handleCommitBackGesture() {
+    widget.route.handleCommitBackGesture();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+/// Material route with Orbit's faster timings. Under reduced motion the
+/// duration drops to a short fade instead of zero, so navigation never
+/// jump-cuts. [fadeThrough] swaps the page slide for a fade-and-scale
+/// entrance, used by the viewer so its Hero flight reads as a container
+/// transform.
 class OrbitPageRoute<T> extends MaterialPageRoute<T> {
-  OrbitPageRoute({required super.builder, super.settings});
+  OrbitPageRoute({
+    required super.builder,
+    super.settings,
+    this.fadeThrough = false,
+  });
+
+  final bool fadeThrough;
 
   bool _reduceMotion = false;
 
@@ -114,12 +228,14 @@ class OrbitPageRoute<T> extends MaterialPageRoute<T> {
   }
 
   @override
-  Duration get transitionDuration =>
-      _reduceMotion ? Duration.zero : const Duration(milliseconds: 260);
+  Duration get transitionDuration => _reduceMotion
+      ? const Duration(milliseconds: 120)
+      : const Duration(milliseconds: 300);
 
   @override
-  Duration get reverseTransitionDuration =>
-      _reduceMotion ? Duration.zero : const Duration(milliseconds: 200);
+  Duration get reverseTransitionDuration => _reduceMotion
+      ? const Duration(milliseconds: 120)
+      : const Duration(milliseconds: 260);
 }
 
 final Map<String, ThemeData> _themeCache = {};
@@ -292,9 +408,13 @@ ThemeData _buildOrbitTheme({required bool dark, Color? seed}) {
     iconTheme: IconThemeData(color: OrbitColors.textPrimary),
     // InkRipple, not InkSparkle: no fragment shader compile on low-end phones.
     splashFactory: InkRipple.splashFactory,
-    splashColor: OrbitColors.accent.withOpacity(0.08),
-    highlightColor: OrbitColors.accent.withOpacity(0.06),
-    hoverColor: OrbitColors.accent.withOpacity(0.04),
+    splashColor:
+        dark ? Colors.white.withOpacity(0.11) : Colors.black.withOpacity(0.075),
+    highlightColor: dark
+        ? Colors.white.withOpacity(0.065)
+        : Colors.black.withOpacity(0.045),
+    hoverColor:
+        dark ? Colors.white.withOpacity(0.045) : Colors.black.withOpacity(0.03),
     appBarTheme: AppBarTheme(
       backgroundColor: OrbitColors.background,
       foregroundColor: OrbitColors.textPrimary,
@@ -461,30 +581,31 @@ ThemeData _buildOrbitTheme({required bool dark, Color? seed}) {
       ),
     ),
     chipTheme: ChipThemeData(
-      backgroundColor: OrbitColors.surfaceRaised,
-      selectedColor: OrbitColors.accent,
-      disabledColor: OrbitColors.surface,
-      side: BorderSide(color: OrbitColors.hairline),
+      backgroundColor: OrbitColors.settingsCard,
+      selectedColor: OrbitColors.settingsCta,
+      disabledColor: OrbitColors.settingsWell,
+      side: BorderSide(color: OrbitColors.settingsCardBorder),
       shape: const StadiumBorder(),
       labelStyle: _type(
         fontSize: 13.5,
         height: 1.2,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w500,
       ).copyWith(
         color: WidgetStateColor.resolveWith(
           (states) => states.contains(WidgetState.selected)
-              ? OrbitColors.onAccent
+              ? OrbitColors.settingsCtaForeground
               : OrbitColors.textPrimary,
         ),
       ),
       secondaryLabelStyle: _type(
         fontSize: 13.5,
         height: 1.2,
-        fontWeight: FontWeight.w700,
-        color: OrbitColors.onAccent,
+        fontWeight: FontWeight.w600,
+        color: OrbitColors.settingsCtaForeground,
       ),
+      deleteIconColor: OrbitColors.textSecondary,
       iconTheme: IconThemeData(size: 18, color: OrbitColors.textPrimary),
-      checkmarkColor: OrbitColors.onAccent,
+      checkmarkColor: OrbitColors.settingsCtaForeground,
       showCheckmark: false,
       labelPadding: const EdgeInsets.symmetric(horizontal: 4),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -522,23 +643,82 @@ ThemeData _buildOrbitTheme({required bool dark, Color? seed}) {
       ),
     ),
     popupMenuTheme: PopupMenuThemeData(
-      color: OrbitColors.surfaceRaised,
+      color: OrbitColors.settingsCard,
       surfaceTintColor: Colors.transparent,
-      elevation: 0,
+      elevation: 8,
+      shadowColor: Colors.black.withOpacity(0.32),
+      menuPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
       shape: RoundedRectangleBorder(
-        borderRadius:
-            const BorderRadius.all(Radius.circular(OrbitRadii.medium)),
-        side: BorderSide(color: OrbitColors.hairline),
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: OrbitColors.settingsCardBorder),
       ),
-      textStyle: _type(fontSize: 14.5, color: OrbitColors.textPrimary),
+      textStyle: _type(
+        fontSize: 15,
+        height: 1.25,
+        fontWeight: FontWeight.w500,
+        color: OrbitColors.textPrimary,
+      ),
+      labelTextStyle: WidgetStatePropertyAll(
+        _type(
+          fontSize: 15,
+          height: 1.25,
+          fontWeight: FontWeight.w500,
+          color: OrbitColors.textPrimary,
+        ),
+      ),
+    ),
+    menuTheme: MenuThemeData(
+      style: MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(OrbitColors.settingsCard),
+        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        shadowColor: WidgetStatePropertyAll(
+          Colors.black.withOpacity(0.32),
+        ),
+        elevation: const WidgetStatePropertyAll(8),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        ),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(color: OrbitColors.settingsCardBorder),
+          ),
+        ),
+      ),
+    ),
+    dropdownMenuTheme: DropdownMenuThemeData(
+      textStyle: _type(
+        fontSize: 15,
+        height: 1.25,
+        fontWeight: FontWeight.w500,
+        color: OrbitColors.textPrimary,
+      ),
+      menuStyle: MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(OrbitColors.settingsCard),
+        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        shadowColor: WidgetStatePropertyAll(
+          Colors.black.withOpacity(0.32),
+        ),
+        elevation: const WidgetStatePropertyAll(8),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        ),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(color: OrbitColors.settingsCardBorder),
+          ),
+        ),
+      ),
     ),
     dialogTheme: DialogTheme(
-      backgroundColor: OrbitColors.surfaceRaised,
+      backgroundColor: OrbitColors.settingsCard,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(OrbitRadii.dialog),
+        borderRadius: BorderRadius.circular(OrbitRadii.large),
+        side: BorderSide(color: OrbitColors.settingsCardBorder),
       ),
       titleTextStyle: _type(
         fontSize: 20,
@@ -555,19 +735,20 @@ ThemeData _buildOrbitTheme({required bool dark, Color? seed}) {
       actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: OrbitColors.surfaceRaised,
-      modalBackgroundColor: OrbitColors.surfaceRaised,
+      backgroundColor: OrbitColors.settingsBackground,
+      modalBackgroundColor: OrbitColors.settingsBackground,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       modalElevation: 0,
       showDragHandle: true,
-      dragHandleColor: OrbitColors.textSecondary.withOpacity(0.44),
+      dragHandleColor: OrbitColors.textSecondary.withOpacity(0.35),
       dragHandleSize: const Size(36, 4),
       clipBehavior: Clip.antiAlias,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(
           top: Radius.circular(OrbitRadii.sheet),
         ),
+        side: BorderSide(color: OrbitColors.settingsCardBorder),
       ),
     ),
     snackBarTheme: SnackBarThemeData(

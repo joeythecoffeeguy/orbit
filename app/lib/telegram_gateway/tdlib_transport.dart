@@ -5,6 +5,7 @@ import 'dart:ffi';
 import '../tdlib_spike/tdlib_ffi.dart';
 import 'gateway.dart';
 import 'tdlib_auth.dart';
+import 'tdlib_isolate_transport.dart';
 
 /// Wraps one [TdJsonClient] handle as a [TdlibTransport].
 ///
@@ -249,6 +250,14 @@ class UpdateRouter {
     );
   }
 
+  /// Wires a background [TdlibIsolateSession] receive stream and sender.
+  factory UpdateRouter.fromIsolate(TdlibIsolateSession session) {
+    return UpdateRouter(
+      session.decodedUpdates,
+      sender: session.sendMap,
+    );
+  }
+
   final TdlibRequestSender _sender;
   final Duration _requestTimeout;
   final Map<String, _PendingRequest> _pending = {};
@@ -380,13 +389,43 @@ class UpdateRouter {
   }) async {
     final cached = _fileProgress[localId];
     if (cached != null && test(cached)) return cached;
-    final waiter = _FileWaiter(localId, test, Completer<TdlibFileProgress>());
+    final waiter = _FileWaiter(localId, test, Completer<TdlibFileProgress?>());
     _waiters.add(waiter);
     try {
-      return await waiter.completer.future.timeout(timeout);
+      final result = await waiter.completer.future.timeout(timeout);
+      return result!;
     } on TimeoutException {
       throw const GatewayFailure('timed out waiting for file progress');
     } finally {
+      _waiters.remove(waiter);
+    }
+  }
+
+  /// Waits for the first progress update for [localId] matching [test] (using
+  /// the cached snapshot when it already matches), or returns `null` when
+  /// [timeout] elapses. Always cancels its timer and removes its waiter on
+  /// completion. Throws [GatewayFailure] if the router is closed while waiting.
+  Future<TdlibFileProgress?> awaitFileProgress(
+    int localId,
+    bool Function(TdlibFileProgress progress) test, {
+    required Duration timeout,
+  }) async {
+    final cached = _fileProgress[localId];
+    if (cached != null && test(cached)) return cached;
+    if (_closed) {
+      throw const GatewayFailure('update router is closed');
+    }
+    final waiter = _FileWaiter(localId, test, Completer<TdlibFileProgress?>());
+    _waiters.add(waiter);
+    final timer = Timer(timeout, () {
+      if (!waiter.completer.isCompleted) {
+        waiter.completer.complete(null);
+      }
+    });
+    try {
+      return await waiter.completer.future;
+    } finally {
+      timer.cancel();
       _waiters.remove(waiter);
     }
   }
@@ -426,7 +465,7 @@ class _FileWaiter {
 
   final int localId;
   final bool Function(TdlibFileProgress progress) test;
-  final Completer<TdlibFileProgress> completer;
+  final Completer<TdlibFileProgress?> completer;
 }
 
 final RegExp _floodPattern = RegExp(r'FLOOD_(?:PREMIUM_)?WAIT_(\d+)');

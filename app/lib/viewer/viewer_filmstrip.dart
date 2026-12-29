@@ -108,16 +108,19 @@ class _ViewerFilmstripState extends State<ViewerFilmstrip> {
               controller: _scroll,
               scrollDirection: Axis.horizontal,
               physics: const ClampingScrollPhysics(),
+              cacheExtent: 256,
               itemExtent: _itemExtent,
               itemCount: widget.entries.length,
-              itemBuilder: (context, index) => _FilmItem(
-                entry: widget.entries[index],
-                index: index,
-                total: widget.entries.length,
-                selected: index == widget.currentIndex,
-                enabled: widget.enabled,
-                loadThumbnail: widget.loadThumbnail,
-                onTap: () => _select(index),
+              itemBuilder: (context, index) => RepaintBoundary(
+                child: _FilmItem(
+                  entry: widget.entries[index],
+                  index: index,
+                  total: widget.entries.length,
+                  selected: index == widget.currentIndex,
+                  enabled: widget.enabled,
+                  loadThumbnail: widget.loadThumbnail,
+                  onTap: () => _select(index),
+                ),
               ),
             ),
           ),
@@ -150,6 +153,8 @@ class _ArrowButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The hit target stays at the 48dp accessibility floor while the
+    // visible rim is a quieter 40dp circle centered inside it.
     return IconButton(
       key: buttonKey,
       tooltip: tooltip,
@@ -157,17 +162,27 @@ class _ArrowButton extends StatelessWidget {
       constraints: const BoxConstraints.tightFor(width: 48, height: 48),
       padding: EdgeInsets.zero,
       style: IconButton.styleFrom(
-        backgroundColor: Colors.black.withOpacity(0.42),
-        disabledBackgroundColor: Colors.black.withOpacity(0.24),
-        side: BorderSide(color: Colors.white.withOpacity(0.14)),
         shape: const CircleBorder(),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
-      icon: OrbitIcon(
-        glyph,
-        size: 22,
-        color: onPressed == null
-            ? OrbitViewerColors.text.withOpacity(0.32)
-            : OrbitViewerColors.text,
+      icon: Container(
+        width: 40,
+        height: 40,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: OrbitViewerColors.menu.withOpacity(
+            onPressed == null ? 0.5 : 0.85,
+          ),
+          shape: BoxShape.circle,
+          border: Border.all(color: OrbitViewerColors.divider),
+        ),
+        child: OrbitIcon(
+          glyph,
+          size: 19,
+          color: onPressed == null
+              ? OrbitViewerColors.text.withOpacity(0.28)
+              : OrbitViewerColors.text.withOpacity(0.85),
+        ),
       ),
     );
   }
@@ -217,19 +232,19 @@ class _FilmItem extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
                     color: selected
-                        ? OrbitViewerColors.accent
+                        ? OrbitViewerColors.text.withOpacity(0.9)
                         : Colors.transparent,
-                    width: 2.2,
+                    width: 1.5,
                   ),
                 ),
                 child: Opacity(
-                  opacity: selected ? 1 : 0.72,
+                  opacity: selected ? 1 : 0.62,
                   child: ThumbnailImage(
                     nodeId: entry.nodeId,
                     name: entry.name,
-                    width: _ViewerFilmstripState._thumbWidth - 8.4,
-                    height: _ViewerFilmstripState._thumbHeight - 8.4,
-                    borderRadius: 7,
+                    width: _ViewerFilmstripState._thumbWidth - 7,
+                    height: _ViewerFilmstripState._thumbHeight - 7,
+                    borderRadius: 8,
                     loadThumbnail: loadThumbnail,
                   ),
                 ),

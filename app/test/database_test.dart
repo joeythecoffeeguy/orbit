@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit/core_models/models.dart';
 import 'package:orbit/db/database.dart';
@@ -424,6 +425,34 @@ void main() {
     expect(tags.first.nodeId, 'file-0');
   });
 
+  test('ancestorNodesFor walks deep chains past 32 levels', () async {
+    const depth = 35;
+    final nodes = <OrbitNode>[
+      for (var i = 0; i < depth; i++)
+        _node(
+          'deep-$i',
+          'Folder $i',
+          parentId: i == 0 ? null : 'deep-${i - 1}',
+        ),
+    ];
+    await db.saveNodes(nodes);
+
+    final ancestors = await db.ancestorNodesFor(['deep-${depth - 1}']);
+    expect(ancestors, hasLength(depth));
+    expect(ancestors.keys, contains('deep-0'));
+    expect(ancestors.keys, contains('deep-${depth - 1}'));
+  });
+
+  test('ancestorNodesFor terminates on cyclic parent links', () async {
+    await db.saveNodes([
+      _node('cycle-a', 'A', parentId: 'cycle-b'),
+      _node('cycle-b', 'B', parentId: 'cycle-a'),
+    ]);
+
+    final ancestors = await db.ancestorNodesFor(['cycle-a']);
+    expect(ancestors.keys, unorderedEquals(['cycle-a', 'cycle-b']));
+  });
+
   test('toggleFavorite flips state and jobById returns matching row', () async {
     await db.saveNode(_node('fav', 'fav.txt', kind: NodeKind.fileNode));
     expect(await db.isFavorite('fav'), isFalse);
@@ -444,6 +473,9 @@ void main() {
       updatedAt: 10,
     );
     await db.saveJob(row);
-    expect(await db.jobById('job-1'), row);
+    expect(
+      await db.jobById('job-1'),
+      row.copyWith(priority: const Value(0), staging: const Value(0)),
+    );
   });
 }

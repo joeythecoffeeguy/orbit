@@ -31,6 +31,8 @@ void main() {
     );
     await readVaultService(tester).createFolder(null, 'Only in A');
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('collection-folders')));
+    await tester.pumpAndSettle();
     expect(find.text('Only in A'), findsOneWidget);
     await stopApp(tester);
 
@@ -42,8 +44,10 @@ void main() {
       support: support,
       start: BootstrapStart.withKey(keyB),
     );
-    expect(find.text('Only in A'), findsNothing);
     expect(find.byKey(const ValueKey('category-images')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('collection-folders')));
+    await tester.pumpAndSettle();
+    expect(find.text('Only in A'), findsNothing);
     await stopApp(tester);
 
     await store.writeMasterKey(keyA);
@@ -53,6 +57,8 @@ void main() {
       support: support,
       start: BootstrapStart.withKey(keyA),
     );
+    await tester.tap(find.byKey(const ValueKey('collection-folders')));
+    await tester.pumpAndSettle();
     expect(find.text('Only in A'), findsOneWidget);
 
     await stopApp(tester);

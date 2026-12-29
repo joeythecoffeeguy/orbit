@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
+import '../ui/clean_surfaces.dart';
 import '../ui/orbit_icons.dart';
 import '../ui/tokens.dart';
 import 'viewer_preferences.dart';
 
 /// Bottom sheet for photo and video viewer choices. Every toggle is saved
 /// immediately into the encrypted settings table.
+///
+/// Rendered in the Settings language: a quiet canvas, one grouped
+/// [CleanGroupCard] of [CleanRow] toggles, and solid inset dividers.
 class ViewerSettingsSheet extends StatefulWidget {
   const ViewerSettingsSheet({
     super.key,
@@ -43,14 +47,13 @@ class _ViewerSettingsSheetState extends State<ViewerSettingsSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
     return SafeArea(
       top: false,
       child: SingleChildScrollView(
         key: const ValueKey('viewer-settings-sheet'),
         padding: const EdgeInsets.fromLTRB(
           OrbitSpacing.four,
-          OrbitSpacing.two,
+          OrbitSpacing.one,
           OrbitSpacing.four,
           OrbitSpacing.four,
         ),
@@ -58,54 +61,49 @@ class _ViewerSettingsSheetState extends State<ViewerSettingsSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.24),
-                  borderRadius: BorderRadius.circular(OrbitRadii.full),
-                ),
-              ),
-            ),
-            const SizedBox(height: OrbitSpacing.four),
-            Text(
-              l10n.viewerSettingsTitle,
-              style: theme.textTheme.titleLarge?.copyWith(
-                color: OrbitViewerColors.text,
-                fontWeight: FontWeight.w700,
+            Padding(
+              padding: const EdgeInsets.only(left: 6),
+              child: Text(
+                l10n.viewerSettingsTitle,
+                style: cleanTitleStyle(context),
               ),
             ),
             const SizedBox(height: OrbitSpacing.three),
-            _ToggleRow(
-              rowKey: const ValueKey('viewer-settings-filmstrip'),
-              glyph: OrbitGlyph.library,
-              title: l10n.viewerFilmstripTitle,
-              body: l10n.viewerFilmstripBody,
-              value: _prefs.showFilmstrip,
-              onChanged: _saving
-                  ? null
-                  : (value) => _apply(_prefs.copyWith(showFilmstrip: value)),
-            ),
-            _ToggleRow(
-              rowKey: const ValueKey('viewer-settings-autoplay'),
-              glyph: OrbitGlyph.play,
-              title: l10n.viewerAutoplayTitle,
-              body: l10n.viewerAutoplayBody,
-              value: _prefs.autoPlayVideo,
-              onChanged: _saving
-                  ? null
-                  : (value) => _apply(_prefs.copyWith(autoPlayVideo: value)),
-            ),
-            _ToggleRow(
-              rowKey: const ValueKey('viewer-settings-loop'),
-              glyph: OrbitGlyph.loop,
-              title: l10n.viewerLoopTitle,
-              body: l10n.viewerLoopBody,
-              value: _prefs.loopVideo,
-              onChanged: _saving
-                  ? null
-                  : (value) => _apply(_prefs.copyWith(loopVideo: value)),
+            CleanGroupCard(
+              children: [
+                _ToggleRow(
+                  rowKey: const ValueKey('viewer-settings-filmstrip'),
+                  glyph: OrbitGlyph.library,
+                  title: l10n.viewerFilmstripTitle,
+                  body: l10n.viewerFilmstripBody,
+                  value: _prefs.showFilmstrip,
+                  onChanged: _saving
+                      ? null
+                      : (value) =>
+                          _apply(_prefs.copyWith(showFilmstrip: value)),
+                ),
+                _ToggleRow(
+                  rowKey: const ValueKey('viewer-settings-autoplay'),
+                  glyph: OrbitGlyph.play,
+                  title: l10n.viewerAutoplayTitle,
+                  body: l10n.viewerAutoplayBody,
+                  value: _prefs.autoPlayVideo,
+                  onChanged: _saving
+                      ? null
+                      : (value) =>
+                          _apply(_prefs.copyWith(autoPlayVideo: value)),
+                ),
+                _ToggleRow(
+                  rowKey: const ValueKey('viewer-settings-loop'),
+                  glyph: OrbitGlyph.loop,
+                  title: l10n.viewerLoopTitle,
+                  body: l10n.viewerLoopBody,
+                  value: _prefs.loopVideo,
+                  onChanged: _saving
+                      ? null
+                      : (value) => _apply(_prefs.copyWith(loopVideo: value)),
+                ),
+              ],
             ),
           ],
         ),
@@ -133,54 +131,14 @@ class _ToggleRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final muted = theme.textTheme.bodySmall?.copyWith(
-      color: OrbitViewerColors.textMuted,
-    );
     return MergeSemantics(
-      child: Padding(
+      child: CleanRow(
         key: rowKey,
-        padding: const EdgeInsets.symmetric(vertical: OrbitSpacing.two),
-        child: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.08),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              alignment: Alignment.center,
-              child: OrbitIcon(glyph, size: 21, color: OrbitViewerColors.text),
-            ),
-            const SizedBox(width: OrbitSpacing.three),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: OrbitViewerColors.text,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(body, style: muted),
-                ],
-              ),
-            ),
-            const SizedBox(width: OrbitSpacing.two),
-            Switch(
-              value: value,
-              onChanged: onChanged,
-              activeColor: OrbitViewerColors.accent,
-              activeTrackColor: OrbitViewerColors.accent.withOpacity(0.32),
-              inactiveThumbColor: OrbitViewerColors.textMuted,
-              inactiveTrackColor: Colors.white.withOpacity(0.12),
-            ),
-          ],
-        ),
+        glyph: glyph,
+        title: title,
+        subtitle: body,
+        showChevron: false,
+        trailing: Switch(value: value, onChanged: onChanged),
       ),
     );
   }

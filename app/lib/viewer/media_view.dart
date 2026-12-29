@@ -9,9 +9,11 @@ import 'package:path/path.dart' as p;
 
 import '../l10n/l10n.dart';
 import '../main.dart';
+import '../ui/clean_surfaces.dart';
 import '../ui/liquid_glass.dart';
 import '../ui/orbit_feedback.dart';
 import '../ui/orbit_icons.dart';
+import '../ui/theme.dart';
 import '../ui/tokens.dart';
 import '../vault/playback_store.dart';
 import '../vault/vault_service.dart';
@@ -539,46 +541,49 @@ class _MediaViewState extends ConsumerState<MediaView>
     MediaStreamHandle? handle;
     OrbitMedia3Player? player;
     try {
-      final openStream = widget.openStream;
-      handle = openStream != null
-          ? await openStream()
-          : await ref.read(vaultServiceProvider).openMediaStream(
-                widget.nodeId,
-              );
-      if (!mounted || attempt != _attempt) {
-        await _stopQuietly(handle);
-        return;
-      }
       player = _createPlayer();
       player.addListener(_onPlayerChanged);
       _player = player;
       _syncPlayerState(player.state);
-      final textureId = await player.create();
+      final openStream = widget.openStream;
+      final streamFuture = Future<MediaStreamHandle>.sync(
+        () => openStream != null
+            ? openStream()
+            : ref.read(vaultServiceProvider).openMediaStream(widget.nodeId),
+      ).then((opened) {
+        handle = opened;
+        return opened;
+      });
+      final textureFuture = Future<int?>.sync(player.create);
+      final savedMsFuture = Future<int?>.sync(_readSavedPositionMs);
+      final results = await Future.wait<Object?>(<Future<Object?>>[
+        streamFuture,
+        textureFuture,
+        savedMsFuture,
+      ]);
+      final readyHandle = results[0]! as MediaStreamHandle;
+      handle = readyHandle;
+      final textureId = results[1] as int?;
+      final savedMs = results[2] as int?;
       if (!mounted || attempt != _attempt) {
         await _abandonPlayer(player);
-        await _stopQuietly(handle);
+        await _stopQuietly(readyHandle);
         return;
       }
       if (textureId == null || !player.available) {
         throw StateError('Playback failed.');
       }
-      final savedMs = await _readSavedPositionMs();
-      if (!mounted || attempt != _attempt) {
-        await _abandonPlayer(player);
-        await _stopQuietly(handle);
-        return;
-      }
       final startPosition = savedMs != null && savedMs > 5000
           ? Duration(milliseconds: savedMs)
           : Duration.zero;
       final opened = await player.open(
-        handle.url,
+        readyHandle.url,
         startPosition: startPosition,
         autoPlay: false,
       );
       if (!mounted || attempt != _attempt) {
         await _abandonPlayer(player);
-        await _stopQuietly(handle);
+        await _stopQuietly(readyHandle);
         return;
       }
       if (!opened) {
@@ -595,7 +600,7 @@ class _MediaViewState extends ConsumerState<MediaView>
         await player.seekTo(Duration.zero);
         if (!mounted || attempt != _attempt) {
           await _abandonPlayer(player);
-          await _stopQuietly(handle);
+          await _stopQuietly(readyHandle);
           return;
         }
       }
@@ -603,14 +608,14 @@ class _MediaViewState extends ConsumerState<MediaView>
         final played = await player.play();
         if (!mounted || attempt != _attempt) {
           await _abandonPlayer(player);
-          await _stopQuietly(handle);
+          await _stopQuietly(readyHandle);
           return;
         }
         if (!played) {
           throw StateError(player.state.error ?? 'Playback failed.');
         }
       }
-      _handle = handle;
+      _handle = readyHandle;
       final ready = player.state;
       _wasPlaying = ready.playing;
       _completed = ready.ended ||
@@ -629,9 +634,10 @@ class _MediaViewState extends ConsumerState<MediaView>
       if (player != null) {
         await _abandonPlayer(player);
       }
-      if (handle != null) {
-        if (identical(_handle, handle)) _handle = null;
-        await _stopQuietly(handle);
+      final openedHandle = handle;
+      if (openedHandle != null) {
+        if (identical(_handle, openedHandle)) _handle = null;
+        await _stopQuietly(openedHandle);
       }
       if (stale || !mounted || attempt != _attempt) return;
       setState(() {
@@ -643,13 +649,16 @@ class _MediaViewState extends ConsumerState<MediaView>
   }
 
   void _syncPlayerState(OrbitPlayerState state) {
-    _playerState.value = state;
+    if (!identical(_playerState.value, state)) {
+      _playerState.value = state;
+    }
     final transport = (playing: state.playing, buffering: state.isBuffering);
     if (_transport.value != transport) _transport.value = transport;
     _sinceState.reset();
     if (_externalCues != null) {
       _showExternalCues();
-    } else if (!listEquals(_cues.value, state.cues)) {
+    } else if (!identical(_cues.value, state.cues) &&
+        !listEquals(_cues.value, state.cues)) {
       _cues.value = List<String>.unmodifiable(state.cues);
     }
     final dimensions = Size(
@@ -1201,8 +1210,6 @@ class _MediaViewState extends ConsumerState<MediaView>
     _cancelAutoHide();
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: OrbitColors.surfaceRaised,
-      showDragHandle: true,
       builder: (sheetContext) {
         return ValueListenableBuilder<OrbitPlayerState>(
           valueListenable: _playerState,
@@ -1244,116 +1251,123 @@ class _MediaViewState extends ConsumerState<MediaView>
                     ),
                     if (audioTracks.isNotEmpty) ...[
                       const SizedBox(height: OrbitSpacing.two),
-                      Text(
-                        l10n.filterAudio,
-                        style: Theme.of(context).textTheme.labelLarge,
+                      CleanSectionLabel(l10n.filterAudio),
+                      CleanGroupCard(
+                        children: [
+                          for (var i = 0; i < audioTracks.length; i++)
+                            ListTile(
+                              key: ValueKey('media-audio-track-$i'),
+                              title: Text(audioTracks[i].displayName),
+                              leading: OrbitIcon(
+                                _sameSelection(
+                                  audioTracks[i],
+                                  state.selectedAudio,
+                                )
+                                    ? OrbitGlyph.radioSelected
+                                    : OrbitGlyph.radioUnselected,
+                                size: 22,
+                                color: _sameSelection(
+                                  audioTracks[i],
+                                  state.selectedAudio,
+                                )
+                                    ? OrbitColors.accent
+                                    : OrbitColors.textSecondary,
+                              ),
+                              selected: _sameSelection(
+                                audioTracks[i],
+                                state.selectedAudio,
+                              ),
+                              onTap: () => unawaited(
+                                player.selectAudioTrack(audioTracks[i]),
+                              ),
+                            ),
+                        ],
                       ),
-                      for (var i = 0; i < audioTracks.length; i++)
+                    ],
+                    const SizedBox(height: OrbitSpacing.three),
+                    CleanSectionLabel(l10n.mediaSubtitles),
+                    CleanGroupCard(
+                      children: [
                         ListTile(
-                          key: ValueKey('media-audio-track-$i'),
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(audioTracks[i].displayName),
+                          key: const ValueKey('media-subtitle-off'),
+                          title: Text(l10n.mediaTracksOff),
                           leading: OrbitIcon(
-                            _sameSelection(
-                              audioTracks[i],
-                              state.selectedAudio,
-                            )
+                            state.selectedText == null && external == null
                                 ? OrbitGlyph.radioSelected
                                 : OrbitGlyph.radioUnselected,
                             size: 22,
                           ),
-                          selected: _sameSelection(
-                            audioTracks[i],
-                            state.selectedAudio,
+                          selected:
+                              state.selectedText == null && external == null,
+                          onTap: () {
+                            _clearExternalSubtitle();
+                            _cues.value = const <String>[];
+                            unawaited(player.selectSubtitleTrack(null));
+                            if (external != null) {
+                              Navigator.of(sheetContext).pop();
+                            }
+                          },
+                        ),
+                        for (var i = 0; i < subtitleTracks.length; i++)
+                          ListTile(
+                            key: ValueKey('media-subtitle-track-$i'),
+                            title: Text(subtitleTracks[i].displayName),
+                            leading: OrbitIcon(
+                              _sameSelection(
+                                subtitleTracks[i],
+                                state.selectedText,
+                              )
+                                  ? OrbitGlyph.radioSelected
+                                  : OrbitGlyph.radioUnselected,
+                              size: 22,
+                            ),
+                            selected: _sameSelection(
+                              subtitleTracks[i],
+                              state.selectedText,
+                            ),
+                            onTap: () {
+                              _clearExternalSubtitle();
+                              unawaited(
+                                player.selectSubtitleTrack(subtitleTracks[i]),
+                              );
+                              if (external != null) {
+                                Navigator.of(sheetContext).pop();
+                              }
+                            },
                           ),
-                          onTap: () => unawaited(
-                            player.selectAudioTrack(audioTracks[i]),
+                        if (external != null)
+                          ListTile(
+                            key: const ValueKey('media-subtitle-external'),
+                            title: Text(external.language),
+                            subtitle: external.release.isEmpty
+                                ? null
+                                : Text(
+                                    external.release,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                            leading: const OrbitIcon(
+                              OrbitGlyph.radioSelected,
+                              size: 22,
+                            ),
+                            selected: true,
                           ),
-                        ),
-                    ],
-                    const SizedBox(height: OrbitSpacing.two),
-                    Text(
-                      l10n.mediaSubtitles,
-                      style: Theme.of(context).textTheme.labelLarge,
+                        if (provider != null)
+                          ListTile(
+                            key: const ValueKey('media-subtitle-find'),
+                            leading: const Icon(Icons.search_rounded, size: 22),
+                            title: Text(l10n.mediaFindSubtitles),
+                            onTap: () async {
+                              final navigator = Navigator.of(sheetContext);
+                              final picked =
+                                  await _pickExternalSubtitle(provider);
+                              if (picked == null || !mounted) return;
+                              navigator.pop();
+                              await _useExternalSubtitle(picked);
+                            },
+                          ),
+                      ],
                     ),
-                    ListTile(
-                      key: const ValueKey('media-subtitle-off'),
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(l10n.mediaTracksOff),
-                      leading: OrbitIcon(
-                        state.selectedText == null && external == null
-                            ? OrbitGlyph.radioSelected
-                            : OrbitGlyph.radioUnselected,
-                        size: 22,
-                      ),
-                      selected: state.selectedText == null && external == null,
-                      onTap: () {
-                        _clearExternalSubtitle();
-                        _cues.value = const <String>[];
-                        unawaited(player.selectSubtitleTrack(null));
-                        if (external != null) Navigator.of(sheetContext).pop();
-                      },
-                    ),
-                    for (var i = 0; i < subtitleTracks.length; i++)
-                      ListTile(
-                        key: ValueKey('media-subtitle-track-$i'),
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(subtitleTracks[i].displayName),
-                        leading: OrbitIcon(
-                          _sameSelection(
-                            subtitleTracks[i],
-                            state.selectedText,
-                          )
-                              ? OrbitGlyph.radioSelected
-                              : OrbitGlyph.radioUnselected,
-                          size: 22,
-                        ),
-                        selected: _sameSelection(
-                          subtitleTracks[i],
-                          state.selectedText,
-                        ),
-                        onTap: () {
-                          _clearExternalSubtitle();
-                          unawaited(
-                            player.selectSubtitleTrack(subtitleTracks[i]),
-                          );
-                          if (external != null) {
-                            Navigator.of(sheetContext).pop();
-                          }
-                        },
-                      ),
-                    if (external != null)
-                      ListTile(
-                        key: const ValueKey('media-subtitle-external'),
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(external.language),
-                        subtitle: external.release.isEmpty
-                            ? null
-                            : Text(
-                                external.release,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                        leading: const OrbitIcon(
-                          OrbitGlyph.radioSelected,
-                          size: 22,
-                        ),
-                        selected: true,
-                      ),
-                    if (provider != null)
-                      ListTile(
-                        key: const ValueKey('media-subtitle-find'),
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.search_rounded, size: 22),
-                        title: Text(l10n.mediaFindSubtitles),
-                        onTap: () async {
-                          final navigator = Navigator.of(sheetContext);
-                          final picked = await _pickExternalSubtitle(provider);
-                          if (picked == null || !mounted) return;
-                          navigator.pop();
-                          await _useExternalSubtitle(picked);
-                        },
-                      ),
                     if (subtitleTracks.isNotEmpty || external != null)
                       ValueListenableBuilder<SubtitleLook>(
                         valueListenable: _subtitleLook,
@@ -1395,10 +1409,16 @@ class _MediaViewState extends ConsumerState<MediaView>
                         subtitleTracks.isEmpty &&
                         provider == null)
                       Padding(
-                        padding: const EdgeInsets.only(top: OrbitSpacing.two),
+                        padding: const EdgeInsets.only(
+                          left: OrbitSpacing.two,
+                          top: OrbitSpacing.three,
+                        ),
                         child: Text(
                           l10n.mediaNoEmbeddedTracks,
-                          style: Theme.of(context).textTheme.bodySmall,
+                          style:
+                              Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: OrbitColors.textSecondary,
+                                  ),
                         ),
                       ),
                   ],
@@ -1419,12 +1439,12 @@ class _MediaViewState extends ConsumerState<MediaView>
       context: context,
       backgroundColor: OrbitViewerColors.menu,
       elevation: 0,
-      showDragHandle: false,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(OrbitRadii.sheet),
         ),
+        side: BorderSide(color: OrbitViewerColors.divider),
       ),
       builder: (sheetContext) {
         final l10n = sheetContext.l10n;
@@ -1435,7 +1455,7 @@ class _MediaViewState extends ConsumerState<MediaView>
             key: const ValueKey('media-more-sheet'),
             padding: const EdgeInsets.fromLTRB(
               OrbitSpacing.four,
-              OrbitSpacing.two,
+              OrbitSpacing.one,
               OrbitSpacing.four,
               OrbitSpacing.four,
             ),
@@ -1443,17 +1463,6 @@ class _MediaViewState extends ConsumerState<MediaView>
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Center(
-                  child: Container(
-                    width: 36,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: OrbitViewerColors.text.withOpacity(0.24),
-                      borderRadius: BorderRadius.circular(OrbitRadii.full),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: OrbitSpacing.four),
                 Row(
                   children: [
                     Expanded(
@@ -1583,6 +1592,7 @@ class _MediaViewState extends ConsumerState<MediaView>
         padding: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(OrbitRadii.medium),
+          side: const BorderSide(color: OrbitViewerColors.divider),
         ),
         onSelected: (mode) {
           onClose();
@@ -1650,6 +1660,9 @@ class _MediaViewState extends ConsumerState<MediaView>
               decoration: BoxDecoration(
                 color: OrbitViewerColors.text.withOpacity(0.08),
                 borderRadius: BorderRadius.circular(OrbitRadii.small),
+                border: Border.all(
+                  color: OrbitViewerColors.text.withOpacity(0.10),
+                ),
               ),
               alignment: Alignment.center,
               child: OrbitIcon(glyph, size: 20, color: OrbitViewerColors.text),
@@ -2138,7 +2151,7 @@ class _MediaViewState extends ConsumerState<MediaView>
             height: 28,
             child: CircularProgressIndicator(
               strokeWidth: 2.5,
-              color: Colors.white,
+              color: OrbitViewerColors.text,
             ),
           ),
         ),
@@ -2167,16 +2180,14 @@ class _MediaViewState extends ConsumerState<MediaView>
                   width: 76,
                   height: 76,
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.10),
+                    color: OrbitViewerColors.menuRaised,
                     shape: BoxShape.circle,
-                    border: Border.all(
-                      color: Colors.white.withOpacity(0.18),
-                    ),
+                    border: Border.all(color: OrbitViewerColors.divider),
                   ),
                   child: const OrbitIcon(
                     OrbitGlyph.videoOff,
                     size: 32,
-                    color: Colors.white,
+                    color: OrbitViewerColors.text,
                   ),
                 ),
                 const SizedBox(height: OrbitSpacing.four),
@@ -2185,7 +2196,7 @@ class _MediaViewState extends ConsumerState<MediaView>
                   key: const ValueKey('media-error'),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: Colors.white,
+                        color: OrbitViewerColors.text,
                         fontWeight: FontWeight.w700,
                       ),
                 ),
@@ -2194,7 +2205,7 @@ class _MediaViewState extends ConsumerState<MediaView>
                   l10n.viewerFileStillSafeInVault,
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Colors.white70,
+                        color: OrbitViewerColors.textMuted,
                       ),
                 ),
                 const SizedBox(height: OrbitSpacing.four),
@@ -2208,10 +2219,12 @@ class _MediaViewState extends ConsumerState<MediaView>
                       key: const ValueKey('media-retry'),
                       onPressed: () => _open(retry: true),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        side: BorderSide(
-                          color: Colors.white.withOpacity(0.32),
+                        foregroundColor: OrbitViewerColors.text,
+                        backgroundColor: OrbitViewerColors.menu,
+                        side: const BorderSide(
+                          color: OrbitViewerColors.divider,
                         ),
+                        shape: const StadiumBorder(),
                       ),
                       child: Text(l10n.actionTryAgain),
                     ),
@@ -2219,7 +2232,7 @@ class _MediaViewState extends ConsumerState<MediaView>
                       key: const ValueKey('media-error-details'),
                       onPressed: _showErrorDetails,
                       style: TextButton.styleFrom(
-                        foregroundColor: Colors.white70,
+                        foregroundColor: OrbitViewerColors.textMuted,
                       ),
                       child: Text(l10n.actionDetails),
                     ),
@@ -2483,20 +2496,21 @@ class _MediaViewState extends ConsumerState<MediaView>
                   key: const ValueKey('media-scrub-preview'),
                   borderRadius: BorderRadius.circular(OrbitRadii.large),
                   blur: 0,
-                  tint: const Color(0xFF0B0D18),
-                  opacity: 0.8,
-                  border: Border.all(color: Colors.white.withOpacity(0.18)),
+                  tint: OrbitViewerColors.menu,
+                  opacity: 0.84,
+                  border: Border.all(color: OrbitViewerColors.divider),
                   padding: const EdgeInsets.symmetric(
                     horizontal: OrbitSpacing.four,
                     vertical: OrbitSpacing.two,
                   ),
                   child: Text(
                     _formatMediaTime(Duration(milliseconds: draft.round())),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700,
-                      fontFeatures: [FontFeature.tabularFigures()],
+                    style: orbitTabularStyle(
+                      const TextStyle(
+                        color: OrbitViewerColors.text,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),
@@ -2560,9 +2574,9 @@ class _MediaViewState extends ConsumerState<MediaView>
               key: const ValueKey('media-gesture-hud'),
               borderRadius: BorderRadius.circular(OrbitRadii.full),
               blur: 0,
-              tint: const Color(0xFF0B0D18),
-              opacity: 0.78,
-              border: Border.all(color: Colors.white.withOpacity(0.18)),
+              tint: OrbitViewerColors.menu,
+              opacity: 0.82,
+              border: Border.all(color: OrbitViewerColors.divider),
               padding: const EdgeInsets.symmetric(
                 horizontal: OrbitSpacing.four,
                 vertical: OrbitSpacing.two,
@@ -2573,7 +2587,11 @@ class _MediaViewState extends ConsumerState<MediaView>
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      OrbitIcon(_hudIcon(hud), color: Colors.white, size: 22),
+                      OrbitIcon(
+                        _hudIcon(hud),
+                        color: OrbitViewerColors.text,
+                        size: 22,
+                      ),
                       const SizedBox(width: OrbitSpacing.two),
                       Flexible(
                         child: MediaQuery.withClampedTextScaling(
@@ -2582,9 +2600,11 @@ class _MediaViewState extends ConsumerState<MediaView>
                             hud.label,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
+                            style: orbitTabularStyle(
+                              const TextStyle(
+                                color: OrbitViewerColors.text,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ),
@@ -2600,9 +2620,9 @@ class _MediaViewState extends ConsumerState<MediaView>
                         borderRadius: BorderRadius.circular(2),
                         child: LinearProgressIndicator(
                           value: level,
-                          backgroundColor: Colors.white.withOpacity(0.22),
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            OrbitColors.accent,
+                          backgroundColor: OrbitViewerColors.divider,
+                          valueColor: const AlwaysStoppedAnimation<Color>(
+                            OrbitViewerColors.accent,
                           ),
                         ),
                       ),
@@ -2627,16 +2647,16 @@ class _MediaViewState extends ConsumerState<MediaView>
           child: GlassSurface(
             borderRadius: BorderRadius.circular(OrbitRadii.full),
             blur: 0,
-            tint: const Color(0xFF0B0D18),
-            opacity: 0.55,
-            border: Border.all(color: Colors.white.withOpacity(0.22)),
+            tint: OrbitViewerColors.menu,
+            opacity: 0.68,
+            border: Border.all(color: OrbitViewerColors.divider),
             child: IconButton(
               key: const ValueKey('media-unlock'),
               tooltip: context.l10n.mediaUnlockControls,
               onPressed: _unlockControls,
               icon: const OrbitIcon(
                 OrbitGlyph.lockOpen,
-                color: Colors.white,
+                color: OrbitViewerColors.text,
               ),
             ),
           ),
@@ -2715,10 +2735,13 @@ class _MediaViewState extends ConsumerState<MediaView>
   }
 
   TextStyle? _timeStyle(BuildContext context, {required bool onDark}) {
-    return Theme.of(context).textTheme.labelSmall?.copyWith(
-      color: onDark ? OrbitViewerColors.textMuted : OrbitColors.textSecondary,
-      fontWeight: FontWeight.w600,
-      fontFeatures: const [FontFeature.tabularFigures()],
+    return orbitTabularStyle(
+      Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: onDark
+                ? OrbitViewerColors.textMuted
+                : OrbitColors.textSecondary,
+            fontWeight: FontWeight.w600,
+          ),
     );
   }
 
@@ -3002,6 +3025,13 @@ class _MediaViewState extends ConsumerState<MediaView>
       child: PopupMenuButton<double>(
         key: const ValueKey('media-speed'),
         tooltip: l10n.mediaPlaybackSpeed,
+        color: onDark ? OrbitViewerColors.menuRaised : null,
+        shape: onDark
+            ? RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(OrbitRadii.medium),
+                side: const BorderSide(color: OrbitViewerColors.divider),
+              )
+            : null,
         padding: EdgeInsets.zero,
         onSelected: (speed) => unawaited(_setSpeed(speed)),
         itemBuilder: (context) => [
@@ -3013,11 +3043,26 @@ class _MediaViewState extends ConsumerState<MediaView>
                   SizedBox(
                     width: 22,
                     child: speed == _speed
-                        ? const OrbitIcon(OrbitGlyph.check, size: 17)
+                        ? OrbitIcon(
+                            OrbitGlyph.check,
+                            size: 17,
+                            color: onDark
+                                ? OrbitViewerColors.text
+                                : OrbitColors.textPrimary,
+                          )
                         : null,
                   ),
                   const SizedBox(width: OrbitSpacing.one),
-                  Text(formatPlaybackSpeed(speed)),
+                  Text(
+                    formatPlaybackSpeed(speed),
+                    style: orbitTabularStyle(
+                      TextStyle(
+                        color: onDark
+                            ? OrbitViewerColors.text
+                            : OrbitColors.textPrimary,
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -3031,12 +3076,12 @@ class _MediaViewState extends ConsumerState<MediaView>
               : BoxDecoration(
                   color: onDark
                       ? OrbitViewerColors.text.withOpacity(0.12)
-                      : OrbitColors.surface,
+                      : OrbitColors.settingsSubtleButton,
                   borderRadius: BorderRadius.circular(OrbitRadii.full),
                   border: Border.all(
                     color: onDark
                         ? OrbitViewerColors.divider
-                        : OrbitColors.hairline,
+                        : OrbitColors.settingsCardBorder,
                   ),
                 ),
           child: compact
@@ -3062,11 +3107,12 @@ class _MediaViewState extends ConsumerState<MediaView>
                         formatPlaybackSpeed(_speed),
                         key: const ValueKey('media-speed-label'),
                         overflow: TextOverflow.ellipsis,
-                        style:
-                            Theme.of(context).textTheme.labelMedium?.copyWith(
-                                  color: foreground,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                        style: orbitTabularStyle(
+                          Theme.of(context).textTheme.labelMedium?.copyWith(
+                                color: foreground,
+                                fontWeight: FontWeight.w700,
+                              ),
+                        ),
                       ),
                     ),
                   ],
@@ -3094,8 +3140,8 @@ class _MediaViewState extends ConsumerState<MediaView>
           end: Alignment.bottomCenter,
           stops: [0.0, 0.42, 1.0],
           colors: [
-            Color(0xFF2B2F36),
-            Color(0xFF131314),
+            OrbitViewerColors.menuRaised,
+            OrbitViewerColors.chrome,
             Colors.black,
           ],
         ),
@@ -3123,7 +3169,7 @@ class _MediaViewState extends ConsumerState<MediaView>
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.headlineSmall?.copyWith(
-                      color: Colors.white,
+                      color: OrbitViewerColors.text,
                       fontWeight: FontWeight.w700,
                       letterSpacing: -0.3,
                     ),
@@ -3133,7 +3179,7 @@ class _MediaViewState extends ConsumerState<MediaView>
                     context,
                     subtitle,
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: Colors.white60,
+                      color: OrbitViewerColors.textMuted,
                       fontWeight: FontWeight.w600,
                       letterSpacing: 0.6,
                     ),
@@ -3154,17 +3200,22 @@ class _MediaViewState extends ConsumerState<MediaView>
   }
 
   Widget _albumArt(double size) {
+    final tint = Color.lerp(
+      OrbitViewerColors.menuRaised,
+      OrbitViewerColors.accent,
+      0.16,
+    )!;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(OrbitRadii.xl),
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF3D4A63), Color(0xFF23272E), Color(0xFF131314)],
+          colors: [tint, OrbitViewerColors.menu, OrbitViewerColors.chrome],
         ),
-        border: Border.all(color: Colors.white.withOpacity(0.10)),
+        border: Border.all(color: OrbitViewerColors.divider),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.32),
@@ -3181,9 +3232,9 @@ class _MediaViewState extends ConsumerState<MediaView>
             height: size * 0.68,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: Colors.white.withOpacity(0.05),
+              color: OrbitViewerColors.text.withOpacity(0.05),
               border: Border.all(
-                color: Colors.white.withOpacity(0.12),
+                color: OrbitViewerColors.text.withOpacity(0.12),
                 width: 1.5,
               ),
             ),
@@ -3193,12 +3244,12 @@ class _MediaViewState extends ConsumerState<MediaView>
             height: size * 0.46,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: Colors.white.withOpacity(0.08),
+              color: OrbitViewerColors.text.withOpacity(0.08),
             ),
           ),
           OrbitIcon(
             OrbitGlyph.musicNote,
-            color: Colors.white,
+            color: OrbitViewerColors.text,
             size: size * 0.26,
           ),
         ],
@@ -3250,14 +3301,14 @@ class _MediaViewState extends ConsumerState<MediaView>
           tooltip: tooltip,
           onPressed: _completed ? _replay : _togglePlay,
           style: IconButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: const Color(0xFF0A0C12),
+            backgroundColor: OrbitViewerColors.text,
+            foregroundColor: OrbitViewerColors.menu,
             fixedSize: const Size.square(64),
             padding: EdgeInsets.zero,
             shape: const CircleBorder(),
           ),
           iconSize: 32,
-          icon: OrbitIcon(glyph, size: 30, color: const Color(0xFF0A0C12)),
+          icon: OrbitIcon(glyph, size: 30, color: OrbitViewerColors.menu),
         );
       },
     );

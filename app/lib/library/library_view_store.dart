@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
@@ -132,15 +133,45 @@ final thumbnailAspectProvider = StateProvider<Map<String, double>>(
   (ref) => const {},
 );
 
+final Map<StateController<Map<String, double>>, Map<String, double>>
+    _pendingAspectUpdates = {};
+var _aspectFlushScheduled = false;
+
 void rememberThumbnailAspect(WidgetRef ref, String nodeId, double ratio) {
-  final current = ref.read(thumbnailAspectProvider);
-  final stored = current[nodeId];
+  final notifier = ref.read(thumbnailAspectProvider.notifier);
+  final pending = _pendingAspectUpdates.putIfAbsent(notifier, () => {});
+  final stored = pending[nodeId] ?? notifier.state[nodeId];
   if (stored != null && (stored - ratio).abs() <= 0.01) return;
-  final next = {...current, nodeId: ratio};
-  while (next.length > 1024) {
-    next.remove(next.keys.first);
-  }
-  ref.read(thumbnailAspectProvider.notifier).state = next;
+  pending[nodeId] = ratio;
+  if (_aspectFlushScheduled) return;
+  _aspectFlushScheduled = true;
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    _aspectFlushScheduled = false;
+    final updates = _pendingAspectUpdates.entries.toList();
+    _pendingAspectUpdates.clear();
+    for (final update in updates) {
+      final notifier = update.key;
+      if (!notifier.mounted) continue;
+      final next = {...notifier.state};
+      var changed = false;
+      for (final entry in update.value.entries) {
+        final existing = next[entry.key];
+        if (existing != null && (existing - entry.value).abs() <= 0.01) {
+          continue;
+        }
+        next[entry.key] = entry.value;
+        changed = true;
+      }
+      if (!changed) continue;
+      while (next.length > 1024) {
+        next.remove(next.keys.first);
+      }
+      notifier.state = next;
+    }
+  });
+  // If called during post-frame callbacks, request the next frame so the
+  // queued flush runs even when nothing else schedules a frame.
+  WidgetsBinding.instance.ensureVisualUpdate();
 }
 
 /// Live, non-deleted folder path leading to [folderId]. Returns an empty path

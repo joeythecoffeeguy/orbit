@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
@@ -14,7 +15,7 @@ class LocalStreamServer {
   LocalStreamServer({
     Map<String, String> contentTypeOverrides = const <String, String>{},
     this.streamThresholdBytes = 2 * 1024 * 1024,
-    this.streamChunkBytes = 512 * 1024,
+    this.streamChunkBytes = 1024 * 1024,
     this.maxConcurrentRequests = defaultMaxConcurrentRequests,
   })  : assert(streamThresholdBytes > 0),
         assert(streamChunkBytes > 0),
@@ -33,7 +34,10 @@ class LocalStreamServer {
   final Map<String, String> _contentTypeOverrides;
   final Map<String, _StreamRegistration> _versions =
       <String, _StreamRegistration>{};
+  final Map<Socket, void Function()> _activeStreams =
+      <Socket, void Function()>{};
   HttpServer? _server;
+  bool _stopped = false;
   String _token = '';
   int _inFlight = 0;
 
@@ -50,16 +54,24 @@ class LocalStreamServer {
 
   Future<void> start() async {
     if (_server != null) return;
+    _stopped = false;
     _token = _newToken();
     _server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     _server!.listen(_handleRequest);
   }
 
   Future<void> stop() async {
+    _stopped = true;
     final server = _server;
     _server = null;
     _token = '';
     _versions.clear();
+    final active = _activeStreams.entries.toList();
+    _activeStreams.clear();
+    for (final entry in active) {
+      entry.value();
+      entry.key.destroy();
+    }
     if (server != null) {
       await server.close(force: true);
     }
@@ -257,35 +269,80 @@ class LocalStreamServer {
     // Send each decrypted chunk as soon as it is ready and wait for the
     // socket to drain. Without backpressure a paused or seeking player lets
     // the server decrypt and buffer the rest of the file in memory.
+    // Detach the raw TCP socket so reading EOF/RST detects abrupt client
+    // disconnects immediately even while idle between chunks, and race
+    // flush() against disconnect so a peer RST can never hang forever.
+    response.persistentConnection = false;
     response.bufferOutput = false;
+    final Socket socket;
+    try {
+      socket = await response.detachSocket(writeHeaders: true);
+    } catch (_) {
+      return;
+    }
+    if (_stopped || _server == null) {
+      socket.destroy();
+      return;
+    }
+    var clientClosed = false;
+    final disconnected = Completer<void>();
+    void markClosed() {
+      if (clientClosed) return;
+      clientClosed = true;
+      if (!disconnected.isCompleted) disconnected.complete();
+    }
+
+    _activeStreams[socket] = markClosed;
+    final readSub = socket.listen(
+      (_) {},
+      onDone: markClosed,
+      onError: (Object _) => markClosed(),
+      cancelOnError: true,
+    );
+    socket.done.then(
+      (_) => markClosed(),
+      onError: (Object _) => markClosed(),
+    );
     var offset = start;
     var remaining = length;
     try {
-      while (remaining > 0) {
+      while (remaining > 0 && !clientClosed && !_stopped) {
         final take =
             remaining < streamChunkBytes ? remaining : streamChunkBytes;
         final chunk =
             await registration.source.readPlaintextRange(offset, take);
+        if (clientClosed || _stopped) break;
         if (chunk.length != take) {
           throw StateError('short plaintext read');
         }
-        response.add(chunk);
-        await response.flush();
-        offset += take;
-        remaining -= take;
+        final nextOffset = offset + take;
+        final nextRemaining = remaining - take;
+        if (nextRemaining > 0 && !clientClosed && !_stopped) {
+          final nextTake = nextRemaining < streamChunkBytes
+              ? nextRemaining
+              : streamChunkBytes;
+          registration.source.prefetchRange(nextOffset, nextTake).ignore();
+        }
+        socket.add(chunk);
+        final flushFuture = socket.flush().catchError((Object _) {
+          markClosed();
+        });
+        await Future.any<void>([flushFuture, disconnected.future]);
+        offset = nextOffset;
+        remaining = nextRemaining;
       }
-      await response.close();
+      if (!clientClosed && !_stopped) {
+        final closeFuture = socket.close().catchError((Object _) {});
+        await Future.any<void>([closeFuture, disconnected.future]);
+      }
     } catch (_) {
-      await _abort(response);
-    }
-  }
-
-  Future<void> _abort(HttpResponse response) async {
-    try {
-      final socket = await response.detachSocket(writeHeaders: false);
-      socket.destroy();
-    } catch (_) {
-      return;
+      markClosed();
+    } finally {
+      _activeStreams.remove(socket);
+      await readSub.cancel();
+      if (clientClosed || _stopped) {
+        socket.destroy();
+      }
     }
   }
 

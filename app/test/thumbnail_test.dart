@@ -4,8 +4,10 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orbit/core_crypto/block_cipher.dart';
 import 'package:orbit/core_models/models.dart';
 import 'package:orbit/db/database.dart';
 import 'package:orbit/telegram_gateway/local_gateway.dart';
@@ -13,6 +15,7 @@ import 'package:orbit/ui/components.dart';
 import 'package:orbit/vault/local_metadata_gateway.dart';
 import 'package:orbit/vault/secret_store.dart';
 import 'package:orbit/vault/thumbnail_cache.dart';
+import 'package:orbit/vault/thumbnail_generator.dart';
 import 'package:orbit/vault/vault_service.dart';
 import 'package:path/path.dart' as p;
 
@@ -212,12 +215,41 @@ void main() {
 
     test('a tampered thumb file reads as a miss', () async {
       await cache.put(_nodeId, _jpegLikePayload(), const [1, 2, 3]);
+      expect(cache.peek(_nodeId), isNull);
       final file = cache.fileFor(_nodeId);
       final stored = file.readAsBytesSync();
       stored[stored.length - 1] ^= 0xFF;
       file.writeAsBytesSync(stored, flush: true);
 
       expect(await cache.get(_nodeId), isNull);
+    });
+
+    test('cacheInMemory warms RAM for peek and respects fingerprints',
+        () async {
+      final jpeg = _jpegBytesWithSize(32, 16);
+      await cache.put(
+        _nodeId,
+        jpeg,
+        const [10, 20, 30],
+        fingerprint: 'fp-1',
+        cacheInMemory: true,
+      );
+
+      final hit = cache.peek(_nodeId, fingerprint: 'fp-1');
+      expect(hit, isNotNull);
+      expect(hit!.jpegBytes, jpeg);
+      expect(hit.color, [10, 20, 30]);
+      expect(hit.aspectRatio, closeTo(2.0, 0.001));
+      // Subsequent access returns the cached value.
+      expect(hit.aspectRatio, closeTo(2.0, 0.001));
+      expect(cache.peek(_nodeId, fingerprint: 'fp-2'), isNull);
+      expect(cache.peek('not-a-node-id'), isNull);
+
+      final noSof = ThumbnailEntry(
+        color: const [0, 0, 0],
+        jpegBytes: Uint8List.fromList([1, 2, 3]),
+      );
+      expect(noSof.aspectRatio, 1.0);
     });
 
     test('invalid node ids throw ArgumentError', () async {
@@ -246,6 +278,59 @@ void main() {
       expect(cache.fileFor(_nodeId).existsSync(), isFalse);
       expect(await cache.get(_nodeId), isNull);
       await cache.delete(_nodeId);
+    });
+
+    test('concurrent get and delete cannot resurrect a deleted entry',
+        () async {
+      final jpeg = _jpegLikePayload();
+      await cache.put(_nodeId, jpeg, const [1, 2, 3]);
+      expect(cache.peek(_nodeId), isNull);
+
+      Future<void>? deleteFuture;
+      late final ThumbnailCache racing;
+      racing = ThumbnailCache(
+        root,
+        Uint8List.fromList(List<int>.generate(32, (index) => index + 9)),
+        cipher: _HookBlockCipher(
+          defaultBlockCipher,
+          onOpen: () {
+            deleteFuture = racing.delete(_nodeId);
+          },
+        ),
+      );
+
+      final entry = await racing.get(_nodeId);
+      await deleteFuture;
+
+      expect(entry, isNull);
+      expect(racing.peek(_nodeId), isNull);
+      expect(racing.fileFor(_nodeId).existsSync(), isFalse);
+    });
+
+    test('concurrent put and delete cannot recreate a deleted file', () async {
+      Future<void>? deleteFuture;
+      late final ThumbnailCache racing;
+      racing = ThumbnailCache(
+        root,
+        Uint8List.fromList(List<int>.generate(32, (index) => index + 9)),
+        cipher: _HookBlockCipher(
+          defaultBlockCipher,
+          onSeal: () {
+            deleteFuture = racing.delete(_nodeId);
+          },
+        ),
+      );
+
+      await racing.put(
+        _nodeId,
+        _jpegLikePayload(),
+        const [4, 5, 6],
+        cacheInMemory: true,
+      );
+      await deleteFuture;
+
+      expect(racing.peek(_nodeId), isNull);
+      expect(racing.fileFor(_nodeId).existsSync(), isFalse);
     });
 
     test('average color of a known 2x2 image samples the first pixel', () {
@@ -347,9 +432,14 @@ void main() {
         file.deleteSync();
       }
       expect(await harness.service.thumbnailFor(nodeId), first);
+      expect(harness.service.peekThumbnail(nodeId), isNotNull);
+      final syncFuture = harness.service.thumbnailEntryFor(nodeId);
+      expect(syncFuture, isA<SynchronousFuture<ThumbnailEntry?>>());
+      expect((await syncFuture)?.jpegBytes, first);
 
       await harness.service.delete(nodeId);
       expect(cacheFile.existsSync(), isFalse);
+      expect(harness.service.peekThumbnail(nodeId), isNull);
     });
 
     test('an unknown node has no thumbnail', () async {
@@ -499,14 +589,16 @@ void main() {
       expect(warmed[1], 0xD8);
       await tester.pumpAndSettle();
 
-      final row = find.byKey(ValueKey('row-$photo'));
+      await tester.tap(find.byKey(const ValueKey('category-images')));
+      await tester.pumpAndSettle();
+      final row = find.byKey(ValueKey('category-item-$photo'));
       expect(row, findsOneWidget);
       expect(
         find.descendant(of: row, matching: find.byType(Image)),
         findsOneWidget,
       );
 
-      await tester.tap(find.byKey(const ValueKey('tab-recent')));
+      await openRecentTab(tester);
       await tester.pumpAndSettle();
 
       final recent = find.byKey(ValueKey('recent-file-$photo'));
@@ -518,5 +610,131 @@ void main() {
 
       await stopUi(tester);
     });
+
+    test('rename invalidates an in-flight thumbnail before it warms the cache',
+        () async {
+      final harness = await _harness();
+      final staleJpeg = _jpegBytesWithSize(8, 8);
+      final freshJpeg = _jpegBytesWithSize(16, 16);
+      final entered = Completer<void>();
+      final gate = Completer<void>();
+      final generator = _GatedThumbnailGenerator(
+        staleEntry: ThumbnailEntry(
+          color: const [1, 2, 3],
+          jpegBytes: staleJpeg,
+        ),
+        freshEntry: ThumbnailEntry(
+          color: const [4, 5, 6],
+          jpegBytes: freshJpeg,
+        ),
+        entered: entered,
+        gate: gate,
+      );
+      final service = VaultService(
+        db: harness.db,
+        gateway: harness.gateway,
+        metadataGateway: LocalMetadataGateway(harness.dataDirectory),
+        session: harness.session,
+        clockFactory: () => const HybridClock(
+          physicalMillis: 1700000001000,
+          counter: 1,
+          deviceId: 'thumb-race-test',
+        ),
+        appDirectory: harness.appDirectory,
+        thumbnailGenerator: generator,
+      );
+      final nodeId = await service.importFile(null, 'photo.png', [1, 2, 3, 4]);
+
+      final firstFuture = service.thumbnailEntryFor(nodeId);
+      await entered.future;
+      await service.rename(nodeId, 'renamed.png');
+      gate.complete();
+
+      expect(await firstFuture, isNull);
+      expect(service.peekThumbnail(nodeId), isNull);
+
+      final fresh = await service.thumbnailEntryFor(nodeId);
+      expect(fresh, isNotNull);
+      expect(fresh!.color, [4, 5, 6]);
+      expect(fresh.jpegBytes, freshJpeg);
+      expect(generator.generatedNames, ['photo.png', 'renamed.png']);
+    });
   });
+}
+
+class _GatedThumbnailGenerator extends ThumbnailGenerator {
+  _GatedThumbnailGenerator({
+    required this.staleEntry,
+    required this.freshEntry,
+    required this.entered,
+    required this.gate,
+  });
+
+  final ThumbnailEntry staleEntry;
+  final ThumbnailEntry freshEntry;
+  final Completer<void> entered;
+  Completer<void>? gate;
+  final List<String> generatedNames = [];
+
+  @override
+  Future<ThumbnailEntry?> generate(ThumbnailRequest request) async {
+    generatedNames.add(request.name);
+    final currentGate = gate;
+    if (currentGate != null) {
+      gate = null;
+      if (!entered.isCompleted) entered.complete();
+      await currentGate.future;
+      return staleEntry;
+    }
+    return freshEntry;
+  }
+}
+
+class _HookBlockCipher implements BlockCipher {
+  const _HookBlockCipher(
+    this._inner, {
+    this.onSeal,
+    this.onOpen,
+  });
+
+  final BlockCipher _inner;
+  final void Function()? onSeal;
+  final void Function()? onOpen;
+
+  @override
+  String get name => _inner.name;
+
+  @override
+  Uint8List seal({
+    required List<int> key,
+    required List<int> nonce,
+    required List<int> aad,
+    required List<int> plaintext,
+    List<int> prefix = const <int>[],
+  }) {
+    onSeal?.call();
+    return _inner.seal(
+      key: key,
+      nonce: nonce,
+      aad: aad,
+      plaintext: plaintext,
+      prefix: prefix,
+    );
+  }
+
+  @override
+  Uint8List open({
+    required List<int> key,
+    required List<int> nonce,
+    required List<int> aad,
+    required List<int> ciphertext,
+  }) {
+    onOpen?.call();
+    return _inner.open(
+      key: key,
+      nonce: nonce,
+      aad: aad,
+      ciphertext: ciphertext,
+    );
+  }
 }

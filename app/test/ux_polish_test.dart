@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit/ui/components.dart';
 import 'package:orbit/ui/format.dart';
@@ -99,7 +100,7 @@ void main() {
       expect(sheet.showDragHandle, isTrue);
       expect(sheet.elevation, 0);
       expect(sheet.modalElevation, 0);
-      expect(sheet.backgroundColor, OrbitColors.surfaceRaised);
+      expect(sheet.backgroundColor, OrbitColors.settingsBackground);
       expect(sheet.dragHandleColor, isNotNull);
       expect(sheet.dragHandleSize, const Size(36, 4));
       final sheetShape = sheet.shape! as RoundedRectangleBorder;
@@ -112,7 +113,7 @@ void main() {
       final dialogShape = theme.dialogTheme.shape! as RoundedRectangleBorder;
       expect(
         dialogShape.borderRadius,
-        BorderRadius.circular(OrbitRadii.dialog),
+        BorderRadius.circular(OrbitRadii.large),
       );
       expect(theme.dialogTheme.elevation, 0);
       expect(theme.snackBarTheme.behavior, SnackBarBehavior.floating);
@@ -120,7 +121,7 @@ void main() {
     }
   });
 
-  testWidgets('page route fades in and drops to zero duration when reduced',
+  testWidgets('page route slides in and uses short fade when reduced',
       (tester) async {
     addTearDown(() => setOrbitDarkMode(false));
     OrbitPageRoute<void>? route;
@@ -147,12 +148,62 @@ void main() {
     );
     await tester.tap(find.text('Go'));
     await tester.pump();
-    expect(route!.transitionDuration, const Duration(milliseconds: 260));
-    expect(route!.reverseTransitionDuration, const Duration(milliseconds: 200));
-    expect(find.byType(FadeTransition), findsWidgets);
+    expect(route!.transitionDuration, const Duration(milliseconds: 300));
+    expect(route!.reverseTransitionDuration, const Duration(milliseconds: 260));
+    expect(find.byType(FadeTransition), findsNothing);
     expect(find.byType(SlideTransition), findsWidgets);
     await tester.pumpAndSettle();
     expect(find.text('Second'), findsOneWidget);
+
+    // A predictive back edge swipe drags the page with the finger, can be
+    // cancelled back to rest, and pops when committed.
+    Future<void> sendBackGesture(String method, Map<String, dynamic> args) {
+      final message = const StandardMethodCodec().encodeMethodCall(
+        MethodCall(method, args),
+      );
+      return tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        'flutter/backgesture',
+        message,
+        (ByteData? _) {},
+      );
+    }
+
+    Future<void> startSwipe() => sendBackGesture('startBackGesture', {
+          'touchOffset': <double>[5.0, 300.0],
+          'progress': 0.0,
+          'swipeEdge': 0,
+        });
+    Future<void> dragSwipe(double progress) =>
+        sendBackGesture('updateBackGestureProgress', {
+          'x': 5.0 + progress * 400,
+          'y': 300.0,
+          'progress': progress,
+          'swipeEdge': 0,
+        });
+
+    final restingDx = tester.getTopLeft(find.text('Second')).dx;
+    await startSwipe();
+    await dragSwipe(0.5);
+    await tester.pump();
+    expect(find.text('Second'), findsOneWidget);
+    // Halfway through the swipe the page has followed the finger halfway
+    // out, instead of sitting at rest waiting for the pop.
+    expect(
+      tester.getTopLeft(find.text('Second')).dx,
+      greaterThan(restingDx + 100),
+    );
+
+    await sendBackGesture('cancelBackGesture', {});
+    await tester.pumpAndSettle();
+    expect(find.text('Second'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('Second')).dx, closeTo(restingDx, 1));
+
+    await startSwipe();
+    await dragSwipe(0.8);
+    await sendBackGesture('commitBackGesture', {});
+    await tester.pumpAndSettle();
+    expect(find.text('Second'), findsNothing);
+    expect(find.text('Go'), findsOneWidget);
 
     route = null;
     await tester.pumpWidget(const SizedBox.shrink());
@@ -182,8 +233,11 @@ void main() {
     );
     await tester.tap(find.text('Open'));
     await tester.pump();
-    expect(route!.transitionDuration, Duration.zero);
-    expect(route!.reverseTransitionDuration, Duration.zero);
+    // Reduced motion keeps a short fade instead of a jump cut.
+    expect(route!.transitionDuration, const Duration(milliseconds: 120));
+    expect(route!.reverseTransitionDuration, const Duration(milliseconds: 120));
+    expect(find.byType(FadeTransition), findsWidgets);
+    expect(find.byType(SlideTransition), findsNothing);
     await tester.pumpAndSettle();
     expect(find.text('Instant'), findsOneWidget);
   });
@@ -250,7 +304,7 @@ void main() {
     });
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('tab-recent')));
+    await openRecentTab(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(ValueKey('recent-file-$first')));
     await tester.pumpAndSettle();
@@ -321,8 +375,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('search-clear')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Recent searches'), findsOneWidget);
-    final chip = find.widgetWithText(ActionChip, 'notes');
+    expect(find.text('You might be looking for'), findsOneWidget);
+    final chip = find.text('notes');
     expect(chip, findsOneWidget);
     await tester.tap(chip);
     await tester.pumpAndSettle();
@@ -490,5 +544,179 @@ void main() {
       expect(controller.offset, greaterThan(0));
       expect(tester.takeException(), isNull, reason: 'scale=$scale scrolled');
     }
+  });
+
+  testWidgets('OrbitPressable supports long press and honors reduced motion',
+      (tester) async {
+    var longPressed = 0;
+    Future<void> pump({required bool reduceMotion}) async {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(disableAnimations: reduceMotion),
+          child: MaterialApp(
+            theme: orbitTheme(),
+            home: Scaffold(
+              body: Center(
+                child: OrbitPressable(
+                  key: const ValueKey('pressable-target'),
+                  customBorder: const CircleBorder(),
+                  includeSemantics: false,
+                  scale: 0.9,
+                  onTap: null,
+                  onLongPress: () => longPressed++,
+                  child: const SizedBox(width: 64, height: 64),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    await pump(reduceMotion: false);
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byKey(const ValueKey('pressable-target'))),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+    await tester.pump(const Duration(milliseconds: 120));
+    // The spring press is most of the way to the 0.9 target by now, but it
+    // is still settling rather than snapping to it.
+    final pressedScale = tester
+        .widget<Transform>(
+          find.descendant(
+            of: find.byKey(const ValueKey('pressable-target')),
+            matching: find.byType(Transform),
+          ),
+        )
+        .transform
+        .storage[0];
+    expect(pressedScale, lessThan(0.98));
+    expect(pressedScale, greaterThan(0.85));
+    await tester.pump(const Duration(milliseconds: 600));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(longPressed, 1);
+
+    await pump(reduceMotion: true);
+    final reducedGesture = await tester.startGesture(
+      tester.getCenter(find.byKey(const ValueKey('pressable-target'))),
+    );
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(
+      tester
+          .widget<Transform>(
+            find.descendant(
+              of: find.byKey(const ValueKey('pressable-target')),
+              matching: find.byType(Transform),
+            ),
+          )
+          .transform
+          .storage[0],
+      closeTo(1.0, 0.001),
+    );
+    await reducedGesture.up();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('content switcher and sliver reveal honor reduced motion',
+      (tester) async {
+    Future<void> pumpSwitcher({
+      required bool loaded,
+      required bool reduceMotion,
+    }) {
+      return tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(disableAnimations: reduceMotion),
+          child: MaterialApp(
+            theme: orbitTheme(),
+            home: Scaffold(
+              body: OrbitContentSwitcher(
+                child: loaded
+                    ? const Text('Loaded', key: ValueKey('loaded'))
+                    : const OrbitLoadingBlock(key: ValueKey('loading')),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    await pumpSwitcher(loaded: false, reduceMotion: false);
+    await pumpSwitcher(loaded: true, reduceMotion: false);
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(find.byKey(const ValueKey('loading')), findsOneWidget);
+    expect(find.byKey(const ValueKey('loaded')), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('loading')), findsNothing);
+    expect(find.byKey(const ValueKey('loaded')), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await pumpSwitcher(loaded: false, reduceMotion: true);
+    await tester.pump();
+    await pumpSwitcher(loaded: true, reduceMotion: true);
+    // Reduced motion crossfades briefly instead of swapping instantly.
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('loading')), findsNothing);
+    expect(find.byKey(const ValueKey('loaded')), findsOneWidget);
+
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(disableAnimations: false),
+        child: MaterialApp(
+          theme: orbitTheme(),
+          home: const Scaffold(
+            body: CustomScrollView(
+              slivers: [
+                OrbitSliverReveal(
+                  key: ValueKey('sliver-reveal'),
+                  sliver: SliverToBoxAdapter(child: Text('Sliver content')),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 60));
+    final animOpacity = tester
+        .widget<SliverFadeTransition>(find.byType(SliverFadeTransition))
+        .opacity
+        .value;
+    expect(animOpacity, lessThan(1.0));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<SliverFadeTransition>(find.byType(SliverFadeTransition))
+          .opacity
+          .value,
+      1.0,
+    );
+
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: MaterialApp(
+          theme: orbitTheme(),
+          home: const Scaffold(
+            body: CustomScrollView(
+              slivers: [
+                OrbitSliverReveal(
+                  key: ValueKey('sliver-reveal-reduced'),
+                  sliver: SliverToBoxAdapter(child: Text('Instant sliver')),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(
+      tester
+          .widget<SliverFadeTransition>(find.byType(SliverFadeTransition))
+          .opacity
+          .value,
+      1.0,
+    );
   });
 }

@@ -11,6 +11,7 @@ import '../main.dart';
 import '../settings/backup_rules.dart';
 import '../ui/orbit_feedback.dart';
 import '../ui/orbit_icons.dart';
+import '../ui/theme.dart';
 import '../ui/tokens.dart';
 import 'pdf_helpers.dart';
 
@@ -452,12 +453,6 @@ class _PdfViewState extends ConsumerState<PdfView> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
-      backgroundColor: OrbitColors.surfaceRaised,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(OrbitRadii.sheet),
-        ),
-      ),
       builder: (sheetContext) => SizedBox(
         key: const ValueKey('pdf-outline-sheet'),
         height: MediaQuery.sizeOf(sheetContext).height * 0.65,
@@ -466,7 +461,7 @@ class _PdfViewState extends ConsumerState<PdfView> {
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 OrbitSpacing.four,
-                OrbitSpacing.three,
+                OrbitSpacing.two,
                 OrbitSpacing.two,
                 OrbitSpacing.two,
               ),
@@ -475,7 +470,10 @@ class _PdfViewState extends ConsumerState<PdfView> {
                   Expanded(
                     child: Text(
                       l10n.pdfOutline,
-                      style: Theme.of(sheetContext).textTheme.titleMedium,
+                      style: Theme.of(sheetContext)
+                          .textTheme
+                          .titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700),
                     ),
                   ),
                   IconButton(
@@ -486,7 +484,7 @@ class _PdfViewState extends ConsumerState<PdfView> {
                 ],
               ),
             ),
-            Divider(height: 1, color: OrbitColors.hairline),
+            Divider(height: 1, color: OrbitColors.settingsDivider),
             Expanded(
               child: ListView.builder(
                 padding: const EdgeInsets.symmetric(vertical: OrbitSpacing.two),
@@ -514,6 +512,7 @@ class _PdfViewState extends ConsumerState<PdfView> {
     final depth = entry.depth > 6 ? 6 : entry.depth;
     return InkWell(
       key: ValueKey('pdf-outline-item-$index'),
+      borderRadius: BorderRadius.circular(OrbitRadii.small),
       onTap: dest == null
           ? null
           : () {
@@ -525,9 +524,9 @@ class _PdfViewState extends ConsumerState<PdfView> {
       child: Padding(
         padding: EdgeInsets.fromLTRB(
           OrbitSpacing.four + depth * 12.0,
-          OrbitSpacing.two,
+          OrbitSpacing.two + 2,
           OrbitSpacing.four,
-          OrbitSpacing.two,
+          OrbitSpacing.two + 2,
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -613,63 +612,79 @@ class _PdfViewState extends ConsumerState<PdfView> {
   }
 
   Widget _loading() {
-    return Center(
-      child: Semantics(
-        label: context.l10n.pdfOpening,
-        child: const OrbitLoadingBlock(),
+    return ColoredBox(
+      color: OrbitColors.settingsBackground,
+      child: Center(
+        child: Semantics(
+          label: context.l10n.pdfOpening,
+          child: const OrbitLoadingBlock(),
+        ),
       ),
     );
   }
 
   Widget _error(BuildContext context) {
     final l10n = context.l10n;
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(
-          OrbitSpacing.six,
-          108,
-          OrbitSpacing.six,
-          OrbitSpacing.six,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 76,
-              height: 76,
-              decoration: BoxDecoration(
-                color: OrbitColors.surface,
-                shape: BoxShape.circle,
-                border: Border.all(color: OrbitColors.hairline),
+    return ColoredBox(
+      color: OrbitColors.settingsBackground,
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            OrbitSpacing.six,
+            108,
+            OrbitSpacing.six,
+            OrbitSpacing.six,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 76,
+                height: 76,
+                decoration: BoxDecoration(
+                  color: OrbitColors.settingsSubtleButton,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: OrbitColors.settingsCardBorder),
+                ),
+                child: OrbitIcon(
+                  OrbitGlyph.file,
+                  size: 32,
+                  color: OrbitColors.textSecondary,
+                ),
               ),
-              child: OrbitIcon(
-                OrbitGlyph.file,
-                size: 32,
-                color: OrbitColors.textSecondary,
+              const SizedBox(height: OrbitSpacing.four),
+              Text(
+                l10n.pdfOpenFailedTitle,
+                key: const ValueKey('pdf-error'),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: OrbitColors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
               ),
-            ),
-            const SizedBox(height: OrbitSpacing.four),
-            Text(
-              l10n.pdfOpenFailedTitle,
-              key: const ValueKey('pdf-error'),
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: OrbitSpacing.one),
-            Text(
-              _passwordError
-                  ? l10n.pdfPasswordNeededBody
-                  : l10n.viewerFileStillSafeInVault,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: OrbitSpacing.four),
-            OutlinedButton(
-              key: const ValueKey('pdf-retry'),
-              onPressed: () => _open(retry: true),
-              child: Text(l10n.actionRetry),
-            ),
-          ],
+              const SizedBox(height: OrbitSpacing.one),
+              Text(
+                _passwordError
+                    ? l10n.pdfPasswordNeededBody
+                    : l10n.viewerFileStillSafeInVault,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: OrbitColors.textSecondary,
+                    ),
+              ),
+              const SizedBox(height: OrbitSpacing.four),
+              OutlinedButton(
+                key: const ValueKey('pdf-retry'),
+                onPressed: () => _open(retry: true),
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: OrbitColors.settingsSubtleButton,
+                  side: BorderSide(color: OrbitColors.settingsCardBorder),
+                  shape: const StadiumBorder(),
+                ),
+                child: Text(l10n.actionRetry),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -679,7 +694,7 @@ class _PdfViewState extends ConsumerState<PdfView> {
     final documentRef = _documentRef;
     if (_document == null || documentRef == null) return _loading();
     return ColoredBox(
-      color: OrbitColors.background,
+      color: OrbitColors.settingsBackground,
       child: Stack(
         children: [
           Positioned.fill(
@@ -718,7 +733,7 @@ class _PdfViewState extends ConsumerState<PdfView> {
       initialPageNumber: _rememberedPage,
       params: PdfViewerParams(
         margin: 16,
-        backgroundColor: OrbitColors.surface,
+        backgroundColor: OrbitColors.settingsWell,
         maxScale: 8,
         enableTextSelection: true,
         maxImageBytesCachedOnMemory: _maxPdfImageCacheBytes,
@@ -763,14 +778,27 @@ class _PdfViewState extends ConsumerState<PdfView> {
   Widget _searchPanel(BuildContext context) {
     final l10n = context.l10n;
     final hasMatches = _textSearcher.matches.isNotEmpty;
+    final inputBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(OrbitRadii.medium),
+      borderSide: BorderSide(color: OrbitColors.settingsCardBorder),
+    );
     return Material(
       key: const ValueKey('pdf-search-panel'),
-      color: OrbitColors.surfaceRaised,
-      elevation: 3,
-      shadowColor: Colors.black.withOpacity(0.2),
-      borderRadius: BorderRadius.circular(OrbitRadii.medium),
+      color: OrbitColors.settingsCard,
+      elevation: OrbitColors.isDark ? 0 : 2,
+      shadowColor: Colors.black.withOpacity(0.12),
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(OrbitRadii.large),
+        side: BorderSide(color: OrbitColors.settingsCardBorder),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(OrbitSpacing.two),
+        padding: const EdgeInsets.fromLTRB(
+          OrbitSpacing.three,
+          OrbitSpacing.two,
+          OrbitSpacing.two,
+          OrbitSpacing.two,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -787,9 +815,18 @@ class _PdfViewState extends ConsumerState<PdfView> {
                     onSubmitted: (_) => _goToNextMatch(),
                     decoration: InputDecoration(
                       isDense: true,
+                      filled: true,
+                      fillColor: OrbitColors.settingsWell,
                       hintText: l10n.pdfSearchHint,
                       prefixIcon: const OrbitIcon(OrbitGlyph.search),
-                      border: const OutlineInputBorder(),
+                      border: inputBorder,
+                      enabledBorder: inputBorder,
+                      focusedBorder: inputBorder.copyWith(
+                        borderSide: BorderSide(
+                          color: OrbitColors.accent,
+                          width: 1.5,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -815,8 +852,8 @@ class _PdfViewState extends ConsumerState<PdfView> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
-                OrbitSpacing.two,
                 OrbitSpacing.one,
+                OrbitSpacing.one + 2,
                 OrbitSpacing.two,
                 0,
               ),
@@ -830,9 +867,11 @@ class _PdfViewState extends ConsumerState<PdfView> {
                         key: const ValueKey('pdf-search-count'),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: OrbitColors.textSecondary,
-                            ),
+                        style: orbitTabularStyle(
+                          Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: OrbitColors.textSecondary,
+                              ),
+                        ),
                       ),
                     ),
                   ),
@@ -870,18 +909,19 @@ class _PdfViewState extends ConsumerState<PdfView> {
             key: const ValueKey('pdf-controls'),
             constraints: const BoxConstraints(maxWidth: 560),
             padding: const EdgeInsets.symmetric(
-              horizontal: OrbitSpacing.one,
+              horizontal: OrbitSpacing.two,
               vertical: OrbitSpacing.one,
             ),
             decoration: BoxDecoration(
-              color: OrbitColors.surfaceRaised,
+              color: OrbitColors.settingsCard,
               borderRadius: BorderRadius.circular(OrbitRadii.full),
-              border: Border.all(color: OrbitColors.hairline),
+              border: Border.all(color: OrbitColors.settingsCardBorder),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.08),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
+                  color: Colors.black
+                      .withOpacity(OrbitColors.isDark ? 0.36 : 0.08),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
                 ),
               ],
             ),
@@ -897,23 +937,32 @@ class _PdfViewState extends ConsumerState<PdfView> {
                 ),
                 Tooltip(
                   message: l10n.pdfGoToPage,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(OrbitRadii.small),
-                    onTap: _showPageJumpDialog,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: OrbitSpacing.two,
-                        vertical: OrbitSpacing.one,
-                      ),
-                      child: Text(
-                        l10n.pdfPageIndicator(_page, _pagesCount),
-                        key: const ValueKey('pdf-page-indicator'),
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                              color: OrbitColors.textPrimary,
-                            ),
+                  child: Material(
+                    color: OrbitColors.settingsSubtleButton,
+                    shape: StadiumBorder(
+                      side: BorderSide(color: OrbitColors.settingsCardBorder),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: _showPageJumpDialog,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: OrbitSpacing.three,
+                          vertical: OrbitSpacing.one + 2,
+                        ),
+                        child: Text(
+                          l10n.pdfPageIndicator(_page, _pagesCount),
+                          key: const ValueKey('pdf-page-indicator'),
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: orbitTabularStyle(
+                            Theme.of(context).textTheme.labelLarge?.copyWith(
+                                  color: OrbitColors.textPrimary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -1023,6 +1072,8 @@ class _PdfPasswordDialogState extends State<_PdfPasswordDialog> {
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _submit(),
               decoration: InputDecoration(
+                filled: true,
+                fillColor: OrbitColors.settingsWell,
                 labelText: l10n.telegramPasswordLabel,
                 suffixIcon: IconButton(
                   tooltip:
@@ -1116,7 +1167,14 @@ class _PdfPageJumpDialogState extends State<_PdfPageJumpDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l10n.pdfPageIndicator(widget.page, widget.pageCount)),
+            Text(
+              l10n.pdfPageIndicator(widget.page, widget.pageCount),
+              style: orbitTabularStyle(
+                Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: OrbitColors.textSecondary,
+                    ),
+              ),
+            ),
             const SizedBox(height: OrbitSpacing.three),
             TextField(
               key: const ValueKey('pdf-page-jump-field'),
@@ -1126,7 +1184,10 @@ class _PdfPageJumpDialogState extends State<_PdfPageJumpDialog> {
               keyboardType: TextInputType.number,
               textInputAction: TextInputAction.go,
               onSubmitted: (_) => _submit(),
+              style: orbitTabularStyle(Theme.of(context).textTheme.bodyLarge),
               decoration: InputDecoration(
+                filled: true,
+                fillColor: OrbitColors.settingsWell,
                 labelText: l10n.pdfPageNumberLabel,
                 errorText: _error,
               ),

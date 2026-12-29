@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -1553,6 +1555,302 @@ void main() {
       );
       expect(pagesRequested, 3);
       expect(result, ['1001', '1002', '1003']);
+    });
+
+    test('downloadRange decodes TransferableTypedData, Uint8List, and base64',
+        () async {
+      final rawBytes = Uint8List.fromList([1, 2, 3, 4, 5]);
+      final paddedBase64 = base64Encode(rawBytes);
+      expect(paddedBase64, endsWith('='));
+      final unpaddedBase64 = paddedBase64.replaceAll('=', '');
+      final cases = <(String, Object)>[
+        ('transferable', TransferableTypedData.fromList([rawBytes])),
+        ('uint8list', rawBytes),
+        ('base64-padded', paddedBase64),
+        ('base64-unpadded', unpaddedBase64),
+      ];
+      for (final (label, data) in cases) {
+        final harness = _Harness.make((request) {
+          switch (request['@type']) {
+            case 'getRemoteFile':
+              return [_file(id: 91, remoteId: label, size: rawBytes.length)];
+            case 'downloadFile':
+              return [
+                _file(
+                  id: 91,
+                  size: rawBytes.length,
+                  prefix: rawBytes.length,
+                  downloadingDone: true,
+                ),
+              ];
+            case 'readFilePart':
+              return [
+                {'@type': 'filePart', 'data': data},
+              ];
+            default:
+              return const [];
+          }
+        });
+        addTearDown(harness.dispose);
+        final result = await harness.gateway.downloadRange(
+          label,
+          0,
+          rawBytes.length,
+        );
+        expect(result, rawBytes, reason: label);
+      }
+    });
+
+    test('downloadRange wakes immediately on updateFile instead of polling',
+        () async {
+      final stored = [11, 22, 33, 44];
+      final transport = _FakeTransport(responder: (request) {
+        switch (request['@type']) {
+          case 'getRemoteFile':
+            return [_file(id: 55, remoteId: 'fast-wake', size: 4)];
+          case 'downloadFile':
+            return [_file(id: 55, size: 4, downloadingActive: true)];
+          case 'getFileDownloadedPrefixSize':
+            return [
+              {'@type': 'fileDownloadedPrefixSize', 'size': 0},
+            ];
+          case 'readFilePart':
+            return [_filePart(stored)];
+          case 'cancelDownloadFile':
+            return [
+              {'@type': 'ok'}
+            ];
+          default:
+            return const [];
+        }
+      });
+      final router = UpdateRouter(
+        const Stream<Map<String, dynamic>>.empty(),
+        sender: (request) => transport.send(jsonEncode(request)),
+      );
+      transport.router = router;
+      final tempDir = Directory.systemTemp.createTempSync('orbit-tdlib-wake-');
+      addTearDown(() async {
+        await router.close();
+        if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+      });
+      final gateway = TdlibGateway(
+        router: router,
+        vaultId: _vaultId,
+        metadataKey: _key,
+        tempDirectory: tempDir,
+        blockInfoFor: _blockInfo,
+        vaultChatId: '$_chatId',
+        // Deliberately huge poll interval so passing fast proves event wake.
+        pollInterval: const Duration(seconds: 2),
+        downloadTimeout: const Duration(seconds: 5),
+      );
+
+      final stopwatch = Stopwatch()..start();
+      final downloadFuture = gateway.downloadRange('fast-wake', 0, 4);
+      Timer(const Duration(milliseconds: 15), () {
+        router.handleDecoded(
+          _updateFile(
+            _file(
+              id: 55,
+              size: 4,
+              downloadOffset: 0,
+              prefix: 4,
+              downloadingActive: true,
+            ),
+          ),
+        );
+      });
+      final bytes = await downloadFuture;
+      stopwatch.stop();
+      expect(bytes, stored);
+      expect(stopwatch.elapsed, lessThan(const Duration(milliseconds: 500)));
+      expect(
+        transport.requestsOfType('getFileDownloadedPrefixSize'),
+        hasLength(1),
+      );
+    });
+
+    test('downloadRange extends deadline while prefix makes forward progress',
+        () async {
+      final stored = [10, 20, 30, 40];
+      final transport = _FakeTransport(responder: (request) {
+        switch (request['@type']) {
+          case 'getRemoteFile':
+            return [_file(id: 66, remoteId: 'slow-progress', size: 4)];
+          case 'downloadFile':
+            return [
+              _file(
+                id: 66,
+                size: 4,
+                downloadOffset: 0,
+                prefix: 0,
+                downloadingActive: true,
+              ),
+            ];
+          case 'getFileDownloadedPrefixSize':
+            return [
+              {'@type': 'fileDownloadedPrefixSize', 'size': 0},
+            ];
+          case 'readFilePart':
+            return [_filePart(stored)];
+          case 'cancelDownloadFile':
+            return [
+              {'@type': 'ok'},
+            ];
+          default:
+            return const [];
+        }
+      });
+      final router = UpdateRouter(
+        const Stream<Map<String, dynamic>>.empty(),
+        sender: (request) => transport.send(jsonEncode(request)),
+      );
+      transport.router = router;
+      final tempDir = Directory.systemTemp.createTempSync('orbit-tdlib-prog-');
+      addTearDown(() async {
+        await router.close();
+        if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+      });
+      final gateway = TdlibGateway(
+        router: router,
+        vaultId: _vaultId,
+        metadataKey: _key,
+        tempDirectory: tempDir,
+        blockInfoFor: _blockInfo,
+        vaultChatId: '$_chatId',
+        pollInterval: const Duration(milliseconds: 20),
+        downloadTimeout: const Duration(milliseconds: 120),
+      );
+
+      final sw = Stopwatch()..start();
+      final downloadFuture = gateway.downloadRange('slow-progress', 0, 4);
+      final timers = <Timer>[
+        for (var step = 1; step <= 4; step++)
+          Timer(Duration(milliseconds: step * 65), () {
+            router.handleDecoded(
+              _updateFile(
+                _file(
+                  id: 66,
+                  size: 4,
+                  downloadOffset: 0,
+                  prefix: step,
+                  downloadingActive: true,
+                ),
+              ),
+            );
+          }),
+      ];
+      addTearDown(() {
+        for (final timer in timers) {
+          timer.cancel();
+        }
+      });
+
+      final bytes = await downloadFuture;
+      sw.stop();
+      expect(bytes, stored);
+      expect(sw.elapsed, greaterThan(const Duration(milliseconds: 180)));
+    });
+
+    test(
+        'displaced concurrent download re-issues downloadFile once and recovers',
+        () async {
+      final stored = [0, 1, 2, 3, 4, 5, 6, 7];
+      final downloadOffsets = <int>[];
+      var readCount = 0;
+      var secondFinished = false;
+      final pendingReads = <Map<String, dynamic>>[];
+      final transport = _FakeTransport();
+      final router = UpdateRouter(
+        const Stream<Map<String, dynamic>>.empty(),
+        sender: (request) => transport.send(jsonEncode(request)),
+      );
+      transport.router = router;
+      transport.responder = (request) {
+        switch (request['@type']) {
+          case 'getRemoteFile':
+            return [_file(id: 71, remoteId: 'displaced-remote', size: 8)];
+          case 'downloadFile':
+            final offset = request['offset'] as int;
+            downloadOffsets.add(offset);
+            final reissuedFirst = offset == 0 && secondFinished;
+            return [
+              _file(
+                id: 71,
+                size: 8,
+                downloadOffset: offset,
+                prefix: reissuedFirst ? 4 : (offset == 4 ? 4 : 0),
+                downloadingActive: true,
+              ),
+            ];
+          case 'getFileDownloadedPrefixSize':
+            final offset = request['offset'] as int;
+            final size = offset == 4
+                ? 4
+                : (secondFinished &&
+                        downloadOffsets.where((o) => o == 0).length >= 2
+                    ? 4
+                    : 0);
+            return [
+              {'@type': 'fileDownloadedPrefixSize', 'size': size},
+            ];
+          case 'readFilePart':
+            readCount++;
+            pendingReads.add(request);
+            return const [];
+          case 'cancelDownloadFile':
+            return [
+              {'@type': 'ok'},
+            ];
+          default:
+            return const [];
+        }
+      };
+      final tempDir = Directory.systemTemp.createTempSync('orbit-tdlib-disp-');
+      addTearDown(() async {
+        await router.close();
+        if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+      });
+      final gateway = TdlibGateway(
+        router: router,
+        vaultId: _vaultId,
+        metadataKey: _key,
+        tempDirectory: tempDir,
+        blockInfoFor: _blockInfo,
+        vaultChatId: '$_chatId',
+        pollInterval: const Duration(milliseconds: 10),
+        downloadTimeout: const Duration(milliseconds: 250),
+      );
+
+      final first = gateway.downloadRange('displaced-remote', 0, 4);
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      final second = gateway.downloadRange('displaced-remote', 4, 4);
+      for (var i = 0; i < 50 && readCount < 1; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      expect(readCount, 1);
+      // Let first observe concurrency before second completes.
+      await Future<void>.delayed(const Duration(milliseconds: 25));
+
+      secondFinished = true;
+      router.handleDecoded({
+        ..._filePart(stored.sublist(4, 8)),
+        '@extra': pendingReads[0]['@extra'],
+      });
+      expect(await second, [4, 5, 6, 7]);
+
+      for (var i = 0; i < 50 && readCount < 2; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      expect(readCount, 2);
+      router.handleDecoded({
+        ..._filePart(stored.sublist(0, 4)),
+        '@extra': pendingReads[1]['@extra'],
+      });
+      expect(await first, [0, 1, 2, 3]);
+      expect(downloadOffsets.where((o) => o == 0), hasLength(2));
+      expect(downloadOffsets.where((o) => o == 4), hasLength(1));
     });
   });
 }

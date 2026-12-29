@@ -512,6 +512,10 @@
   "searchEmptyTitle": "Search your vault",
   "searchEmptyBody": "Type a name to search. Matching stays on this phone.",
   "searchRecent": "Recent searches",
+  "searchSuggestionsTitle": "You might be looking for",
+  "searchFiltersTitle": "Filters",
+  "searchByNameOnly": "Search by name only",
+  "utilitiesTitle": "Utilities",
   "searchFailedTitle": "Could not search.",
   "searchFailedBody": "Try again in a moment.",
   "searchNoMatchesTitle": "No matches.",
@@ -860,7 +864,7 @@
   "actionOpenWith": "Open with",
   "actionHistory": "History",
   "actionFavorite": "Favorite",
-  "actionHide": "Hide",
+  "actionHide": "Archive",
   "actionCompress": "Compress",
   "actionSelectAll": "Select all",
   "actionClearAll": "Clear all",
@@ -897,10 +901,10 @@
   "sidebarQuickAccess": "QUICK ACCESS",
   "favoritesTitle": "Favorites",
   "sidebarCategories": "Categories",
-  "hiddenItemsTitle": "Hidden items",
+  "hiddenItemsTitle": "Archive",
   "storageTitle": "Storage",
   "sidebarRecentFolders": "Recent folders",
-  "hiddenItemShown": "{name} is shown in the library again.",
+  "hiddenItemShown": "{name} is back in the library.",
   "@hiddenItemShown": {
     "placeholders": {
       "name": {
@@ -908,14 +912,14 @@
       }
     }
   },
-  "hiddenUnhideFailed": "Could not unhide that item.",
-  "hiddenEmptyTitle": "No hidden items",
-  "hiddenEmptyBody": "Items you hide from the library are listed here.",
+  "hiddenUnhideFailed": "Could not restore that item from Archive.",
+  "hiddenEmptyTitle": "Archive is empty",
+  "hiddenEmptyBody": "Items you move to Archive from the library are listed here.",
   "favoritesEmptyTitle": "No favorites yet",
   "favoritesEmptyBody": "Star files and folders to find them here.",
-  "hiddenUnhideButton": "Unhide",
-  "hiddenItemSubtitle": "Hidden from library",
-  "libraryHideFromLibrary": "Hide from library",
+  "hiddenUnhideButton": "Unarchive",
+  "hiddenItemSubtitle": "Archived",
+  "libraryHideFromLibrary": "Move to Archive",
   "historyOpFolderCreated": "Folder created",
   "historyOpVersionAdded": "Version added",
   "historyOpFileAdded": "File added",
@@ -990,8 +994,8 @@
       }
     }
   },
-  "hiddenFromLibrary": "Hidden from library.",
-  "hiddenCountItems": "Hidden {count} items from library.",
+  "hiddenFromLibrary": "Moved to Archive.",
+  "hiddenCountItems": "Moved {count} items to Archive.",
   "@hiddenCountItems": {
     "placeholders": {
       "count": {
@@ -999,7 +1003,7 @@
       }
     }
   },
-  "libraryHideFailed": "Could not hide that item.",
+  "libraryHideFailed": "Could not move that item to Archive.",
   "favoriteAdded": "Added to favorites.",
   "favoriteRemoved": "Removed from favorites.",
   "favoriteUpdateFailed": "Could not update favorites.",
@@ -1461,6 +1465,26 @@
   "settingsLockImmediately": "Immediately",
   "settingsLockOneMinute": "1 minute",
   "settingsLockFiveMinutes": "5 minutes",
+  "settingsDataPrivacySection": "Data & privacy",
+  "settingsColorSchemeLabel": "Color scheme",
+  "settingsAccentLabel": "Accent",
+  "settingsAccentOrbitBlue": "Orbit blue",
+  "settingsAccentDynamic": "Dynamic",
+  "settingsOpenSourceSection": "Open source & legal",
+  "settingsSecurityLockOn": "On",
+  "settingsSecurityLockOff": "Off",
+  "settingsBackupStatusConnected": "Telegram",
+  "settingsBackupStatusWifi": "Wi-Fi",
+  "settingsBackupStatusLocal": "Local",
+  "settingsOcrShortSubtitle": "Recognize text in photos and PDFs on this phone. Nothing leaves your device.",
+  "settingsVersionLabel": "Version {version}",
+  "@settingsVersionLabel": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "librarySortTooltip": "Sort",
   "librarySortDate": "Date",
   "librarySortAscending": "Ascending",
@@ -1477,6 +1501,57 @@
     "placeholders": {
       "date": {
         "type": "String"
+      }
+    }
+  },
+  "homeFoldersTitle": "Folders",
+  "welcomeSlide2Title": "Your cloud. Zero middlemen.",
+  "welcomeSlide2Body": "Files live in your own private Telegram channel, encrypted before they ever leave your phone.",
+  "welcomeSlide3Title": "Only you hold the key",
+  "welcomeSlide3Body": "Save your 24 words once to open your vault on any phone. Nobody else can reset them.",
+  "welcomeSlideIndicator": "Slide {current} of {total}",
+  "@welcomeSlideIndicator": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "transfersSummaryLive": "{active}/{total} live",
+  "@transfersSummaryLive": {
+    "placeholders": {
+      "active": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "transfersSummaryQueued": "{count} queued",
+  "@transfersSummaryQueued": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "transfersSummaryIssue": "{count, plural, =1{1 issue} other{{count} issues}}",
+  "@transfersSummaryIssue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "transfersSummaryDone": "{count} done",
+  "@transfersSummaryDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   },

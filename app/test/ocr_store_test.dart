@@ -70,7 +70,7 @@ Future<({OrbitDatabase db, VaultService service})> _vault() async {
 void main() {
   ensureHostSqlCipherForTests();
 
-  test('schema v4 migrates to v6 with OCR and tag tables', () async {
+  test('schema v4 migrates to v7 with OCR and tag tables', () async {
     final dir = await Directory.systemTemp.createTemp('orbit-ocr-mig-');
     addTearDown(() => dir.delete(recursive: true));
     final file = File('${dir.path}/orbit.sqlite');
@@ -90,7 +90,7 @@ void main() {
     raw.dispose();
 
     final migrated = OrbitDatabase(NativeDatabase(file));
-    expect(migrated.schemaVersion, 6);
+    expect(migrated.schemaVersion, 7);
     expect(
       (await migrated.childrenOf(null)).map((row) => row.name),
       ['scan.png'],
@@ -113,7 +113,7 @@ void main() {
     final version =
         check.select('PRAGMA user_version').single.values.first as int;
     check.dispose();
-    expect(version, 6);
+    expect(version, 7);
   });
 
   test('saveOcr and tags round trip, normalize, and cap', () async {

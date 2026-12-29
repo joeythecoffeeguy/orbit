@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:collection';
-import 'dart:io' show Platform;
+import 'dart:io' show File, Platform;
 import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -102,7 +102,9 @@ abstract class PdfThumbnailRenderer {
 /// pdfrx runs PDFium work on its background worker, so its lifecycle stays on
 /// the root isolate.
 class PdfrxThumbnailRenderer implements PdfThumbnailRenderer {
-  const PdfrxThumbnailRenderer();
+  const PdfrxThumbnailRenderer({this.taskRunner});
+
+  final ThumbnailTaskRunner? taskRunner;
 
   @override
   Future<ThumbnailEntry?> render(Uint8List bytes, String name) async {
@@ -131,18 +133,14 @@ class PdfrxThumbnailRenderer implements PdfThumbnailRenderer {
       final pixels = rendered.pixels;
       if (pixels.length < width * height * 4) return null;
       final rgba = _pdfPixelsToRgba(pixels, width, height, rendered.format);
-      final image = img.Image.fromBytes(
-        width: width,
-        height: height,
-        bytes: rgba.buffer,
-        bytesOffset: rgba.offsetInBytes,
-        numChannels: 4,
-        order: img.ChannelOrder.rgba,
-      );
-      return ThumbnailEntry(
-        color: averageColorOf(rgba, width, height),
-        jpegBytes: img.encodeJpg(image, quality: 75),
-      );
+      final runner = taskRunner ?? runThumbnailTaskInline;
+      try {
+        return await runner(
+          () async => _encodeRgbaJpegEntry(rgba, width, height),
+        );
+      } on Object {
+        return _encodeRgbaJpegEntry(rgba, width, height);
+      }
     } on Object {
       return null;
     } finally {
@@ -160,6 +158,21 @@ class PdfrxThumbnailRenderer implements PdfThumbnailRenderer {
       }
     }
   }
+}
+
+ThumbnailEntry _encodeRgbaJpegEntry(Uint8List rgba, int width, int height) {
+  final image = img.Image.fromBytes(
+    width: width,
+    height: height,
+    bytes: rgba.buffer,
+    bytesOffset: rgba.offsetInBytes,
+    numChannels: 4,
+    order: img.ChannelOrder.rgba,
+  );
+  return ThumbnailEntry(
+    color: averageColorOf(rgba, width, height),
+    jpegBytes: img.encodeJpg(image, quality: 75),
+  );
 }
 
 Uint8List _pdfPixelsToRgba(
@@ -184,7 +197,10 @@ Uint8List _pdfPixelsToRgba(
 }
 
 /// Decodes raster image bytes at 256 px using the Flutter image codec.
-Future<ThumbnailEntry?> decodeImageThumbnail(Uint8List bytes) async {
+Future<ThumbnailEntry?> decodeImageThumbnail(
+  Uint8List bytes, {
+  ThumbnailTaskRunner? taskRunner,
+}) async {
   final codec = await ui.instantiateImageCodec(
     bytes,
     targetWidth: thumbnailTargetSize,
@@ -195,18 +211,17 @@ Future<ThumbnailEntry?> decodeImageThumbnail(Uint8List bytes) async {
     image = frame.image;
     final rgba = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
     if (rgba == null) return null;
-    final raw = rgba.buffer.asUint8List(rgba.offsetInBytes, rgba.lengthInBytes);
-    final decoded = img.Image.fromBytes(
-      width: image.width,
-      height: image.height,
-      bytes: rgba.buffer,
-      bytesOffset: rgba.offsetInBytes,
-      numChannels: 4,
+    final width = image.width;
+    final height = image.height;
+    final raw = Uint8List.fromList(
+      rgba.buffer.asUint8List(rgba.offsetInBytes, rgba.lengthInBytes),
     );
-    return ThumbnailEntry(
-      color: averageColorOf(raw, image.width, image.height),
-      jpegBytes: img.encodeJpg(decoded, quality: 75),
-    );
+    final runner = taskRunner ?? runThumbnailTaskInline;
+    try {
+      return await runner(() async => _encodeRgbaJpegEntry(raw, width, height));
+    } on Object {
+      return _encodeRgbaJpegEntry(raw, width, height);
+    }
   } finally {
     image?.dispose();
     codec.dispose();
@@ -226,21 +241,23 @@ class ThumbnailGenerator {
     int maxConcurrency = 2,
   })  : _mediaExtractor = mediaExtractor ?? MediaThumbnailBridge(),
         _mediaEnabled = mediaExtractor != null || Platform.isAndroid,
-        _imageDecoder = imageDecoder ?? decodeImageThumbnail,
-        _pdfRenderer = pdfRenderer ?? const PdfrxThumbnailRenderer(),
         _taskRunner = taskRunner ?? runThumbnailTaskInIsolate,
         _maxConcurrency = maxConcurrency < 1 ? 1 : maxConcurrency {
     if (maxSourceBytes < 0) {
       throw ArgumentError.value(
           maxSourceBytes, 'maxSourceBytes', 'must be >= 0');
     }
+    _imageDecoder = imageDecoder ??
+        (bytes) => decodeImageThumbnail(bytes, taskRunner: _taskRunner);
+    _pdfRenderer =
+        pdfRenderer ?? PdfrxThumbnailRenderer(taskRunner: _taskRunner);
   }
 
   final int maxSourceBytes;
   final MediaThumbnailExtractor _mediaExtractor;
   final bool _mediaEnabled;
-  final ThumbnailImageDecoder _imageDecoder;
-  final PdfThumbnailRenderer _pdfRenderer;
+  late final ThumbnailImageDecoder _imageDecoder;
+  late final PdfThumbnailRenderer _pdfRenderer;
   final ThumbnailTaskRunner _taskRunner;
   final int _maxConcurrency;
   final Map<String, Future<ThumbnailEntry?>> _inFlight = {};
@@ -248,10 +265,40 @@ class ThumbnailGenerator {
   final Queue<Completer<void>> _waiters = Queue<Completer<void>>();
   int _active = 0;
 
-  /// Clears negative entries for [nodeId], e.g. after a rename changes kind.
+  /// Clears negative and in-flight entries for [nodeId], e.g. after a rename
+  /// changes kind.
   void invalidateNode(String nodeId) {
+    _inFlight.remove(nodeId);
     final prefix = '$nodeId:';
     _failures.removeWhere((key, _) => key.startsWith(prefix));
+  }
+
+  /// Generates an image thumbnail directly from a plaintext [file] on disk
+  /// without decrypting from the gateway. Returns `null` for non-image files,
+  /// oversized files, or on any failure.
+  Future<ThumbnailEntry?> generateFromPlaintextFile({
+    required String name,
+    required File file,
+  }) async {
+    if (thumbnailKindForName(name) != ThumbnailKind.image) return null;
+    try {
+      final length = await file.length();
+      if (length <= 0 || length > maxSourceBytes) return null;
+      if (_mediaEnabled) {
+        try {
+          final native =
+              await _mediaExtractor.extractImageThumbnail(path: file.path);
+          if (native != null) return native;
+        } on Object {
+          // Fall through to the Dart codec decode path.
+        }
+      }
+      final bytes = await file.readAsBytes();
+      if (bytes.isEmpty || bytes.length > maxSourceBytes) return null;
+      return await _imageDecoder(bytes);
+    } on Object {
+      return null;
+    }
   }
 
   Future<ThumbnailEntry?> generate(ThumbnailRequest request) {
@@ -309,6 +356,15 @@ class ThumbnailGenerator {
     }
     if (bytes.length > maxSourceBytes) {
       return _cover(request.name, ThumbnailKind.image);
+    }
+    if (_mediaEnabled) {
+      try {
+        final native =
+            await _mediaExtractor.extractImageThumbnail(bytes: bytes);
+        if (native != null) return native;
+      } on Object {
+        // Fall through to the Dart codec decode path.
+      }
     }
     try {
       final entry = await _imageDecoder(bytes);
@@ -442,7 +498,8 @@ class ThumbnailGenerator {
 
   void _release() {
     if (_waiters.isNotEmpty) {
-      _waiters.removeFirst().complete();
+      // Serve the most recently requested (visible) tile first.
+      _waiters.removeLast().complete();
     } else {
       _active--;
     }
@@ -785,7 +842,6 @@ ThumbnailEntry _audioCoverEntry(String name) {
     thickness: 12,
     antialias: true,
   );
-  _drawCornerBadge(image, thumbnailBadgeFor(name));
   return _entryFromImage(image);
 }
 
@@ -808,21 +864,7 @@ ThumbnailEntry _videoCoverEntry(String name) {
     ],
     color: img.ColorRgba8(255, 255, 255, 235),
   );
-  _drawCornerBadge(image, thumbnailBadgeFor(name));
   return _entryFromImage(image);
-}
-
-void _drawCornerBadge(img.Image image, String badge) {
-  final font = _badgeFont(badge, maxWidth: 120);
-  _drawBadgePill(
-    image,
-    badge,
-    x: 18,
-    y: 18,
-    maxWidth: 120,
-    font: font,
-    background: img.ColorRgba8(0, 0, 0, 110),
-  );
 }
 
 void _drawBadgePill(

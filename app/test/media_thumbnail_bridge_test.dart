@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit/vault/media_thumbnail_bridge.dart';
+import 'package:orbit/vault/thumbnail_cache.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -149,4 +150,80 @@ void main() {
     expect(timedOut, isNull);
     pending.complete(null);
   });
+
+  test('default MediaThumbnailExtractor.extractImageThumbnail returns null',
+      () async {
+    final extractor = _DefaultExtractor();
+    expect(
+      await extractor.extractImageThumbnail(path: '/data/user/0/app/img.jpg'),
+      isNull,
+    );
+    expect(
+      await extractor.extractImageThumbnail(bytes: Uint8List.fromList([1, 2])),
+      isNull,
+    );
+  });
+
+  test('imageThumbnail sends path or bounded bytes over the channel', () async {
+    final jpeg = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xD9]);
+    handler = (call) async => <String, Object?>{
+          'jpeg': jpeg,
+          'color': <int>[1, 2, 3],
+        };
+    final bridge = MediaThumbnailBridge();
+
+    final fromPath =
+        await bridge.extractImageThumbnail(path: '/app/cache/photo.jpg');
+    expect(fromPath, isNotNull);
+    expect(fromPath!.jpegBytes, jpeg);
+    expect(calls.last.method, 'imageThumbnail');
+    expect(calls.last.arguments, <String, Object?>{
+      'path': '/app/cache/photo.jpg',
+    });
+
+    final sourceBytes = Uint8List.fromList([9, 8, 7]);
+    final fromBytes = await bridge.extractImageThumbnail(bytes: sourceBytes);
+    expect(fromBytes, isNotNull);
+    expect(calls.last.method, 'imageThumbnail');
+    expect(calls.last.arguments, <String, Object?>{'bytes': sourceBytes});
+  });
+
+  test('imageThumbnail rejects empty or oversized inputs without channel call',
+      () async {
+    final bridge = MediaThumbnailBridge();
+    expect(await bridge.extractImageThumbnail(), isNull);
+    expect(await bridge.extractImageThumbnail(path: ''), isNull);
+    expect(await bridge.extractImageThumbnail(bytes: Uint8List(0)), isNull);
+    expect(
+      await bridge.extractImageThumbnail(
+        bytes: Uint8List(maxImageThumbnailSourceBytes + 1),
+      ),
+      isNull,
+    );
+    expect(calls, isEmpty);
+  });
+
+  test('imageThumbnail handles platform errors and timeouts as null', () async {
+    final bridge = MediaThumbnailBridge(
+      timeout: const Duration(milliseconds: 40),
+    );
+    handler = (call) async => throw PlatformException(code: 'bad_path');
+    expect(await bridge.extractImageThumbnail(path: '/outside/a.jpg'), isNull);
+
+    final pending = Completer<Object?>();
+    handler = (call) => pending.future;
+    expect(
+      await bridge.extractImageThumbnail(path: '/app/cache/slow.jpg'),
+      isNull,
+    );
+    pending.complete(null);
+  });
+}
+
+class _DefaultExtractor extends MediaThumbnailExtractor {
+  @override
+  Future<ThumbnailEntry?> extractVideoFrame(String url) async => null;
+
+  @override
+  Future<ThumbnailEntry?> extractAudioArtwork(String url) async => null;
 }

@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/l10n.dart';
 import '../main.dart';
-import '../ui/components.dart';
+import '../ui/clean_surfaces.dart';
 import '../ui/format.dart';
 import '../ui/orbit_feedback.dart';
 import '../ui/orbit_icons.dart';
@@ -125,6 +125,7 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     final l10n = context.l10n;
     final report = _report;
     final total = report?.parts.length ?? 0;
@@ -137,191 +138,207 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
           ];
     final fraction = total == 0 ? 0.0 : verified / total;
     final percent = total == 0 ? null : (fraction * 100).round();
-    return Scaffold(
-      backgroundColor: OrbitColors.background,
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final inset = constraints.maxWidth > 720
-                ? (constraints.maxWidth - 720) / 2
-                : 0.0;
-            return ListView(
-              padding: EdgeInsets.fromLTRB(inset, 0, inset, OrbitSpacing.eight),
-              children: [
-                PageTitle(
-                  l10n.settingsHealthTitle,
-                  onBack: () => Navigator.of(context).maybePop(),
+    return CleanPageScaffold(
+      title: l10n.settingsHealthTitle,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final inset = cleanContentInset(constraints.maxWidth);
+          final hPad = EdgeInsets.symmetric(
+            horizontal: OrbitSpacing.page + inset,
+          );
+          return CustomScrollView(
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  OrbitSpacing.page + inset,
+                  4,
+                  OrbitSpacing.page + inset,
+                  0,
                 ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: OrbitSpacing.page,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      OrbitCard(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            OrbitSpacing.three,
-                            OrbitSpacing.four,
-                            OrbitSpacing.three,
-                            OrbitSpacing.three,
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Center(
-                                child: _HealthRing(
-                                  fraction: fraction,
-                                  percent: percent,
-                                ),
-                              ),
-                              const SizedBox(height: OrbitSpacing.three),
-                              Text(
-                                _status(report, l10n),
-                                textAlign: TextAlign.center,
-                                style: Theme.of(context).textTheme.titleMedium,
-                              ),
-                              const SizedBox(height: OrbitSpacing.one),
-                              Text(
-                                _lastChecked(report, l10n),
-                                textAlign: TextAlign.center,
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                              if (_scanning) ...[
-                                const SizedBox(height: OrbitSpacing.three),
-                                ClipRRect(
-                                  borderRadius:
-                                      BorderRadius.circular(OrbitRadii.full),
-                                  child: const LinearProgressIndicator(
-                                    minHeight: 3,
-                                  ),
-                                ),
-                              ],
-                              const SizedBox(height: OrbitSpacing.three),
-                              Center(
-                                child: OrbitBusyButton(
-                                  key: const ValueKey('health-scan'),
-                                  outlined: true,
-                                  busy: _scanning,
-                                  onPressed: _scanning ? null : _scan,
-                                  child: Text(
-                                    _scanning
-                                        ? l10n.healthScanningButton
-                                        : l10n.healthScanAgain,
-                                    textAlign: TextAlign.center,
-                                  ),
-                                ),
-                              ),
-                            ],
+                sliver: SliverList.list(
+                  children: [
+                    CleanGroupCard(
+                      dividers: false,
+                      padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+                      children: [
+                        Center(
+                          child: _HealthRing(
+                            fraction: fraction,
+                            percent: percent,
                           ),
                         ),
-                      ),
-                      const SizedBox(height: OrbitSpacing.three),
-                      OrbitCard(
-                        child: Column(
-                          children: [
-                            _CountRow(
-                              label: l10n.healthPartsChecked,
-                              value: total,
-                              glyph: OrbitGlyph.shieldCheck,
-                              tint: OrbitColors.accent,
-                            ),
-                            const OrbitRowDivider(indent: 64),
-                            _CountRow(
-                              label: l10n.healthMissing,
-                              value: report?.missing ?? 0,
-                              glyph: OrbitGlyph.alert,
-                              tint: (report?.missing ?? 0) > 0
-                                  ? OrbitColors.danger
-                                  : OrbitColors.textSecondary,
-                              color: (report?.missing ?? 0) > 0
-                                  ? OrbitColors.danger
-                                  : null,
-                            ),
-                            const OrbitRowDivider(indent: 64),
-                            _CountRow(
-                              label: l10n.healthUnreadable,
-                              value: report?.unreadable ?? 0,
-                              glyph: OrbitGlyph.warning,
-                              tint: (report?.unreadable ?? 0) > 0
-                                  ? OrbitColors.warning
-                                  : OrbitColors.textSecondary,
-                              color: (report?.unreadable ?? 0) > 0
-                                  ? OrbitColors.warning
-                                  : null,
-                            ),
-                          ],
+                        const SizedBox(height: 16),
+                        Text(
+                          _status(report, l10n),
+                          textAlign: TextAlign.center,
+                          style:
+                              Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                    color: OrbitColors.textPrimary,
+                                  ),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (issues.isNotEmpty) ...[
-                  SectionHeading(l10n.healthIssuesSection),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: OrbitSpacing.page,
-                    ),
-                    child: OrbitCard(
-                      child: Column(
-                        children: [
-                          for (var i = 0; i < issues.length; i++) ...[
-                            if (i > 0) const OrbitRowDivider(indent: 64),
-                            _IssueRow(
-                              issue: issues[i],
-                              fileName: _namesByVersion[issues[i].versionId] ??
-                                  l10n.healthUnknownFile,
+                        const SizedBox(height: 4),
+                        Text(
+                          _lastChecked(report, l10n),
+                          textAlign: TextAlign.center,
+                          style:
+                              Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: OrbitColors.textSecondary,
+                                  ),
+                        ),
+                        if (_scanning) ...[
+                          const SizedBox(height: 14),
+                          ClipRRect(
+                            borderRadius:
+                                BorderRadius.circular(OrbitRadii.full),
+                            child: LinearProgressIndicator(
+                              minHeight: 3,
+                              backgroundColor: OrbitColors.settingsDivider,
+                              color: OrbitColors.accent,
                             ),
-                          ],
+                          ),
                         ],
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      OrbitSpacing.page,
-                      OrbitSpacing.three,
-                      OrbitSpacing.page,
-                      0,
-                    ),
-                    child: Container(
-                      padding: const EdgeInsets.all(OrbitSpacing.three),
-                      decoration: BoxDecoration(
-                        color: OrbitColors.warning.withOpacity(0.09),
-                        borderRadius: BorderRadius.circular(OrbitRadii.large),
-                        border: Border.all(
-                          color: OrbitColors.warning.withOpacity(0.28),
-                        ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n.healthParityInfo,
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                          const SizedBox(height: OrbitSpacing.three),
-                          OrbitBusyButton(
-                            key: const ValueKey('health-repair'),
-                            busy: _repairing,
-                            onPressed: _scanning || _repairing ? null : _repair,
+                        const SizedBox(height: 16),
+                        Center(
+                          child: OrbitBusyButton(
+                            key: const ValueKey('health-scan'),
+                            outlined: true,
+                            busy: _scanning,
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: OrbitColors.settingsSubtleButton,
+                              foregroundColor: OrbitColors.textPrimary,
+                              disabledForegroundColor:
+                                  OrbitColors.textSecondary,
+                              side: BorderSide(
+                                color: OrbitColors.settingsCardBorder,
+                              ),
+                              shape: const StadiumBorder(),
+                              minimumSize: const Size(0, 44),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 22,
+                                vertical: 11,
+                              ),
+                            ),
+                            onPressed: _scanning ? null : _scan,
                             child: Text(
-                              _repairing
-                                  ? l10n.healthRepairing
-                                  : l10n.healthRepairButton,
+                              _scanning
+                                  ? l10n.healthScanningButton
+                                  : l10n.healthScanAgain,
                               textAlign: TextAlign.center,
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    CleanGroupCard(
+                      children: [
+                        _CountRow(
+                          label: l10n.healthPartsChecked,
+                          value: total,
+                          glyph: OrbitGlyph.shieldCheck,
+                          tint: OrbitColors.textPrimary,
+                        ),
+                        _CountRow(
+                          label: l10n.healthMissing,
+                          value: report?.missing ?? 0,
+                          glyph: OrbitGlyph.alert,
+                          tint: (report?.missing ?? 0) > 0
+                              ? OrbitColors.danger
+                              : OrbitColors.textPrimary,
+                          color: (report?.missing ?? 0) > 0
+                              ? OrbitColors.danger
+                              : null,
+                        ),
+                        _CountRow(
+                          label: l10n.healthUnreadable,
+                          value: report?.unreadable ?? 0,
+                          glyph: OrbitGlyph.warning,
+                          tint: (report?.unreadable ?? 0) > 0
+                              ? OrbitColors.warning
+                              : OrbitColors.textPrimary,
+                          color: (report?.unreadable ?? 0) > 0
+                              ? OrbitColors.warning
+                              : null,
+                        ),
+                      ],
+                    ),
+                    if (issues.isNotEmpty) ...[
+                      const SizedBox(height: 22),
+                      CleanSectionLabel(l10n.healthIssuesSection),
+                    ],
+                  ],
+                ),
+              ),
+              if (issues.isNotEmpty) ...[
+                CleanSliverList(
+                  padding: hPad,
+                  itemCount: issues.length,
+                  itemBuilder: (context, index) {
+                    final issue = issues[index];
+                    return _IssueRow(
+                      issue: issue,
+                      fileName: _namesByVersion[issue.versionId] ??
+                          l10n.healthUnknownFile,
+                    );
+                  },
+                ),
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    OrbitSpacing.page + inset,
+                    14,
+                    OrbitSpacing.page + inset,
+                    0,
+                  ),
+                  sliver: SliverToBoxAdapter(
+                    child: CleanGroupCard(
+                      dividers: false,
+                      padding: const EdgeInsets.all(18),
+                      children: [
+                        Text(
+                          l10n.healthParityInfo,
+                          style:
+                              Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: OrbitColors.textSecondary,
+                                    height: 1.45,
+                                  ),
+                        ),
+                        const SizedBox(height: 14),
+                        OrbitBusyButton(
+                          key: const ValueKey('health-repair'),
+                          busy: _repairing,
+                          expanded: true,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: OrbitColors.settingsCta,
+                            foregroundColor: OrbitColors.settingsCtaForeground,
+                            disabledBackgroundColor:
+                                OrbitColors.settingsSubtleButton,
+                            disabledForegroundColor: OrbitColors.textSecondary,
+                            shape: const StadiumBorder(),
+                            minimumSize: const Size.fromHeight(48),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: OrbitSpacing.four,
+                              vertical: OrbitSpacing.three,
+                            ),
+                          ),
+                          onPressed: _scanning || _repairing ? null : _repair,
+                          child: Text(
+                            _repairing
+                                ? l10n.healthRepairing
+                                : l10n.healthRepairButton,
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
+                ),
               ],
-            );
-          },
-        ),
+              const SliverToBoxAdapter(child: SizedBox(height: 36)),
+            ],
+          );
+        },
       ),
     );
   }
@@ -366,42 +383,52 @@ class _HealthRing extends StatelessWidget {
     final duration = MediaQuery.of(context).disableAnimations
         ? Duration.zero
         : const Duration(milliseconds: 420);
+    final centerContent = Center(
+      child: Padding(
+        padding: const EdgeInsets.all(22),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                value == null ? '—' : '$value%',
+                style: orbitTabularStyle(
+                  Theme.of(context).textTheme.displaySmall,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                l10n.healthVerified,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
     return Semantics(
       label: value == null
           ? l10n.healthRingSemanticsNoParts
           : l10n.healthRingSemanticsPercent(value),
       child: ExcludeSemantics(
-        child: SizedBox(
-          width: 148,
-          height: 148,
-          child: TweenAnimationBuilder<double>(
-            tween: Tween<double>(begin: 0, end: fraction),
-            duration: duration,
-            curve: Curves.easeOutCubic,
-            builder: (context, animatedFraction, _) => CustomPaint(
-              key: const ValueKey('health-ring'),
-              painter: _RingPainter(
-                fraction: animatedFraction,
-                accent: OrbitColors.accent,
-                track: OrbitColors.hairline,
-              ),
-              child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      value == null ? '—' : '$value%',
-                      style: orbitTabularStyle(
-                        Theme.of(context).textTheme.displaySmall,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      l10n.healthVerified,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
+        child: RepaintBoundary(
+          child: SizedBox(
+            width: 148,
+            height: 148,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween<double>(begin: 0, end: fraction),
+              duration: duration,
+              curve: Curves.easeOutCubic,
+              child: centerContent,
+              builder: (context, animatedFraction, child) => CustomPaint(
+                key: const ValueKey('health-ring'),
+                painter: _RingPainter(
+                  fraction: animatedFraction,
+                  accent: OrbitColors.accent,
+                  track: OrbitColors.settingsDivider,
                 ),
+                child: child,
               ),
             ),
           ),
@@ -473,26 +500,34 @@ class _CountRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 56),
+      constraints: const BoxConstraints(minHeight: CleanMetrics.rowMinHeight),
       child: Padding(
         padding: const EdgeInsets.symmetric(
-          horizontal: OrbitSpacing.page,
-          vertical: OrbitSpacing.two + 2,
+          horizontal: CleanMetrics.rowHorizontalPadding,
+          vertical: CleanMetrics.rowVerticalPadding - 3,
         ),
         child: Row(
           children: [
-            IconBadge(glyph: glyph, color: tint, size: 36),
-            const SizedBox(width: OrbitSpacing.three),
+            OrbitIcon(glyph, size: CleanMetrics.glyphSize, color: tint),
+            const SizedBox(width: 14),
             Expanded(
-              child: Text(label, style: Theme.of(context).textTheme.bodyMedium),
+              child: Text(
+                label,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w500,
+                      color: OrbitColors.textPrimary,
+                    ),
+              ),
             ),
             const SizedBox(width: OrbitSpacing.two),
             Text(
               '$value',
               style: orbitTabularStyle(
                 Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: color ?? OrbitColors.textPrimary,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 15.5,
+                      color: color ?? OrbitColors.textSecondary,
+                      fontWeight: FontWeight.w600,
                     ),
               ),
             ),
@@ -511,51 +546,61 @@ class _IssueRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     final l10n = context.l10n;
     final missing = issue.status == PartHealthStatus.missing;
     final color = missing ? OrbitColors.danger : OrbitColors.warning;
     final status =
         missing ? l10n.healthMissingStatus : l10n.healthUnreadableStatus;
     final detail = issue.detail;
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: OrbitSpacing.page,
-        vertical: OrbitSpacing.two + 2,
-      ),
-      child: Row(
-        children: [
-          IconBadge(
-            glyph: missing ? OrbitGlyph.alert : OrbitGlyph.warning,
-            color: color,
-            size: 36,
-          ),
-          const SizedBox(width: OrbitSpacing.three),
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  fileName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  detail == null
-                      ? l10n.healthPartStatus(issue.partNumber, status)
-                      : l10n.healthPartStatusWithDetail(
-                          issue.partNumber,
-                          status,
-                          detail,
-                        ),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: CleanMetrics.rowMinHeight),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: CleanMetrics.rowHorizontalPadding,
+          vertical: 12,
+        ),
+        child: Row(
+          children: [
+            OrbitIcon(
+              missing ? OrbitGlyph.alert : OrbitGlyph.warning,
+              size: CleanMetrics.glyphSize,
+              color: color,
             ),
-          ),
-        ],
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    fileName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                          color: OrbitColors.textPrimary,
+                        ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    detail == null
+                        ? l10n.healthPartStatus(issue.partNumber, status)
+                        : l10n.healthPartStatusWithDetail(
+                            issue.partNumber,
+                            status,
+                            detail,
+                          ),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: OrbitColors.textSecondary,
+                        ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

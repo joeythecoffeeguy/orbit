@@ -23,6 +23,9 @@ typedef _Malloc = Pointer<Void> Function(int);
 typedef _FreeNative = Void Function(Pointer<Void>);
 typedef _Free = void Function(Pointer<Void>);
 
+typedef _MemchrNative = Pointer<Void> Function(Pointer<Void>, Int32, IntPtr);
+typedef _Memchr = Pointer<Void> Function(Pointer<Void>, int, int);
+
 /// Thin binding of the TDLib JSON client C interface.
 ///
 /// The five exports are declared in `td/telegram/td_json_client.h`.
@@ -45,6 +48,15 @@ class TdJsonClient {
     );
     _malloc = libc.lookupFunction<_MallocNative, _Malloc>('malloc');
     _free = libc.lookupFunction<_FreeNative, _Free>('free');
+    _Memchr? memchr;
+    try {
+      memchr = libc.lookupFunction<_MemchrNative, _Memchr>('memchr');
+    } on ArgumentError {
+      memchr = null;
+    } on UnsupportedError {
+      memchr = null;
+    }
+    _memchr = memchr;
   }
 
   /// Sanity bound on a single TDLib C string. TDLib returns NUL-terminated
@@ -61,6 +73,7 @@ class TdJsonClient {
   late final _Destroy _destroy;
   late final _Malloc _malloc;
   late final _Free _free;
+  late final _Memchr? _memchr;
 
   Pointer<Void> create() => _create();
 
@@ -147,13 +160,34 @@ class TdJsonClient {
 
   String _read(Pointer<Char> pointer) {
     final bytes = pointer.cast<Uint8>();
-    final length = nulTerminatedLength(
-      (i) => bytes[i],
-      maxBytes: maxStringBytes,
-      available: maxStringBytes,
-    );
+    final memchr = _memchr;
+    final int length;
+    if (memchr != null) {
+      final hit = memchr(pointer.cast<Void>(), 0, maxStringBytes);
+      if (hit == nullptr) {
+        throw StateError(
+          'TDLib string has no terminator within $maxStringBytes bytes',
+        );
+      }
+      length = hit.address - pointer.address;
+    } else {
+      length = _chunkedNulLength(bytes, maxStringBytes);
+    }
     return utf8.decode(bytes.asTypedList(length), allowMalformed: true);
   }
+}
+
+int _chunkedNulLength(Pointer<Uint8> bytes, int maxBytes) {
+  const chunkSize = 64 * 1024;
+  var offset = 0;
+  while (offset < maxBytes) {
+    final remaining = maxBytes - offset;
+    final len = remaining < chunkSize ? remaining : chunkSize;
+    final index = (bytes + offset).asTypedList(len).indexOf(0);
+    if (index >= 0) return offset + index;
+    offset += len;
+  }
+  throw StateError('TDLib string has no terminator within $maxBytes bytes');
 }
 
 /// Length in bytes of a NUL terminated buffer, up to [maxBytes] or

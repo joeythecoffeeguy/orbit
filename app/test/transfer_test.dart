@@ -277,4 +277,33 @@ void main() {
     final result = await _upload(gateway, _plain(40));
     expect(result.parts, isNotEmpty);
   });
+
+  test('downloadRangeFromParts rejects negative start and length', () async {
+    final gateway = FakeGateway();
+    final plain = _plain(64);
+    final result = await _upload(gateway, plain);
+
+    await expectLater(
+      downloadRangeFromParts(
+        parts: result.parts,
+        version: result.version,
+        fileKey: _fileKey,
+        gateway: gateway,
+        start: -1,
+        length: 10,
+      ),
+      throwsA(isA<RangeError>()),
+    );
+    await expectLater(
+      downloadRangeFromParts(
+        parts: result.parts,
+        version: result.version,
+        fileKey: _fileKey,
+        gateway: gateway,
+        start: 0,
+        length: -5,
+      ),
+      throwsA(isA<RangeError>()),
+    );
+  });
 }

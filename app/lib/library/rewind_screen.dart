@@ -1,16 +1,18 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core_models/models.dart';
+import '../core_sync/op_log.dart';
 import '../l10n/l10n.dart';
 import '../main.dart';
+import '../ui/clean_surfaces.dart';
 import '../ui/components.dart';
 import '../ui/format.dart';
 import '../ui/orbit_feedback.dart';
 import '../ui/orbit_icons.dart';
+import '../ui/theme.dart';
 import '../ui/tokens.dart';
 import '../vault/vault_service.dart';
 import 'rewind_view.dart';
@@ -32,6 +34,11 @@ class RewindScreen extends ConsumerStatefulWidget {
 class _RewindScreenState extends ConsumerState<RewindScreen> {
   var _ops = const <OrbitOp>[];
   var _current = const <String, OrbitNode>{};
+  var _latestRenames = const <String, HybridClock>{};
+  List<OrbitOp>? _cachedOps;
+  double? _cachedPosition;
+  String? _cachedFolderId;
+  RewindView? _cachedView;
   var _loaded = false;
   var _failed = false;
   var _position = 1.0;
@@ -57,9 +64,19 @@ class _RewindScreenState extends ConsumerState<RewindScreen> {
       final latest = ops.isEmpty
           ? start
           : ops.map((op) => op.clock.physicalMillis).reduce(max);
+      final latestRenames = <String, HybridClock>{};
+      for (final op in ops) {
+        if (op.kind != OpKind.rename) continue;
+        final known = latestRenames[op.nodeId];
+        if (known == null || op.clock > known) {
+          latestRenames[op.nodeId] = op.clock;
+        }
+      }
       setState(() {
         _ops = ops;
         _current = {for (final node in nodes) node.id: node};
+        _latestRenames = latestRenames;
+        _cachedView = null;
         _startMillis = start;
         _endMillis = max(DateTime.now().millisecondsSinceEpoch, latest);
         _position = 1;
@@ -75,121 +92,162 @@ class _RewindScreenState extends ConsumerState<RewindScreen> {
     }
   }
 
+  RewindView _computeView() {
+    if (_cachedView != null &&
+        identical(_cachedOps, _ops) &&
+        _cachedPosition == _position &&
+        _cachedFolderId == widget.folderId) {
+      return _cachedView!;
+    }
+    final bound = _clockAt(_millisAt(_position));
+    final now = _clockAt(_endMillis);
+    final nodes = OpReducer.replayTo(_ops, bound);
+    final folder = widget.folderId == null ? null : nodes[widget.folderId];
+    String? restoreNameFor(OrbitNode? historical) {
+      final live = historical == null ? null : _current[historical.id];
+      if (historical == null || live == null || live.isDeleted) return null;
+      final latest = _latestRenames[historical.id];
+      if (latest == null || latest >= now) return null;
+      return live.name == historical.name ? null : historical.name;
+    }
+
+    final entries = <RewindEntry>[
+      for (final node in nodes.values)
+        if (node.parentId == widget.folderId)
+          () {
+            final live = _current[node.id];
+            final gone = live == null || live.isDeleted;
+            return RewindEntry(
+              node: node,
+              goneNow: gone,
+              restoreName: gone ? null : restoreNameFor(node),
+            );
+          }(),
+    ]..sort((a, b) {
+        final byKind = a.node.kind.index.compareTo(b.node.kind.index);
+        if (byKind != 0) return byKind;
+        final byName =
+            a.node.name.toLowerCase().compareTo(b.node.name.toLowerCase());
+        return byName != 0 ? byName : a.node.id.compareTo(b.node.id);
+      });
+    final view = RewindView(
+      folderName: folder?.name ?? '',
+      folderRestoreName: restoreNameFor(folder),
+      entries: entries,
+    );
+    _cachedOps = _ops;
+    _cachedPosition = _position;
+    _cachedFolderId = widget.folderId;
+    _cachedView = view;
+    return view;
+  }
+
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     final l10n = context.l10n;
-    return Scaffold(
-      backgroundColor: OrbitColors.background,
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: l10n.actionBack,
-          icon: const OrbitIcon(OrbitGlyph.back),
-          onPressed: () {
-            HapticFeedback.selectionClick();
-            Navigator.of(context).maybePop();
-          },
+    return CleanPageScaffold(
+      title: l10n.rewindTitle,
+      body: LayoutBuilder(
+        builder: (context, constraints) => _body(
+          context,
+          cleanContentInset(constraints.maxWidth),
         ),
-        title: Text(l10n.rewindTitle),
       ),
-      body: SafeArea(child: _body(context)),
     );
   }
 
-  Widget _body(BuildContext context) {
+  Widget _body(BuildContext context, double inset) {
     final l10n = context.l10n;
     if (_failed) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(OrbitSpacing.six),
-          child: Text(
-            l10n.rewindLoadFailed,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: OrbitColors.textSecondary,
-                ),
-          ),
-        ),
+      return CleanEmptyCard(
+        glyph: OrbitGlyph.alert,
+        iconColor: OrbitColors.danger,
+        title: l10n.rewindTitle,
+        body: l10n.rewindLoadFailed,
+        primaryLabel: l10n.actionTryAgain,
+        onPrimary: () {
+          setState(() {
+            _loaded = false;
+            _failed = false;
+          });
+          _load();
+        },
       );
     }
     if (!_loaded) return const Center(child: OrbitLoadingBlock());
     if (_ops.isEmpty) {
-      return OrbitEmptyState(
+      return CleanEmptyCard(
         glyph: OrbitGlyph.history,
         title: l10n.rewindEmptyTitle,
         body: l10n.rewindEmptyBody,
       );
     }
-    final now = _clockAt(_endMillis);
     final loadThumbnail = ref.read(vaultServiceProvider).thumbnailEntryFor;
-    final view = rewindView(
-      ops: _ops,
-      folderId: widget.folderId,
-      bound: _clockAt(_millisAt(_position)),
-      current: _current,
-      now: now,
-    );
+    final view = _computeView();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _header(context, view),
+        _header(context, view, inset),
         Expanded(
           child: view.entries.isEmpty
-              ? Center(
-                  child: Text(l10n.rewindNothingAtTime),
+              ? CleanEmptyCard(
+                  glyph: OrbitGlyph.history,
+                  title: l10n.rewindTitle,
+                  body: l10n.rewindNothingAtTime,
                 )
-              : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(
-                    OrbitSpacing.four,
-                    OrbitSpacing.two,
-                    OrbitSpacing.four,
-                    OrbitSpacing.two,
-                  ),
-                  itemCount: view.entries.length,
-                  itemBuilder: (context, index) => Padding(
-                    padding: const EdgeInsets.only(bottom: OrbitSpacing.two),
-                    child: _row(context, view.entries[index], loadThumbnail),
-                  ),
+              : CustomScrollView(
+                  slivers: [
+                    CleanSliverList(
+                      padding: EdgeInsets.fromLTRB(
+                        OrbitSpacing.page + inset,
+                        2,
+                        OrbitSpacing.page + inset,
+                        OrbitSpacing.three,
+                      ),
+                      dividerIndent: 74,
+                      itemCount: view.entries.length,
+                      itemBuilder: (context, index) => _row(
+                        context,
+                        view.entries[index],
+                        loadThumbnail,
+                      ),
+                    ),
+                  ],
                 ),
         ),
-        _timeline(context),
+        _timeline(context, inset),
       ],
     );
   }
 
-  Widget _header(BuildContext context, RewindView view) {
+  Widget _header(BuildContext context, RewindView view, double inset) {
     final name = view.folderName.isEmpty ? widget.folderName : view.folderName;
     final folderId = widget.folderId;
     final pending = folderId != null && _pending.contains(folderId);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        OrbitSpacing.four,
-        OrbitSpacing.three,
-        OrbitSpacing.four,
-        OrbitSpacing.one,
+      padding: EdgeInsets.fromLTRB(
+        OrbitSpacing.page + inset,
+        4,
+        OrbitSpacing.page + inset,
+        0,
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              name,
-              style: Theme.of(context).textTheme.titleMedium,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          if (view.folderRestoreName != null && folderId != null)
-            TextButton(
-              onPressed: pending
-                  ? null
-                  : () => _rename(folderId, view.folderRestoreName!),
-              child: pending
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(context.l10n.rewindRestoreName),
-            ),
-        ],
+      child: CleanSectionLabel(
+        name,
+        trailing: view.folderRestoreName != null && folderId != null
+            ? TextButton(
+                onPressed: pending
+                    ? null
+                    : () => _rename(folderId, view.folderRestoreName!),
+                child: pending
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(context.l10n.rewindRestoreName),
+              )
+            : null,
       ),
     );
   }
@@ -202,73 +260,77 @@ class _RewindScreenState extends ConsumerState<RewindScreen> {
     final folder = entry.node.kind == NodeKind.folder;
     final theme = Theme.of(context);
     final actions = _actions(context, entry);
-    final row = Material(
-      color: OrbitColors.surfaceRaised,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(OrbitRadii.large),
-        side: BorderSide(color: OrbitColors.hairline.withOpacity(0.7)),
+    final row = Padding(
+      key: entry.goneNow ? null : ValueKey(entry.node.id),
+      padding: const EdgeInsets.fromLTRB(
+        CleanMetrics.rowHorizontalPadding - 2,
+        12,
+        OrbitSpacing.three,
+        10,
       ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          OrbitSpacing.three,
-          OrbitSpacing.three - 2,
-          OrbitSpacing.three,
-          OrbitSpacing.one,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                if (folder)
-                  TypeTile(name: entry.node.name, folder: true, size: 44)
-                else
-                  FileTile(
-                    nodeId: entry.node.id,
-                    name: entry.node.name,
-                    size: 44,
-                    loadThumbnail: loadThumbnail,
-                  ),
-                const SizedBox(width: OrbitSpacing.three),
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        entry.node.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyLarge
-                            ?.copyWith(fontWeight: FontWeight.w600),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        folder
-                            ? context.l10n.commonFolder
-                            : context.l10n.commonFile,
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              if (folder)
+                TypeTile(name: entry.node.name, folder: true, size: 44)
+              else
+                FileTile(
+                  nodeId: entry.node.id,
+                  name: entry.node.name,
+                  size: 44,
+                  loadThumbnail: loadThumbnail,
                 ),
-              ],
-            ),
-            if (actions != null) ...[
-              const SizedBox(height: OrbitSpacing.one),
-              Wrap(
-                alignment: WrapAlignment.end,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: OrbitSpacing.one,
-                children: actions,
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      entry.node.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                        color: OrbitColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      folder
+                          ? context.l10n.commonFolder
+                          : context.l10n.commonFile,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: OrbitColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
+          ),
+          if (actions != null) ...[
+            const SizedBox(height: OrbitSpacing.one),
+            Wrap(
+              alignment: WrapAlignment.end,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: OrbitSpacing.one,
+              children: actions,
+            ),
           ],
-        ),
+        ],
       ),
     );
-    return entry.goneNow ? Opacity(opacity: 0.68, child: row) : row;
+    return entry.goneNow
+        ? Opacity(
+            key: ValueKey(entry.node.id),
+            opacity: 0.68,
+            child: row,
+          )
+        : row;
   }
 
   List<Widget>? _actions(BuildContext context, RewindEntry entry) {
@@ -278,18 +340,21 @@ class _RewindScreenState extends ConsumerState<RewindScreen> {
       return [
         Container(
           padding: const EdgeInsets.symmetric(
-            horizontal: OrbitSpacing.three - 2,
+            horizontal: 10,
             vertical: 4,
           ),
           decoration: BoxDecoration(
-            color: OrbitColors.textSecondary.withOpacity(0.12),
+            color: OrbitColors.settingsSubtleButton,
             borderRadius: BorderRadius.circular(OrbitRadii.full),
+            border: Border.all(color: OrbitColors.settingsCardBorder),
           ),
           child: Text(
             l10n.rewindDeleted,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.labelMedium,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: OrbitColors.textSecondary,
+                ),
           ),
         ),
         TextButton.icon(
@@ -322,52 +387,47 @@ class _RewindScreenState extends ConsumerState<RewindScreen> {
     ];
   }
 
-  Widget _timeline(BuildContext context) {
+  Widget _timeline(BuildContext context, double inset) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        OrbitSpacing.four,
+      padding: EdgeInsets.fromLTRB(
+        OrbitSpacing.page + inset,
         OrbitSpacing.two,
-        OrbitSpacing.four,
+        OrbitSpacing.page + inset,
         OrbitSpacing.four,
       ),
-      child: OrbitCard(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            OrbitSpacing.four,
-            OrbitSpacing.four,
-            OrbitSpacing.four,
-            OrbitSpacing.two,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+      child: CleanGroupCard(
+        dividers: false,
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  IconBadge(
-                    glyph: OrbitGlyph.history,
-                    color: OrbitColors.accent,
-                    filled: true,
-                    size: 34,
-                  ),
-                  const SizedBox(width: OrbitSpacing.three),
-                  Flexible(
-                    child: Text(
-                      _formatTime(_millisAt(_position)),
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                  ),
-                ],
+              OrbitIcon(
+                OrbitGlyph.history,
+                size: CleanMetrics.glyphSize,
+                color: OrbitColors.textSecondary,
               ),
-              Slider(
-                value: _position,
-                onChanged: (value) => setState(() => _position = value),
-                semanticFormatterCallback: (value) =>
-                    _formatTime(_millisAt(value)),
+              const SizedBox(width: 10),
+              Flexible(
+                child: Text(
+                  _formatTime(_millisAt(_position)),
+                  style: orbitTabularStyle(
+                    Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w600,
+                          color: OrbitColors.textPrimary,
+                        ),
+                  ),
+                ),
               ),
             ],
           ),
-        ),
+          Slider(
+            value: _position,
+            onChanged: (value) => setState(() => _position = value),
+            semanticFormatterCallback: (value) => _formatTime(_millisAt(value)),
+          ),
+        ],
       ),
     );
   }

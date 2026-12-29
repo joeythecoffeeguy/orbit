@@ -46,14 +46,25 @@ Future<void> _waitFor(bool Function() condition) async {
   fail('condition was not met in time');
 }
 
-class _FakeMedia implements MediaThumbnailExtractor {
-  _FakeMedia({this.video, this.audio, this.videoHandler});
+class _FakeMedia extends MediaThumbnailExtractor {
+  _FakeMedia({
+    this.video,
+    this.audio,
+    this.image,
+    this.videoHandler,
+    this.imageHandler,
+  });
 
   ThumbnailEntry? video;
   ThumbnailEntry? audio;
+  ThumbnailEntry? image;
   Future<ThumbnailEntry?> Function(String url)? videoHandler;
+  Future<ThumbnailEntry?> Function({String? path, Uint8List? bytes})?
+      imageHandler;
   final List<String> videoUrls = [];
   final List<String> audioUrls = [];
+  final List<String?> imagePaths = [];
+  final List<Uint8List?> imageBytesList = [];
 
   @override
   Future<ThumbnailEntry?> extractVideoFrame(String url) {
@@ -65,6 +76,18 @@ class _FakeMedia implements MediaThumbnailExtractor {
   Future<ThumbnailEntry?> extractAudioArtwork(String url) {
     audioUrls.add(url);
     return Future.value(audio);
+  }
+
+  @override
+  Future<ThumbnailEntry?> extractImageThumbnail({
+    String? path,
+    Uint8List? bytes,
+  }) {
+    imagePaths.add(path);
+    imageBytesList.add(bytes);
+    return imageHandler != null
+        ? imageHandler!(path: path, bytes: bytes)
+        : Future.value(image);
   }
 }
 
@@ -743,6 +766,68 @@ void main() {
       expect(decodes, 1);
     });
 
+    test(
+        'invalidateNode drops in-flight entry so rename starts a fresh load '
+        'without old completion evicting it', () async {
+      var decodes = 0;
+      final firstRelease = Completer<void>();
+      final secondRelease = Completer<void>();
+      final generator = _generator(
+        imageDecoder: (bytes) async {
+          final attempt = ++decodes;
+          if (attempt == 1) {
+            await firstRelease.future;
+            return _entry(color: 1);
+          }
+          await secondRelease.future;
+          return _entry(color: 2);
+        },
+      );
+
+      final first = generator.generate(
+        _request(
+          nodeId: 'same-rename',
+          name: 'pic.png',
+          size: 4,
+          readBytes: () async => Uint8List.fromList([1, 2, 3, 4]),
+        ),
+      );
+      await _waitFor(() => decodes == 1);
+
+      generator.invalidateNode('same-rename');
+      final second = generator.generate(
+        _request(
+          nodeId: 'same-rename',
+          name: 'renamed.png',
+          size: 4,
+          readBytes: () async => Uint8List.fromList([1, 2, 3, 4]),
+        ),
+      );
+      await _waitFor(() => decodes == 2);
+      expect(identical(first, second), isFalse);
+
+      // Completing the invalidated first future must not evict the new entry.
+      firstRelease.complete();
+      final firstResult = await first;
+      expect(firstResult?.color, [1, 1, 1]);
+
+      final third = generator.generate(
+        _request(
+          nodeId: 'same-rename',
+          name: 'renamed.png',
+          size: 4,
+          readBytes: () async => Uint8List.fromList([1, 2, 3, 4]),
+        ),
+      );
+      expect(identical(second, third), isTrue);
+
+      secondRelease.complete();
+      final results = await Future.wait([second, third]);
+      expect(results[0]?.color, [2, 2, 2]);
+      expect(identical(results[0], results[1]), isTrue);
+      expect(decodes, 2);
+    });
+
     test('bounded concurrency caps active generations and drains the queue',
         () async {
       final started = <int>[];
@@ -802,6 +887,100 @@ void main() {
       final results = await Future.wait(futures);
       expect(results.whereType<ThumbnailEntry>().length, 5);
       expect(peak, lessThanOrEqualTo(2));
+    });
+
+    test('waiter queue serves most recently requested tile first (LIFO)',
+        () async {
+      final started = <int>[];
+      final gates = {
+        for (var index = 0; index < 4; index++)
+          index: Completer<ThumbnailEntry?>(),
+      };
+      final generator = _generator(
+        maxConcurrency: 1,
+        imageDecoder: (bytes) async {
+          final id = bytes[0];
+          started.add(id);
+          return gates[id]!.future;
+        },
+      );
+      final futures = [
+        for (var index = 0; index < 4; index++)
+          generator.generate(
+            _request(
+              nodeId: 'lifo-$index',
+              name: 'pic.png',
+              size: 1,
+              readBytes: () async => Uint8List.fromList([index]),
+            ),
+          ),
+      ];
+      await _waitFor(() => started.length == 1);
+      expect(started, [0]);
+
+      gates[0]!.complete(_entry(color: 0));
+      await _waitFor(() => started.length == 2);
+      gates[3]!.complete(_entry(color: 3));
+      await _waitFor(() => started.length == 3);
+      gates[2]!.complete(_entry(color: 2));
+      await _waitFor(() => started.length == 4);
+      gates[1]!.complete(_entry(color: 1));
+
+      await Future.wait(futures);
+      expect(started, [0, 3, 2, 1]);
+    });
+  });
+
+  group('generateFromPlaintextFile', () {
+    test('uses native extractor path for images and falls back on null/error',
+        () async {
+      final dir = Directory.systemTemp.createTempSync('orbit-plain-thumb-');
+      addTearDown(() {
+        if (dir.existsSync()) dir.deleteSync(recursive: true);
+      });
+      final source = img.Image(width: 64, height: 32);
+      img.fill(source, color: img.ColorRgb8(20, 120, 220));
+      final png = img.encodePng(source);
+      final imageFile = File(p.join(dir.path, 'photo.png'))
+        ..writeAsBytesSync(png);
+      final textFile = File(p.join(dir.path, 'note.txt'))
+        ..writeAsStringSync('hello');
+
+      final nativeEntry = _entry(color: 42);
+      final media = _FakeMedia(image: nativeEntry);
+      final nativeResult =
+          await _generator(mediaExtractor: media).generateFromPlaintextFile(
+        name: 'photo.png',
+        file: imageFile,
+      );
+      expect(identical(nativeResult, nativeEntry), isTrue);
+      expect(media.imagePaths, [imageFile.path]);
+
+      final throwingMedia = _FakeMedia(
+        imageHandler: ({path, bytes}) async => throw StateError('boom'),
+      );
+      final fallback = await _generator(mediaExtractor: throwingMedia)
+          .generateFromPlaintextFile(
+        name: 'photo.png',
+        file: imageFile,
+      );
+      expect(fallback, isNotNull);
+      expect(fallback!.jpegBytes[0], 0xFF);
+      expect(fallback.jpegBytes[1], 0xD8);
+
+      final nonImage = await _generator(mediaExtractor: media)
+          .generateFromPlaintextFile(name: 'note.txt', file: textFile);
+      expect(nonImage, isNull);
+
+      final missing = await _generator().generateFromPlaintextFile(
+        name: 'missing.png',
+        file: File(p.join(dir.path, 'missing.png')),
+      );
+      expect(missing, isNull);
+
+      final oversize = await _generator(maxSourceBytes: 4)
+          .generateFromPlaintextFile(name: 'photo.png', file: imageFile);
+      expect(oversize, isNull);
     });
   });
 

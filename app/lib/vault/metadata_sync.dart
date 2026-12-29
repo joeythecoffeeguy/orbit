@@ -1,10 +1,10 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:cryptography/cryptography.dart';
-import 'package:cryptography/dart.dart';
-
+import '../core_crypto/block_cipher.dart';
+import '../core_crypto/crypto_worker.dart';
 import '../core_models/models.dart';
 import '../core_sync/op_log.dart';
 import '../db/database.dart';
@@ -13,7 +13,47 @@ const int metadataFormatVersion = 1;
 const int metadataNonceLength = 24;
 const int metadataMacLength = 16;
 
-const _cipher = DartXchacha20.poly1305Aead();
+/// Magic header for a single gzip-compressed snapshot payload (`"OZ\x01\x00"`).
+/// Legacy plain-JSON snapshots start with `{` (`0x7B`), never `0x4F`.
+const List<int> snapshotGzipMagic = <int>[0x4F, 0x5A, 0x01, 0x00];
+
+/// Magic header for a chunked gzip-compressed snapshot payload (`"OZ\x02\x00"`).
+/// Followed by: `snapshotId(16) || chunkIndex(u32 BE) || chunkCount(u32 BE) ||
+/// opCount(u32 BE) || gzipSlice`.
+const List<int> snapshotChunkMagic = <int>[0x4F, 0x5A, 0x02, 0x00];
+
+/// Total header length in bytes for a chunked snapshot plaintext message.
+const int snapshotChunkHeaderBytes = 4 + 16 + 4 + 4 + 4;
+
+/// Returns true when [bytes] starts with either [snapshotGzipMagic] or
+/// [snapshotChunkMagic].
+bool isSnapshotMagic(Uint8List bytes) =>
+    _startsWith(bytes, snapshotGzipMagic) ||
+    _startsWith(bytes, snapshotChunkMagic);
+
+bool _startsWith(Uint8List bytes, List<int> prefix) {
+  if (bytes.length < prefix.length) return false;
+  for (var i = 0; i < prefix.length; i++) {
+    if (bytes[i] != prefix[i]) return false;
+  }
+  return true;
+}
+
+bool _bytesEqual(Uint8List a, Uint8List b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
+String _toHex(Uint8List bytes) {
+  final buffer = StringBuffer();
+  for (final byte in bytes) {
+    buffer.write(byte.toRadixString(16).padLeft(2, '0'));
+  }
+  return buffer.toString();
+}
 
 class MetadataFormatError implements Exception {
   const MetadataFormatError(this.message);
@@ -130,22 +170,34 @@ class RestoreResult {
 /// Append-only encrypted metadata log plus compacted snapshots.
 ///
 /// Ops use the metadata key, snapshots use the snapshot key, and both bind the
-/// vault id and format version as AAD. One message per op, one per snapshot.
-/// Snapshot chunking is deliberately out of scope for Phase 1.
+/// vault id and format version as AAD. Supports single `"t":"op"` entries,
+/// batched `"t":"ops"` entries, legacy plain-JSON snapshots, single gzipped
+/// snapshots (`OZ\x01\x00`), and chunked gzipped snapshots (`OZ\x02\x00`).
 class MetadataSync {
   MetadataSync({
     required MetadataGateway gateway,
     required List<int> metadataKey,
     required List<int> snapshotKey,
     required String vaultId,
+    int maxSnapshotChunkBytes = 4 * 1024 * 1024,
+    bool compressSnapshots = true,
     Random? random,
   })  : _gateway = gateway,
         _metadataKey = Uint8List.fromList(metadataKey),
         _snapshotKey = Uint8List.fromList(snapshotKey),
         _vaultId = vaultId,
+        _maxSnapshotChunkBytes = maxSnapshotChunkBytes,
+        _compressSnapshots = compressSnapshots,
         _random = random ?? Random.secure() {
     if (metadataKey.length != 32 || snapshotKey.length != 32) {
       throw ArgumentError('metadata and snapshot keys must be 32 bytes');
+    }
+    if (maxSnapshotChunkBytes <= 0) {
+      throw ArgumentError.value(
+        maxSnapshotChunkBytes,
+        'maxSnapshotChunkBytes',
+        'must be positive',
+      );
     }
   }
 
@@ -153,6 +205,8 @@ class MetadataSync {
   final Uint8List _metadataKey;
   final Uint8List _snapshotKey;
   final String _vaultId;
+  final int _maxSnapshotChunkBytes;
+  final bool _compressSnapshots;
   final Random _random;
 
   late final Uint8List _aad = Uint8List.fromList([
@@ -165,15 +219,99 @@ class MetadataSync {
     await _gateway.postMessage(message);
   }
 
-  Future<List<OrbitOp>> loadOps() async => (await _loadAll()).ops;
-
-  Future<void> saveSnapshot(VaultSnapshot snapshot) async {
-    final message = _encrypt(_snapshotToJson(snapshot), _snapshotKey);
+  /// Appends [ops] to the log. Empty lists are ignored, single-op lists use
+  /// the exact legacy `"t":"op"` message format, and larger batches pack all
+  /// ops into one `"t":"ops"` message.
+  Future<void> appendOpsBatch(List<OrbitOp> ops) async {
+    if (ops.isEmpty) return;
+    if (ops.length == 1) {
+      return appendOp(ops.single);
+    }
+    final payload = <String, Object?>{
+      't': 'ops',
+      'ops': [for (final op in ops) _opToJson(op)],
+    };
+    final plaintext = Uint8List.fromList(utf8.encode(jsonEncode(payload)));
+    final message = await CryptoWorker.instance.sealMetadataPayload(
+      key: _metadataKey,
+      nonce: _nextNonce(),
+      aad: _aad,
+      plaintext: plaintext,
+    );
     await _gateway.postMessage(message);
   }
 
+  Future<List<OrbitOp>> loadOps() async =>
+      (await _loadAll(parseSnapshots: false)).ops;
+
+  Future<void> saveSnapshot(VaultSnapshot snapshot) async {
+    if (snapshot.opCount < 0 || snapshot.opCount > 0xFFFFFFFF) {
+      throw ArgumentError.value(
+        snapshot.opCount,
+        'snapshot.opCount',
+        'must fit in an unsigned 32-bit integer',
+      );
+    }
+    final jsonBytes =
+        Uint8List.fromList(utf8.encode(jsonEncode(_snapshotToJson(snapshot))));
+    if (!_compressSnapshots && jsonBytes.length <= _maxSnapshotChunkBytes) {
+      final message = await CryptoWorker.instance.sealMetadataPayload(
+        key: _snapshotKey,
+        nonce: _nextNonce(),
+        aad: _aad,
+        plaintext: jsonBytes,
+      );
+      await _gateway.postMessage(message);
+      return;
+    }
+
+    final compressed = Uint8List.fromList(gzip.encode(jsonBytes));
+    if (compressed.length <= _maxSnapshotChunkBytes) {
+      final payload = Uint8List(snapshotGzipMagic.length + compressed.length);
+      payload.setRange(0, snapshotGzipMagic.length, snapshotGzipMagic);
+      payload.setRange(snapshotGzipMagic.length, payload.length, compressed);
+      final message = await CryptoWorker.instance.sealMetadataPayload(
+        key: _snapshotKey,
+        nonce: _nextNonce(),
+        aad: _aad,
+        plaintext: payload,
+      );
+      await _gateway.postMessage(message);
+      return;
+    }
+
+    final chunkCount = (compressed.length + _maxSnapshotChunkBytes - 1) ~/
+        _maxSnapshotChunkBytes;
+    final snapshotId = Uint8List(16);
+    for (var i = 0; i < snapshotId.length; i++) {
+      snapshotId[i] = _random.nextInt(256);
+    }
+    for (var chunkIndex = 0; chunkIndex < chunkCount; chunkIndex++) {
+      final start = chunkIndex * _maxSnapshotChunkBytes;
+      final end = min(start + _maxSnapshotChunkBytes, compressed.length);
+      final sliceLength = end - start;
+      final payload = Uint8List(snapshotChunkHeaderBytes + sliceLength);
+      payload.setRange(0, snapshotChunkMagic.length, snapshotChunkMagic);
+      payload.setRange(4, 20, snapshotId);
+      final header =
+          ByteData.sublistView(payload, 20, snapshotChunkHeaderBytes);
+      header.setUint32(0, chunkIndex, Endian.big);
+      header.setUint32(4, chunkCount, Endian.big);
+      header.setUint32(8, snapshot.opCount, Endian.big);
+      payload.setRange(
+          snapshotChunkHeaderBytes, payload.length, compressed, start);
+      final message = await CryptoWorker.instance.sealMetadataPayload(
+        key: _snapshotKey,
+        nonce: _nextNonce(),
+        aad: _aad,
+        plaintext: payload,
+      );
+      await _gateway.postMessage(message);
+    }
+  }
+
   Future<VaultSnapshot?> loadLatestSnapshot() async =>
-      (await _loadAll()).latestSnapshot;
+      (await _loadAll(parseOps: false)).latestSnapshot;
 
   Future<({List<OrbitOp> ops, VaultSnapshot? latestSnapshot})>
       loadSummary() async {
@@ -181,54 +319,91 @@ class MetadataSync {
     return (ops: loaded.ops, latestSnapshot: loaded.latestSnapshot);
   }
 
-  /// Deletes ops listed in the latest snapshot and every older snapshot.
-  /// Returns the number of stored messages removed. Gateways without stable
-  /// message ids are left untouched.
-  Future<int> compact() async {
+  /// Deletes ops listed in the latest snapshot, every older snapshot, and
+  /// orphaned incomplete chunk sets strictly older than the latest complete
+  /// snapshot. Returns the number of stored messages removed. Gateways without
+  /// stable message ids are left untouched.
+  Future<int> compact() async => (await _compactMessages()).removed;
+
+  /// Compacts in a single decrypt pass only when every stored op id is already
+  /// present in [appliedOpIds]. Returns the count removed and the remaining op
+  /// ids (or null when the gateway is immutable).
+  Future<({int removed, Set<String>? remainingOpIds})> compactIfApplied(
+    Set<String> appliedOpIds,
+  ) =>
+      _compactMessages(requireAllOpsIn: appliedOpIds);
+
+  Future<({int removed, Set<String>? remainingOpIds})> _compactMessages({
+    Set<String>? requireAllOpsIn,
+  }) async {
     final gateway = _gateway;
-    if (gateway is! MutableMetadataGateway) return 0;
+    if (gateway is! MutableMetadataGateway) {
+      return (removed: 0, remainingOpIds: null);
+    }
     final stored = await gateway.loadStoredMessages();
-    final ops = <({StoredMetadataMessage message, OrbitOp op})>[];
-    final snapshots = <({StoredMetadataMessage message, VaultSnapshot snap})>[];
-    for (final message in stored) {
-      final metadata = _tryDecrypt(message.bytes, _metadataKey);
-      if (metadata != null) {
-        if (metadata['t'] != 'op') {
-          throw const MetadataFormatError('metadata key carried a non-op');
-        }
-        ops.add((message: message, op: _opFromJson(metadata)));
+    final opMessages = <({StoredMetadataMessage message, List<OrbitOp> ops})>[];
+    final snapshotDecoder = _SnapshotLogDecoder(parseSnapshots: true);
+    for (var i = 0; i < stored.length; i++) {
+      final message = stored[i];
+      final metadataBytes = _tryDecryptBytes(message.bytes, _metadataKey);
+      if (metadataBytes != null) {
+        final metadata = _decodeJsonObject(metadataBytes);
+        opMessages.add((message: message, ops: _parseMetadataOps(metadata)));
         continue;
       }
-      final snapshot = _tryDecrypt(message.bytes, _snapshotKey);
-      if (snapshot == null) {
+      final snapshotBytes = _tryDecryptBytes(message.bytes, _snapshotKey);
+      if (snapshotBytes == null) {
         throw const MetadataFormatError('message failed authentication');
       }
-      if (snapshot['t'] != 'snapshot') {
-        throw const MetadataFormatError('snapshot key carried a non-snapshot');
-      }
-      snapshots.add((message: message, snap: _snapshotFromJson(snapshot)));
+      snapshotDecoder.add(
+        snapshotBytes,
+        messageIndex: i,
+        messageId: message.id,
+      );
     }
-    if (snapshots.isEmpty) return 0;
+    final allOpIds = {
+      for (final entry in opMessages)
+        for (final op in entry.ops) op.id,
+    };
+    if (requireAllOpsIn != null && !allOpIds.every(requireAllOpsIn.contains)) {
+      return (removed: 0, remainingOpIds: allOpIds);
+    }
+    final snapshots = snapshotDecoder.completeSnapshots;
+    if (snapshots.isEmpty) {
+      return (removed: 0, remainingOpIds: allOpIds);
+    }
     final latest = snapshots.last;
-    final applied = latest.snap.appliedOpIds.toSet();
+    final applied = latest.snapshot.appliedOpIds.toSet();
     final unseenOpIds = {
-      for (final entry in ops)
-        if (!applied.contains(entry.op.id)) entry.op.id,
+      for (final id in allOpIds)
+        if (!applied.contains(id)) id,
     };
     final remove = <String>{
-      for (final entry in ops)
-        if (applied.contains(entry.op.id) && entry.message.id != null)
+      for (final entry in opMessages)
+        if (entry.message.id != null &&
+            entry.ops.isNotEmpty &&
+            entry.ops.every((op) => applied.contains(op.id)))
           entry.message.id!,
       for (final entry in snapshots)
-        if (!identical(entry.message, latest.message) &&
-            entry.message.id != null &&
-            !entry.snap.appliedOpIds.any(unseenOpIds.contains) &&
-            !(unseenOpIds.isNotEmpty && entry.snap.appliedOpIds.isEmpty))
-          entry.message.id!,
+        if (!identical(entry, latest) &&
+            !entry.snapshot.appliedOpIds.any(unseenOpIds.contains) &&
+            !(unseenOpIds.isNotEmpty && entry.snapshot.appliedOpIds.isEmpty))
+          ...entry.messageIds,
+      for (final id in snapshotDecoder.orphanedIncompleteMessageIds(
+        olderThanIndex: latest.completionIndex,
+      ))
+        id,
     };
-    if (remove.isEmpty) return 0;
+    if (remove.isEmpty) {
+      return (removed: 0, remainingOpIds: allOpIds);
+    }
     await gateway.deleteMessages(remove);
-    return remove.length;
+    final remainingOpIds = {
+      for (final entry in opMessages)
+        if (entry.message.id == null || !remove.contains(entry.message.id))
+          for (final op in entry.ops) op.id,
+    };
+    return (removed: remove.length, remainingOpIds: remainingOpIds);
   }
 
   /// Writes the latest snapshot and then replays the whole op log through
@@ -237,16 +412,39 @@ class MetadataSync {
   Future<RestoreResult> restoreInto(OrbitDatabase db) async {
     final loaded = await _loadAll();
     final snapshot = loaded.latestSnapshot;
+    var snapshotNodes = snapshot?.nodes ?? const <OrbitNode>[];
+    var snapshotVersions = snapshot?.versions ?? const <VersionWithParts>[];
     if (snapshot != null) {
+      final pendingNodeIds = <String>{};
+      final syncedNodeIds = <String>{};
+      for (final entry in snapshotVersions) {
+        if (_isPendingUploadParts(entry.parts)) {
+          pendingNodeIds.add(entry.version.nodeId);
+        } else {
+          syncedNodeIds.add(entry.version.nodeId);
+        }
+      }
+      pendingNodeIds.removeAll(syncedNodeIds);
+      snapshotVersions = snapshotVersions
+          .where((entry) => !_isPendingUploadParts(entry.parts))
+          .toList(growable: false);
+      if (pendingNodeIds.isNotEmpty) {
+        snapshotNodes = snapshotNodes
+            .where(
+              (node) => !(node.kind == NodeKind.fileNode &&
+                  pendingNodeIds.contains(node.id)),
+            )
+            .toList(growable: false);
+      }
       await db.saveSnapshotState(
-        snapshotNodes: snapshot.nodes,
-        versions: snapshot.versions,
+        snapshotNodes: snapshotNodes,
+        versions: snapshotVersions,
         bundles: snapshot.bundles,
         entries: snapshot.entries,
       );
     }
     final reducer = OpReducer();
-    if (snapshot != null) reducer.seed(snapshot.nodes);
+    if (snapshot != null) reducer.seed(snapshotNodes);
     final ordered = [...loaded.ops]..sort((a, b) => a.clock.compareTo(b.clock));
     for (final op in ordered) {
       reducer.apply(op);
@@ -254,83 +452,86 @@ class MetadataSync {
     await db.saveNodes(reducer.nodes.values);
     return RestoreResult(
       nodes: reducer.nodes.length,
-      versions: snapshot?.versions.length ?? 0,
+      versions: snapshotVersions.length,
       ops: loaded.ops.length,
       hasSnapshot: snapshot != null,
     );
   }
 
-  Future<_LoadedMetadata> _loadAll() async {
+  bool _isPendingUploadParts(List<PartRef> parts) =>
+      parts.length == 1 &&
+      parts.single.chatId == 'pending_upload' &&
+      parts.single.remoteFileId.startsWith('local-staged:');
+
+  Future<_LoadedMetadata> _loadAll({
+    bool parseOps = true,
+    bool parseSnapshots = true,
+  }) async {
     final messages = await _gateway.loadMessages();
     final ops = <OrbitOp>[];
-    final snapshots = <VaultSnapshot>[];
-    for (final message in messages) {
-      final metadata = _tryDecrypt(message, _metadataKey);
-      if (metadata != null) {
-        if (metadata['t'] != 'op') {
-          throw const MetadataFormatError('metadata key carried a non-op');
+    final snapshotDecoder = _SnapshotLogDecoder(parseSnapshots: parseSnapshots);
+    for (var i = 0; i < messages.length; i++) {
+      final message = messages[i];
+      final metadataBytes = _tryDecryptBytes(message, _metadataKey);
+      if (metadataBytes != null) {
+        final metadata = _decodeJsonObject(metadataBytes);
+        if (parseOps) {
+          ops.addAll(_parseMetadataOps(metadata));
+        } else {
+          _validateMetadataOpType(metadata);
         }
-        ops.add(_opFromJson(metadata));
         continue;
       }
-      final snapshot = _tryDecrypt(message, _snapshotKey);
-      if (snapshot == null) {
+      final snapshotBytes = _tryDecryptBytes(message, _snapshotKey);
+      if (snapshotBytes == null) {
         throw const MetadataFormatError('message failed authentication');
       }
-      if (snapshot['t'] != 'snapshot') {
-        throw const MetadataFormatError('snapshot key carried a non-snapshot');
-      }
-      snapshots.add(_snapshotFromJson(snapshot));
+      snapshotDecoder.add(snapshotBytes, messageIndex: i);
     }
-    // Gateways return messages oldest first, so the last posted snapshot is
-    // the newest even after compaction resets opCount to the smaller
+    // Gateways return messages oldest first, so the last completed snapshot
+    // is the newest even after compaction resets opCount to the smaller
     // remaining-log length.
+    final snapshots = snapshotDecoder.completeSnapshots;
     return _LoadedMetadata(
       ops: ops,
-      latestSnapshot: snapshots.isEmpty ? null : snapshots.last,
+      latestSnapshot: snapshots.isEmpty ? null : snapshots.last.snapshot,
     );
   }
 
-  Uint8List _encrypt(Map<String, Object?> payload, Uint8List key) {
+  Uint8List _nextNonce() {
     final nonce = Uint8List(metadataNonceLength);
     for (var i = 0; i < metadataNonceLength; i++) {
       nonce[i] = _random.nextInt(256);
     }
-    final box = _cipher.encryptSync(
-      utf8.encode(jsonEncode(payload)),
-      secretKey: SecretKeyData(key),
-      nonce: nonce,
-      aad: _aad,
-    );
-    return box.concatenation();
+    return nonce;
   }
 
-  Map<String, Object?>? _tryDecrypt(Uint8List message, Uint8List key) {
-    final Uint8List plain;
-    try {
-      final box = SecretBox.fromConcatenation(
-        message,
-        nonceLength: metadataNonceLength,
-        macLength: metadataMacLength,
-      );
-      plain = Uint8List.fromList(
-        _cipher.decryptSync(
-          box,
-          secretKey: SecretKeyData(key),
-          aad: _aad,
-        ),
-      );
-    } on SecretBoxAuthenticationError {
-      return null;
-    } on ArgumentError {
+  Uint8List _encrypt(Map<String, Object?> payload, Uint8List key) {
+    final nonce = _nextNonce();
+    return defaultBlockCipher.seal(
+      key: key,
+      nonce: nonce,
+      aad: _aad,
+      plaintext: utf8.encode(jsonEncode(payload)),
+      prefix: nonce,
+    );
+  }
+
+  Uint8List? _tryDecryptBytes(Uint8List message, Uint8List key) {
+    if (message.length < metadataNonceLength + metadataMacLength) {
       return null;
     }
     try {
-      final decoded = jsonDecode(utf8.decode(plain));
-      if (decoded is Map<String, dynamic>) return decoded;
-      throw const MetadataFormatError('payload is not a JSON object');
-    } on FormatException {
-      throw const MetadataFormatError('payload is not valid JSON');
+      return defaultBlockCipher.open(
+        key: key,
+        nonce: Uint8List.sublistView(message, 0, metadataNonceLength),
+        aad: _aad,
+        ciphertext: Uint8List.sublistView(message, metadataNonceLength),
+      );
+    } on CryptoFailure {
+      return null;
+    } on ArgumentError {
+      return null;
     }
   }
 }
@@ -340,6 +541,217 @@ class _LoadedMetadata {
 
   final List<OrbitOp> ops;
   final VaultSnapshot? latestSnapshot;
+}
+
+class _CompletedSnapshot {
+  _CompletedSnapshot({
+    required this.snapshot,
+    required this.messageIds,
+    required this.completionIndex,
+  });
+
+  final VaultSnapshot snapshot;
+  final List<String> messageIds;
+  final int completionIndex;
+}
+
+class _ChunkedSnapshotAccumulator {
+  _ChunkedSnapshotAccumulator({
+    required this.chunkCount,
+    required this.opCount,
+    required this.lastMessageIndex,
+  });
+
+  final int chunkCount;
+  final int opCount;
+  final Map<int, Uint8List> chunks = <int, Uint8List>{};
+  final List<String> messageIds = <String>[];
+  int lastMessageIndex;
+  bool completed = false;
+  _CompletedSnapshot? completedEntry;
+}
+
+class _SnapshotLogDecoder {
+  _SnapshotLogDecoder({required this.parseSnapshots});
+
+  final bool parseSnapshots;
+  final List<_CompletedSnapshot> completeSnapshots = <_CompletedSnapshot>[];
+  final Map<String, _ChunkedSnapshotAccumulator> _accumulators =
+      <String, _ChunkedSnapshotAccumulator>{};
+
+  void add(
+    Uint8List plain, {
+    required int messageIndex,
+    String? messageId,
+  }) {
+    if (_startsWith(plain, snapshotGzipMagic)) {
+      if (!parseSnapshots) return;
+      final json = _decodeGzipJson(
+        Uint8List.sublistView(plain, snapshotGzipMagic.length),
+      );
+      if (json['t'] != 'snapshot') {
+        throw const MetadataFormatError('snapshot key carried a non-snapshot');
+      }
+      completeSnapshots.add(
+        _CompletedSnapshot(
+          snapshot: _snapshotFromJson(json),
+          messageIds: [if (messageId != null) messageId],
+          completionIndex: messageIndex,
+        ),
+      );
+      return;
+    }
+    if (_startsWith(plain, snapshotChunkMagic)) {
+      _addChunk(plain, messageIndex: messageIndex, messageId: messageId);
+      return;
+    }
+    final json = _decodeJsonObject(plain);
+    if (json['t'] != 'snapshot') {
+      throw const MetadataFormatError('snapshot key carried a non-snapshot');
+    }
+    if (parseSnapshots) {
+      completeSnapshots.add(
+        _CompletedSnapshot(
+          snapshot: _snapshotFromJson(json),
+          messageIds: [if (messageId != null) messageId],
+          completionIndex: messageIndex,
+        ),
+      );
+    }
+  }
+
+  void _addChunk(
+    Uint8List plain, {
+    required int messageIndex,
+    String? messageId,
+  }) {
+    if (plain.length < snapshotChunkHeaderBytes) {
+      throw const MetadataFormatError('chunked snapshot header is truncated');
+    }
+    final snapshotIdHex = _toHex(Uint8List.sublistView(plain, 4, 20));
+    final header = ByteData.sublistView(plain, 20, snapshotChunkHeaderBytes);
+    final chunkIndex = header.getUint32(0, Endian.big);
+    final chunkCount = header.getUint32(4, Endian.big);
+    final opCount = header.getUint32(8, Endian.big);
+    if (chunkCount < 1) {
+      throw const MetadataFormatError('snapshot chunkCount must be positive');
+    }
+    if (chunkIndex >= chunkCount) {
+      throw const MetadataFormatError('snapshot chunkIndex out of range');
+    }
+    final chunkData = Uint8List.sublistView(plain, snapshotChunkHeaderBytes);
+    final acc = _accumulators.putIfAbsent(
+      snapshotIdHex,
+      () => _ChunkedSnapshotAccumulator(
+        chunkCount: chunkCount,
+        opCount: opCount,
+        lastMessageIndex: messageIndex,
+      ),
+    );
+    if (acc.chunkCount != chunkCount || acc.opCount != opCount) {
+      throw const MetadataFormatError('conflicting chunked snapshot header');
+    }
+    final existing = acc.chunks[chunkIndex];
+    if (existing != null) {
+      if (!_bytesEqual(existing, chunkData)) {
+        throw const MetadataFormatError('conflicting duplicate snapshot chunk');
+      }
+      if (messageId != null) {
+        acc.messageIds.add(messageId);
+        acc.completedEntry?.messageIds.add(messageId);
+      }
+      return;
+    }
+    acc.chunks[chunkIndex] = chunkData;
+    if (messageIndex > acc.lastMessageIndex) {
+      acc.lastMessageIndex = messageIndex;
+    }
+    if (messageId != null) acc.messageIds.add(messageId);
+    if (!parseSnapshots ||
+        acc.completed ||
+        acc.chunks.length != acc.chunkCount) {
+      return;
+    }
+    acc.completed = true;
+    final builder = BytesBuilder(copy: false);
+    for (var i = 0; i < acc.chunkCount; i++) {
+      builder.add(acc.chunks[i]!);
+    }
+    final json = _decodeGzipJson(builder.takeBytes());
+    if (json['t'] != 'snapshot') {
+      throw const MetadataFormatError('snapshot key carried a non-snapshot');
+    }
+    final snapshot = _snapshotFromJson(json);
+    if (snapshot.opCount != acc.opCount) {
+      throw const MetadataFormatError(
+        'snapshot opCount does not match chunk header',
+      );
+    }
+    final entry = _CompletedSnapshot(
+      snapshot: snapshot,
+      messageIds: List<String>.from(acc.messageIds),
+      completionIndex: messageIndex,
+    );
+    acc.completedEntry = entry;
+    completeSnapshots.add(entry);
+  }
+
+  Iterable<String> orphanedIncompleteMessageIds({
+    required int olderThanIndex,
+  }) sync* {
+    for (final acc in _accumulators.values) {
+      if (!acc.completed && acc.lastMessageIndex < olderThanIndex) {
+        yield* acc.messageIds;
+      }
+    }
+  }
+}
+
+Map<String, Object?> _decodeJsonObject(Uint8List plain) {
+  try {
+    final decoded = jsonDecode(utf8.decode(plain));
+    if (decoded is Map<String, dynamic>) return decoded;
+    throw const MetadataFormatError('payload is not a JSON object');
+  } on FormatException {
+    throw const MetadataFormatError('payload is not valid JSON');
+  }
+}
+
+Map<String, Object?> _decodeGzipJson(Uint8List compressed) {
+  final List<int> decoded;
+  try {
+    decoded = gzip.decode(compressed);
+  } on FormatException {
+    throw const MetadataFormatError('snapshot gzip payload is invalid');
+  } on IOException {
+    throw const MetadataFormatError('snapshot gzip payload is invalid');
+  }
+  final bytes = decoded is Uint8List ? decoded : Uint8List.fromList(decoded);
+  return _decodeJsonObject(bytes);
+}
+
+void _validateMetadataOpType(Map<String, Object?> metadata) {
+  final type = metadata['t'];
+  if (type == 'op') return;
+  if (type == 'ops') {
+    _list(metadata, 'ops');
+    return;
+  }
+  throw const MetadataFormatError('metadata key carried a non-op');
+}
+
+List<OrbitOp> _parseMetadataOps(Map<String, Object?> metadata) {
+  final type = metadata['t'];
+  if (type == 'op') {
+    return <OrbitOp>[_opFromJson(metadata)];
+  }
+  if (type == 'ops') {
+    final rawOps = _list(metadata, 'ops');
+    return <OrbitOp>[
+      for (final raw in rawOps) _opFromJson(_object(raw, 'op')),
+    ];
+  }
+  throw const MetadataFormatError('metadata key carried a non-op');
 }
 
 Map<String, Object?> _opToJson(OrbitOp op) => {

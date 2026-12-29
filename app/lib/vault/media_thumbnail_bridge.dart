@@ -5,6 +5,7 @@ import 'thumbnail_cache.dart';
 const String thumbnailChannelName = 'orbit/thumbnails';
 const int maxThumbnailStreamUrlLength = 2048;
 const int maxMediaThumbnailBytes = 512 * 1024;
+const int maxImageThumbnailSourceBytes = 16 * 1024 * 1024;
 const Duration defaultMediaThumbnailTimeout = Duration(seconds: 10);
 
 const Set<String> _loopbackHosts = {'127.0.0.1', 'localhost', '::1'};
@@ -27,6 +28,12 @@ abstract class MediaThumbnailExtractor {
   Future<ThumbnailEntry?> extractVideoFrame(String url);
 
   Future<ThumbnailEntry?> extractAudioArtwork(String url);
+
+  Future<ThumbnailEntry?> extractImageThumbnail({
+    String? path,
+    Uint8List? bytes,
+  }) async =>
+      null;
 }
 
 /// Turns the native map payload into a bounded [ThumbnailEntry].
@@ -76,6 +83,31 @@ class MediaThumbnailBridge implements MediaThumbnailExtractor {
   @override
   Future<ThumbnailEntry?> extractAudioArtwork(String url) =>
       _extract('audioArtwork', url);
+
+  @override
+  Future<ThumbnailEntry?> extractImageThumbnail({
+    String? path,
+    Uint8List? bytes,
+  }) async {
+    final Map<String, Object?> args;
+    if (path != null && path.isNotEmpty) {
+      args = <String, Object?>{'path': path};
+    } else if (bytes != null &&
+        bytes.isNotEmpty &&
+        bytes.length <= maxImageThumbnailSourceBytes) {
+      args = <String, Object?>{'bytes': bytes};
+    } else {
+      return null;
+    }
+    try {
+      final payload = await _channel
+          .invokeMethod<Object?>('imageThumbnail', args)
+          .timeout(timeout);
+      return parseThumbnailPayload(payload);
+    } on Object {
+      return null;
+    }
+  }
 
   Future<ThumbnailEntry?> _extract(String method, String url) async {
     if (!isLoopbackStreamUrl(url)) return null;

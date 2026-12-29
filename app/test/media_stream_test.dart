@@ -5,7 +5,9 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit/core_crypto/block_crypto.dart';
 import 'package:orbit/core_models/models.dart';
+import 'package:orbit/core_transfer/transfer.dart';
 import 'package:orbit/db/database.dart';
+import 'package:orbit/streaming_server/block_source.dart';
 import 'package:orbit/telegram_gateway/fake_gateway.dart';
 import 'package:orbit/telegram_gateway/gateway.dart';
 import 'package:orbit/telegram_gateway/local_gateway.dart';
@@ -285,6 +287,97 @@ void main() {
     expect(last.statusCode, 206);
     expect(last.body, plain.sublist(lastStart));
   });
+
+  test('BundledBlockSource batches contiguous reads and caches plaintext',
+      () async {
+    final inner = FakeGateway();
+    final gateway = _CountingLocalGateway(inner);
+    final fileKey =
+        Uint8List.fromList(List<int>.generate(32, (index) => index + 9));
+    final masterKey =
+        Uint8List.fromList(List<int>.generate(32, (index) => 99 - index));
+    final wrappingKey = deriveOrbitKey(masterKey, 'filewrap');
+    final dedupSecret = deriveOrbitKey(masterKey, 'dedup');
+    final payload = Uint8List.fromList(
+      List<int>.generate(256, (index) => (index * 11 + 3) % 256),
+    );
+    final upload = await uploadFile(
+      plaintext: payload,
+      fileKey: fileKey,
+      wrappingKey: wrappingKey,
+      dedupSecret: dedupSecret,
+      blockSize: 32,
+      partBlockCount: 8,
+      uploadId: 'up-bundled-batched',
+      nodeId: 'bundle-node',
+      gateway: gateway,
+      clockFactory: () => const HybridClock(
+        physicalMillis: 1700000000000,
+        counter: 1,
+        deviceId: 'media-test',
+      ),
+    );
+    final source = BundledBlockSource(
+      bundleParts: upload.parts,
+      bundleVersion: upload.version,
+      fileKey: fileKey,
+      gateway: gateway,
+      entry: const BundleEntry(
+        versionId: 'member-v1',
+        bundleOffset: 16,
+        length: 128,
+      ),
+    );
+
+    gateway.reads.clear();
+    final first = await source.readPlaintextRange(0, 128);
+    expect(first, payload.sublist(16, 144));
+    // All overlapping blocks live in one part, so delegation to
+    // GatewayBlockSource.readPlaintextRange issues a single contiguous read.
+    expect(gateway.reads, hasLength(1));
+
+    // Re-reading the same range is served from the bundle's plaintext cache.
+    gateway.reads.clear();
+    final cached = await source.readPlaintextRange(0, 128);
+    expect(cached, payload.sublist(16, 144));
+    expect(gateway.reads, isEmpty);
+  });
+}
+
+class _CountingLocalGateway implements TelegramGateway {
+  _CountingLocalGateway(this._inner);
+
+  final TelegramGateway _inner;
+  final List<_ReadCall> reads = <_ReadCall>[];
+
+  @override
+  Future<String> createVaultChannel() => _inner.createVaultChannel();
+
+  @override
+  Future<PartRef> sendPart(
+    String uploadId,
+    int partNumber,
+    int partCount,
+    List<int> bytes,
+  ) =>
+      _inner.sendPart(uploadId, partNumber, partCount, bytes);
+
+  @override
+  Future<Uint8List> downloadRange(
+    String remoteFileId,
+    int offset,
+    int limit,
+  ) {
+    reads.add(_ReadCall(remoteFileId, offset, limit));
+    return _inner.downloadRange(remoteFileId, offset, limit);
+  }
+
+  @override
+  Future<int> captionLengthMax() => _inner.captionLengthMax();
+
+  @override
+  Future<List<PartRef>> listPartRefs(String uploadId) =>
+      _inner.listPartRefs(uploadId);
 }
 
 class _CountingGateway implements TelegramGateway {

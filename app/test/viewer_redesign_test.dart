@@ -301,4 +301,45 @@ void main() {
     expect(find.byKey(const ValueKey('viewer-details-sheet')), findsOneWidget);
     await stopUi(tester);
   });
+
+  testWidgets(
+      'thumbnail stays mounted during full image crossfade instead of dropping immediately',
+      (tester) async {
+    final app = await startUi(tester);
+    final id = await app.service.importFile(
+      null,
+      'photo.png',
+      base64Decode(_png),
+    );
+    await tester.runAsync(() => app.service.thumbnailFor(id));
+    await tester.pumpAndSettle();
+
+    final navigator =
+        tester.state<NavigatorState>(find.byType(Navigator).first);
+    unawaited(
+      navigator.push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => ViewerScreen(
+            nodeId: id,
+            name: 'photo.png',
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 20));
+    final thumbFinder = find.byWidgetPredicate(
+      (widget) =>
+          widget is Image &&
+          widget.excludeFromSemantics &&
+          widget.image is MemoryImage,
+    );
+    expect(thumbFinder, findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpAndSettle();
+    expect(_imageNamed('photo.png'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await stopUi(tester);
+  });
 }

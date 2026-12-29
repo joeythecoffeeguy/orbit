@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -542,6 +543,7 @@ class TdlibGateway implements TelegramGateway, PartDeletionGateway {
     PartHeader header,
     Map<String, dynamic> message,
   ) {
+    if (message['sending_state'] != null) return null;
     final document = tdlibMessageDocument(message);
     final remote = tdlibAsMap(document?['remote']);
     final remoteId = tdlibAsString(remote?['id']);
@@ -781,6 +783,7 @@ Future<Uint8List> downloadTdlibRange({
       expectedSize,
       timeout,
       pollInterval,
+      activeDownloadsByLocalId,
     );
     return await _readExactPart(
         router, localFileId, offset, limit, expectedSize);
@@ -809,20 +812,94 @@ Future<void> _waitForPrefix(
   int? expectedSize,
   Duration timeout,
   Duration pollInterval,
+  Map<int, int>? activeDownloadsByLocalId,
 ) async {
-  final deadline = DateTime.now().add(timeout);
-  while (true) {
-    if (await _prefixReady(router, localId, offset, limit, expectedSize)) {
-      return;
+  final start = DateTime.now();
+  final maxTotal =
+      timeout < const Duration(seconds: 5) ? timeout * 8 : timeout * 16;
+  final hardDeadline = start.add(maxTotal);
+  var inactivityDeadline = start.add(timeout);
+  var highestPrefix = 0;
+  var sawConcurrent = (activeDownloadsByLocalId?[localId] ?? 1) > 1;
+  var reissued = false;
+
+  void resetInactivityDeadline() {
+    final refreshed = DateTime.now().add(timeout);
+    inactivityDeadline =
+        refreshed.isBefore(hardDeadline) ? refreshed : hardDeadline;
+  }
+
+  void recordProgress(int observed) {
+    if (observed > highestPrefix) {
+      highestPrefix = observed;
+      resetInactivityDeadline();
     }
-    if (!DateTime.now().isBefore(deadline)) {
+  }
+
+  int matchingPrefix(TdlibFileProgress? progress) {
+    if (progress == null) return 0;
+    if (progress.isDownloadingCompleted) {
+      return _neededPrefix(progress, limit, expectedSize);
+    }
+    if (progress.downloadOffset == offset) {
+      return progress.downloadedPrefixSize;
+    }
+    return 0;
+  }
+
+  while (true) {
+    final activeCount = activeDownloadsByLocalId?[localId] ?? 1;
+    if (activeCount > 1) {
+      sawConcurrent = true;
+    } else if (sawConcurrent && !reissued) {
+      final cached = router.fileProgressFor(localId);
+      if (cached != null &&
+          !cached.isDownloadingCompleted &&
+          cached.downloadOffset != offset) {
+        reissued = true;
+        await router.sendRequest({
+          '@type': 'downloadFile',
+          'file_id': localId,
+          'priority': 1,
+          'offset': offset,
+          'limit': limit,
+          'synchronous': false,
+        });
+        resetInactivityDeadline();
+      }
+    }
+
+    final check =
+        await _checkPrefix(router, localId, offset, limit, expectedSize);
+    if (check.ready) return;
+    recordProgress(check.observed);
+
+    final effectiveDeadline = inactivityDeadline.isBefore(hardDeadline)
+        ? inactivityDeadline
+        : hardDeadline;
+    final remaining = effectiveDeadline.difference(DateTime.now());
+    if (remaining <= Duration.zero) {
       throw const GatewayFailure('download prefix timed out');
     }
-    await Future<void>.delayed(pollInterval);
+    final wait = remaining < pollInterval ? remaining : pollInterval;
+    final updated = await router.awaitFileProgress(
+      localId,
+      (progress) {
+        final needed = _neededPrefix(progress, limit, expectedSize);
+        if (_progressCovers(progress, offset, needed, limit)) return true;
+        return matchingPrefix(progress) > highestPrefix;
+      },
+      timeout: wait,
+    );
+    if (updated != null) {
+      final needed = _neededPrefix(updated, limit, expectedSize);
+      if (_progressCovers(updated, offset, needed, limit)) return;
+      recordProgress(matchingPrefix(updated));
+    }
   }
 }
 
-Future<bool> _prefixReady(
+Future<({bool ready, int observed})> _checkPrefix(
   UpdateRouter router,
   int localId,
   int offset,
@@ -831,9 +908,15 @@ Future<bool> _prefixReady(
 ) async {
   final progress = router.fileProgressFor(localId);
   final needed = _neededPrefix(progress, limit, expectedSize);
-  if (_progressCovers(progress, offset, needed, limit)) return true;
+  if (_progressCovers(progress, offset, needed, limit)) {
+    return (ready: true, observed: needed);
+  }
+  final cachedObserved = progress != null && progress.downloadOffset == offset
+      ? progress.downloadedPrefixSize
+      : 0;
   final queried = await _queryPrefixSize(router, localId, offset);
-  return queried >= needed && needed > 0;
+  final observed = queried > cachedObserved ? queried : cachedObserved;
+  return (ready: queried >= needed && needed > 0, observed: observed);
 }
 
 int _neededPrefix(TdlibFileProgress? progress, int limit, int? expectedSize) {
@@ -919,6 +1002,10 @@ Future<Uint8List> _readExactPart(
 }
 
 Uint8List _decodeFilePartData(Object? data) {
+  if (data is TransferableTypedData) {
+    return data.materialize().asUint8List();
+  }
+  if (data is Uint8List) return data;
   if (data is String) return _decodeBase64(data);
   if (data is List) {
     return Uint8List.fromList(
@@ -929,8 +1016,9 @@ Uint8List _decodeFilePartData(Object? data) {
 
 Uint8List _decodeBase64(String data) {
   final padding = (4 - data.length % 4) % 4;
+  final normalized = padding == 0 ? data : '$data${'=' * padding}';
   try {
-    return base64Decode(data + '=' * padding);
+    return base64Decode(normalized);
   } on FormatException {
     throw const GatewayFailure('file part data is not valid base64');
   }

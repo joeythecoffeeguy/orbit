@@ -9,6 +9,7 @@ import 'package:orbit/onboarding/onboarding_screen.dart';
 import 'package:orbit/onboarding/telegram_signin_screen.dart';
 import 'package:orbit/telegram_gateway/bundled_telegram_credentials.dart';
 import 'package:orbit/telegram_gateway/tdlib_auth.dart';
+import 'package:orbit/ui/orbit_feedback.dart';
 import 'package:orbit/vault/recovery_phrase.dart';
 import 'package:orbit/vault/secret_store.dart';
 
@@ -701,7 +702,7 @@ void main() {
     // The state moves on before the already-built phone step is rebuilt.
     harness.auth!.handleUpdate(_waitCodeUpdate());
     tester
-        .widget<FilledButton>(
+        .widget<OrbitBusyButton>(
           find.byKey(const ValueKey('telegram-phone-submit')),
         )
         .onPressed!();

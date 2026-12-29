@@ -1033,6 +1033,18 @@ class AppLocalizationsEs extends AppLocalizations {
   String get searchRecent => 'Búsquedas recientes';
 
   @override
+  String get searchSuggestionsTitle => 'Quizás estés buscando';
+
+  @override
+  String get searchFiltersTitle => 'Filtros';
+
+  @override
+  String get searchByNameOnly => 'Buscar solo por nombre';
+
+  @override
+  String get utilitiesTitle => 'Utilidades';
+
+  @override
   String get searchFailedTitle => 'No se pudo buscar.';
 
   @override
@@ -1533,7 +1545,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get actionFavorite => 'Favorito';
 
   @override
-  String get actionHide => 'Ocultar';
+  String get actionHide => 'Archivar';
 
   @override
   String get actionCompress => 'Comprimir';
@@ -1587,7 +1599,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get sidebarCategories => 'Categorías';
 
   @override
-  String get hiddenItemsTitle => 'Elementos ocultos';
+  String get hiddenItemsTitle => 'Archivados';
 
   @override
   String get storageTitle => 'Almacenamiento';
@@ -1597,17 +1609,17 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String hiddenItemShown(String name) {
-    return '$name vuelve a mostrarse en la biblioteca.';
+    return '$name vuelve a estar en la biblioteca.';
   }
 
   @override
-  String get hiddenUnhideFailed => 'No se pudo mostrar ese elemento.';
+  String get hiddenUnhideFailed => 'No se pudo sacar ese elemento del archivo.';
 
   @override
-  String get hiddenEmptyTitle => 'No hay elementos ocultos';
+  String get hiddenEmptyTitle => 'El archivo está vacío';
 
   @override
-  String get hiddenEmptyBody => 'Los elementos que ocultas de la biblioteca aparecen aquí.';
+  String get hiddenEmptyBody => 'Los elementos que mueves al archivo desde la biblioteca aparecen aquí.';
 
   @override
   String get favoritesEmptyTitle => 'No hay favoritos aún';
@@ -1616,13 +1628,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get favoritesEmptyBody => 'Marca archivos y carpetas para encontrarlos aquí.';
 
   @override
-  String get hiddenUnhideButton => 'Mostrar';
+  String get hiddenUnhideButton => 'Desarchivar';
 
   @override
-  String get hiddenItemSubtitle => 'Oculto de la biblioteca';
+  String get hiddenItemSubtitle => 'Archivado';
 
   @override
-  String get libraryHideFromLibrary => 'Ocultar de la biblioteca';
+  String get libraryHideFromLibrary => 'Mover al archivo';
 
   @override
   String get historyOpFolderCreated => 'Carpeta creada';
@@ -1733,15 +1745,15 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get hiddenFromLibrary => 'Oculto de la biblioteca.';
+  String get hiddenFromLibrary => 'Movido al archivo.';
 
   @override
   String hiddenCountItems(int count) {
-    return '$count elementos ocultos de la biblioteca.';
+    return '$count elementos movidos al archivo.';
   }
 
   @override
-  String get libraryHideFailed => 'No se pudo ocultar ese elemento.';
+  String get libraryHideFailed => 'No se pudo mover ese elemento al archivo.';
 
   @override
   String get favoriteAdded => 'Añadido a favoritos.';
@@ -2458,6 +2470,47 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsLockFiveMinutes => '5 minutos';
 
   @override
+  String get settingsDataPrivacySection => 'Datos y privacidad';
+
+  @override
+  String get settingsColorSchemeLabel => 'Esquema de color';
+
+  @override
+  String get settingsAccentLabel => 'Acento';
+
+  @override
+  String get settingsAccentOrbitBlue => 'Azul Orbit';
+
+  @override
+  String get settingsAccentDynamic => 'Dinámico';
+
+  @override
+  String get settingsOpenSourceSection => 'Código abierto y legal';
+
+  @override
+  String get settingsSecurityLockOn => 'Activado';
+
+  @override
+  String get settingsSecurityLockOff => 'Desactivado';
+
+  @override
+  String get settingsBackupStatusConnected => 'Telegram';
+
+  @override
+  String get settingsBackupStatusWifi => 'Wi-Fi';
+
+  @override
+  String get settingsBackupStatusLocal => 'Local';
+
+  @override
+  String get settingsOcrShortSubtitle => 'Reconoce texto en fotos y PDF en este teléfono. Nada sale de tu dispositivo.';
+
+  @override
+  String settingsVersionLabel(String version) {
+    return 'Versión $version';
+  }
+
+  @override
   String get librarySortTooltip => 'Ordenar';
 
   @override
@@ -2493,6 +2546,52 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String trashDeletedOn(String date) {
     return 'Eliminado el $date';
+  }
+
+  @override
+  String get homeFoldersTitle => 'Carpetas';
+
+  @override
+  String get welcomeSlide2Title => 'Tu nube. Sin intermediarios.';
+
+  @override
+  String get welcomeSlide2Body => 'Tus archivos viven en tu propio canal privado de Telegram, cifrados antes de salir de tu teléfono.';
+
+  @override
+  String get welcomeSlide3Title => 'Solo tú tienes la llave';
+
+  @override
+  String get welcomeSlide3Body => 'Guarda tus 24 palabras una vez para abrir tu bóveda en cualquier teléfono. Nadie más puede restablecerlas.';
+
+  @override
+  String welcomeSlideIndicator(int current, int total) {
+    return 'Diapositiva $current de $total';
+  }
+
+  @override
+  String transfersSummaryLive(int active, int total) {
+    return '$active/$total activos';
+  }
+
+  @override
+  String transfersSummaryQueued(int count) {
+    return '$count en cola';
+  }
+
+  @override
+  String transfersSummaryIssue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count con error',
+      one: '1 con error',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String transfersSummaryDone(int count) {
+    return '$count listos';
   }
 
   @override

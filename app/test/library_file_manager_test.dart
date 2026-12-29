@@ -16,6 +16,7 @@ import 'package:orbit/vault/local_metadata_gateway.dart';
 import 'package:orbit/vault/recovery_phrase.dart';
 import 'package:orbit/vault/secret_store.dart';
 import 'package:orbit/vault/vault_service.dart';
+import 'package:orbit/viewer/viewer_screen.dart';
 import 'package:path/path.dart' as p;
 
 const _png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk'
@@ -142,12 +143,12 @@ void main() {
     final docs = await app.service.createFolder(null, 'Docs');
     final nested = await app.service.createFolder(docs, 'Nested');
     final fileB = await app.service.importFile(
-      null,
+      docs,
       'b.txt',
       utf8.encode('b'),
     );
     final fileA = await app.service.importFile(
-      null,
+      docs,
       'a.png',
       base64Decode(_png),
     );
@@ -155,20 +156,13 @@ void main() {
 
     expect(find.byKey(const ValueKey('library-sidebar')), findsOneWidget);
     expect(find.byKey(const ValueKey('category-images')), findsOneWidget);
-    expect(find.byKey(const ValueKey('library-sort-button')), findsOneWidget);
-    expect(find.byKey(const ValueKey('library-filter-button')), findsOneWidget);
+    expect(find.byKey(const ValueKey('library-sort-button')), findsNothing);
+    expect(find.byKey(const ValueKey('library-filter-button')), findsNothing);
+    expect(find.byKey(const ValueKey('library-view-toggle')), findsNothing);
 
+    await tester.tap(find.byKey(const ValueKey('collection-folders')));
+    await tester.pumpAndSettle();
     final docsRow = find.byKey(ValueKey('row-$docs'));
-    await tester.scrollUntilVisible(
-      docsRow,
-      200,
-      scrollable: find
-          .descendant(
-            of: find.byType(CustomScrollView),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
     await tester.ensureVisible(docsRow);
     await tester.pumpAndSettle();
     await tester.tap(docsRow);
@@ -181,9 +175,10 @@ void main() {
     expect(find.byKey(const ValueKey('crumb-1')), findsOneWidget);
     expect(find.byKey(ValueKey('row-$nested')), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Back'));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('category-images')), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('library-title'))).data,
+      'Docs',
+    );
 
     await tester.tap(find.byKey(const ValueKey('library-sort-button')));
     await tester.pumpAndSettle();
@@ -210,7 +205,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(ValueKey('row-$fileA')), findsOneWidget);
     expect(find.byKey(ValueKey('row-$fileB')), findsNothing);
-    expect(find.byKey(ValueKey('row-$docs')), findsOneWidget);
+    expect(find.byKey(ValueKey('row-$nested')), findsOneWidget);
 
     var loaded = await LibraryViewStore(app.db).load();
     expect(loaded.sortField, LibrarySortField.name);
@@ -228,15 +223,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('library-filter-all')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('library-view-toggle')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(ValueKey('row-$docs')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(ValueKey('row-$nested')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('library-view-toggle')));
-    await tester.pumpAndSettle();
+    expect(find.byKey(ValueKey('grid-$fileA')), findsOneWidget);
+    expect(find.byKey(ValueKey('grid-$fileB')), findsOneWidget);
     expect(find.byKey(ValueKey('grid-$nested')), findsOneWidget);
-
     loaded = await LibraryViewStore(app.db).load();
     expect(loaded.folderId, docs);
     expect(loaded.grid, isTrue);
@@ -246,6 +235,8 @@ void main() {
       tester.widget<Text>(find.byKey(const ValueKey('library-title'))).data,
       'Docs',
     );
+    expect(find.byKey(ValueKey('grid-$fileA')), findsOneWidget);
+    expect(find.byKey(ValueKey('grid-$fileB')), findsOneWidget);
     expect(find.byKey(ValueKey('grid-$nested')), findsOneWidget);
     expect(find.byKey(const ValueKey('crumb-1')), findsOneWidget);
     expect(find.byKey(const ValueKey('library-sidebar')), findsOneWidget);
@@ -257,10 +248,12 @@ void main() {
     final app = await _pumpApp(tester, width: 1280, height: 800);
     final folder = await app.service.createFolder(null, 'Folder');
     for (var i = 0; i < 25; i++) {
-      await app.service.importFile(null, 'file-$i.txt', utf8.encode('$i'));
+      await app.service.createFolder(null, 'f$i');
     }
     await tester.pumpAndSettle();
 
+    await tester.tap(find.byKey(const ValueKey('collection-folders')));
+    await tester.pumpAndSettle();
     final folderRow = find.byKey(ValueKey('row-$folder'));
     await tester.scrollUntilVisible(
       folderRow,
@@ -306,10 +299,15 @@ void main() {
       'selection mode supports batch rename, delete undo, move and copy',
       (tester) async {
     final app = await _pumpApp(tester, width: 700, height: 1600);
+    final source = await app.service.createFolder(null, 'Source');
     final dest = await app.service.createFolder(null, 'Dest');
-    final a = await app.service.importFile(null, 'a.txt', utf8.encode('a'));
-    final b = await app.service.importFile(null, 'b.txt', utf8.encode('b'));
-    final c = await app.service.importFile(null, 'c.txt', utf8.encode('c'));
+    final a = await app.service.importFile(source, 'a.txt', utf8.encode('a'));
+    final b = await app.service.importFile(source, 'b.txt', utf8.encode('b'));
+    final c = await app.service.importFile(source, 'c.txt', utf8.encode('c'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('collection-folders')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ValueKey('row-$source')));
     await tester.pumpAndSettle();
 
     await tester.longPress(find.byKey(ValueKey('row-$a')));
@@ -333,7 +331,10 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('selection-bar')), findsNothing);
-    expect(find.byKey(const ValueKey('category-images')), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('library-title'))).data,
+      'Source',
+    );
 
     await tester.longPress(find.byKey(ValueKey('row-$a')));
     await tester.pumpAndSettle();
@@ -342,6 +343,8 @@ void main() {
     await tester.tap(find.byKey(ValueKey('row-$c')));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.byKey(const ValueKey('selection-more')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('selection-rename')));
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -358,10 +361,8 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('batch-rename-save')));
     await tester.pumpAndSettle();
-    final names = (await app.service.childrenOf(null))
-        .where((row) => row.id != dest)
-        .map((row) => row.name)
-        .toSet();
+    final names =
+        (await app.service.childrenOf(source)).map((row) => row.name).toSet();
     expect(names, {'doc-5-v.txt', 'doc-6-v.txt', 'doc-7-v.txt'});
     expect(find.byKey(const ValueKey('selection-bar')), findsNothing);
 
@@ -398,6 +399,12 @@ void main() {
     expect(find.byKey(const ValueKey('move-copy-picker')), findsNothing);
     expect(find.textContaining('Moved 2 items to Dest'), findsOneWidget);
     expect(find.byKey(ValueKey('row-$a')), findsNothing);
+    expect(find.byKey(ValueKey('row-$b')), findsNothing);
+    expect(find.byKey(ValueKey('row-$c')), findsOneWidget);
+    expect(
+      (await app.service.childrenOf(source)).map((row) => row.id).toSet(),
+      {c},
+    );
     expect(
       (await app.service.childrenOf(dest)).map((row) => row.id).toSet(),
       {a, b},
@@ -405,6 +412,8 @@ void main() {
     expect(find.byKey(const ValueKey('selection-bar')), findsNothing);
 
     await tester.longPress(find.byKey(ValueKey('row-$c')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('selection-more')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('selection-copy')));
     await tester.pumpAndSettle();
@@ -420,10 +429,15 @@ void main() {
       destChildren.where((row) => row.name == 'doc-7-v.txt'),
       hasLength(1),
     );
-    expect(destChildren.where((row) => row.id == c), isEmpty);
+    expect(
+      (await app.service.childrenOf(source)).map((row) => row.id).toSet(),
+      {c},
+    );
     expect(find.byKey(ValueKey('row-$c')), findsOneWidget);
     expect(find.byKey(const ValueKey('selection-bar')), findsNothing);
 
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(ValueKey('row-$dest')));
     await tester.pumpAndSettle();
     expect(
@@ -452,7 +466,21 @@ void main() {
     final child = await app.service.createFolder(parent, 'Child');
     await tester.pumpAndSettle();
 
-    await tester.longPress(find.byKey(ValueKey('row-$parent')));
+    await tester.tap(find.byKey(const ValueKey('collection-folders')));
+    await tester.pumpAndSettle();
+    final parentRow = find.byKey(ValueKey('row-$parent'));
+    await tester.scrollUntilVisible(
+      parentRow,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(CustomScrollView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    await tester.longPress(parentRow);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('selection-move')));
     await tester.pumpAndSettle();
@@ -481,9 +509,14 @@ void main() {
   testWidgets('favorites, hidden items, compress and archive actions work',
       (tester) async {
     final app = await _pumpApp(tester, width: 600, height: 1600);
-    final a = await app.service.importFile(null, 'a.txt', utf8.encode('a'));
-    final b = await app.service.importFile(null, 'b.txt', utf8.encode('b'));
-    await app.service.importFile(null, 'pic.png', base64Decode(_png));
+    final box = await app.service.createFolder(null, 'Box');
+    final a = await app.service.importFile(box, 'a.txt', utf8.encode('a'));
+    final b = await app.service.importFile(box, 'b.txt', utf8.encode('b'));
+    await app.service.importFile(box, 'pic.png', base64Decode(_png));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('collection-folders')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ValueKey('row-$box')));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(ValueKey('menu-$a')));
@@ -522,6 +555,10 @@ void main() {
     expect(find.byKey(const ValueKey('favorites-row')), findsNothing);
     expect(find.byKey(ValueKey('favorite-item-$a')), findsNothing);
 
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(
       find.byKey(const ValueKey('category-documents')),
     );
@@ -545,16 +582,23 @@ void main() {
     expect(find.byKey(ValueKey('hidden-item-$b')), findsNothing);
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('collection-folders')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(ValueKey('row-$box')), findsOneWidget);
+    await tester.tap(find.byKey(ValueKey('row-$box')));
+    await tester.pumpAndSettle();
     expect(find.byKey(ValueKey('row-$b')), findsOneWidget);
 
     await tester.longPress(find.byKey(ValueKey('row-$a')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(ValueKey('row-$b')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('selection-more')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('selection-compress')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('selection-bar')), findsNothing);
-    final children = await app.service.childrenOf(null);
+    final children = await app.service.childrenOf(box);
     final zip = children.singleWhere((row) => row.name == 'archive.zip');
     expect(find.byKey(ValueKey('row-${zip.id}')), findsOneWidget);
 
@@ -685,11 +729,16 @@ void main() {
     });
 
     final app = await _pumpApp(tester, width: 600, height: 1200);
+    final notesFolder = await app.service.createFolder(null, 'Notes');
     final note = await app.service.importFile(
-      null,
+      notesFolder,
       'note.txt',
       utf8.encode('hello'),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('collection-folders')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ValueKey('row-$notesFolder')));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(ValueKey('menu-$note')));
@@ -707,11 +756,12 @@ void main() {
     await tester.tap(find.byKey(ValueKey('action-share-$note')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('outbound-confirm')));
-    await tester.pumpAndSettle();
+    await tester.pump();
     await _waitFor(
       tester,
       () => calls.any((call) => call.method == 'shareFiles'),
     );
+    await tester.pumpAndSettle();
     expect(calls.map((call) => call.method), contains('cleanupShared'));
     expect(calls.map((call) => call.method), contains('shareFiles'));
     final shareCall = calls.singleWhere((call) => call.method == 'shareFiles');
@@ -731,11 +781,12 @@ void main() {
     await tester.tap(find.byKey(ValueKey('action-open-with-$note')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('outbound-confirm')));
-    await tester.pumpAndSettle();
+    await tester.pump();
     await _waitFor(
       tester,
       () => calls.any((call) => call.method == 'openFile'),
     );
+    await tester.pumpAndSettle();
     expect(calls.map((call) => call.method), contains('openFile'));
     expect(calls.map((call) => call.method), isNot(contains('shareFiles')));
 
@@ -763,7 +814,7 @@ void main() {
     await tester.tap(find.byKey(ValueKey('action-share-$note')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('outbound-confirm')));
-    await tester.pumpAndSettle();
+    await tester.pump();
     await _waitFor(
       tester,
       () => find
@@ -777,16 +828,32 @@ void main() {
 
   testWidgets('drag handle moves a file onto a folder', (tester) async {
     final app = await _pumpApp(tester, width: 700, height: 1000);
-    final dest = await app.service.createFolder(null, 'Dest');
+    final outer = await app.service.createFolder(null, 'Outer');
+    final dest = await app.service.createFolder(outer, 'Dest');
     final file = await app.service.importFile(
-      null,
+      outer,
       'move.txt',
       utf8.encode('move'),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('collection-folders')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ValueKey('row-$outer')));
+    await tester.pumpAndSettle();
 
     final handle = find.byKey(ValueKey('drag-$file'));
     final target = find.byKey(ValueKey('row-$dest'));
+    await tester.scrollUntilVisible(
+      handle,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(CustomScrollView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
     await tester.ensureVisible(target);
     await tester.pumpAndSettle();
     final start = tester.getCenter(handle);
@@ -907,6 +974,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(ValueKey('category-item-$doc2')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('selection-more')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('selection-compress')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('selection-bar')), findsNothing);
@@ -958,10 +1027,12 @@ void main() {
         )
         .first;
     await tester.scrollUntilVisible(
-      find.byKey(ValueKey('row-$folder')),
+      find.byKey(const ValueKey('collection-folders')),
       200,
       scrollable: mainScroll,
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('collection-folders')));
     await tester.pumpAndSettle();
     await tester.longPress(find.byKey(ValueKey('row-$folder')));
     await tester.pumpAndSettle();
@@ -971,6 +1042,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
     await tester.drag(find.byType(CustomScrollView), const Offset(0, 900));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
@@ -1037,6 +1110,73 @@ void main() {
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('category-images')), findsOneWidget);
+    await _stop(tester);
+  });
+
+  testWidgets('folder grid tile avoids overflow on narrow phone',
+      (tester) async {
+    final app = await _pumpApp(tester, width: 360, height: 800);
+    final folder = await app.service.createFolder(null, 'bbb');
+    final file = await app.service.importFile(
+      folder,
+      'coral-dawn.jpg',
+      base64Decode(_png),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('collection-folders')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ValueKey('row-$folder')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('library-view-toggle')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(ValueKey('grid-$file')), findsOneWidget);
+    expect(find.text('coral-dawn.jpg'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await _stop(tester);
+  });
+
+  testWidgets('archive page opens files in viewer and folders in library',
+      (tester) async {
+    final app = await _pumpApp(tester, width: 412, height: 915);
+    final folder = await app.service.createFolder(null, 'Archived Box');
+    final file = await app.service.importFile(
+      null,
+      'secret-note.txt',
+      utf8.encode('hello'),
+    );
+    await app.db.setHidden(file, true);
+    await app.db.setHidden(folder, true);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('library-more')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('library-menu-hidden')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('hidden-items-screen')), findsOneWidget);
+    expect(find.text('Archive'), findsOneWidget);
+    expect(find.byKey(ValueKey('hidden-item-$file')), findsOneWidget);
+    expect(find.byKey(ValueKey('hidden-item-$folder')), findsOneWidget);
+    expect(find.text('Unarchive'), findsNWidgets(2));
+
+    await tester.tap(find.byKey(ValueKey('hidden-item-$file')));
+    await tester.pumpAndSettle();
+    expect(find.byType(ViewerScreen), findsOneWidget);
+    expect(find.byKey(const ValueKey('hidden-items-screen')), findsNothing);
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('hidden-items-screen')), findsOneWidget);
+
+    await tester.tap(find.byKey(ValueKey('hidden-item-$folder')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('hidden-items-screen')), findsNothing);
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('library-title'))).data,
+      'Archived Box',
+    );
     await _stop(tester);
   });
 }

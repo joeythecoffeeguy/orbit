@@ -7,9 +7,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/l10n.dart';
 import '../main.dart';
 import '../security/app_lock_service.dart';
-import '../ui/components.dart';
+import '../ui/clean_surfaces.dart';
 import '../ui/orbit_feedback.dart';
 import '../ui/orbit_icons.dart';
+import '../ui/theme.dart';
 import '../ui/tokens.dart';
 import '../vault/recovery_phrase.dart';
 
@@ -154,109 +155,136 @@ class _RecoveryPhraseScreenState extends ConsumerState<RecoveryPhraseScreen>
     final theme = Theme.of(context);
     final l10n = context.l10n;
     final phrase = _phrase;
-    return Scaffold(
-      backgroundColor: OrbitColors.background,
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final inset = constraints.maxWidth > 720
-                ? (constraints.maxWidth - 720) / 2
-                : 0.0;
-            return ListView(
-              padding: EdgeInsets.fromLTRB(inset, 0, inset, OrbitSpacing.eight),
-              children: [
-                PageTitle(
-                  l10n.recoveryPhraseTitle,
-                  onBack: () => Navigator.of(context).maybePop(),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: OrbitSpacing.page,
-                  ),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 520),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const _RevealWarning(),
-                          const SizedBox(height: OrbitSpacing.four),
-                          if (phrase == null) ...[
-                            SizedBox(
-                              width: double.infinity,
-                              child: OrbitBusyButton(
-                                key: const ValueKey('show-recovery-phrase'),
-                                busy: _revealing,
-                                onPressed: _revealing ? null : _reveal,
-                                child: Text(
-                                  _revealing
-                                      ? l10n.recoveryReading
-                                      : l10n.recoveryShowButton,
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
+    return CleanPageScaffold(
+      title: l10n.recoveryPhraseTitle,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final inset = cleanContentInset(constraints.maxWidth);
+          return ListView(
+            padding: EdgeInsets.fromLTRB(
+              OrbitSpacing.page + inset,
+              4,
+              OrbitSpacing.page + inset,
+              OrbitSpacing.eight,
+            ),
+            children: [
+              Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 540),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const _RevealWarning(),
+                      const SizedBox(height: OrbitSpacing.four),
+                      if (phrase == null) ...[
+                        SizedBox(
+                          width: double.infinity,
+                          child: OrbitBusyButton(
+                            key: const ValueKey('show-recovery-phrase'),
+                            busy: _revealing,
+                            onPressed: _revealing ? null : _reveal,
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(0, 52),
+                              backgroundColor: OrbitColors.settingsCta,
+                              foregroundColor:
+                                  OrbitColors.settingsCtaForeground,
+                              disabledBackgroundColor:
+                                  OrbitColors.settingsSubtleButton,
+                              disabledForegroundColor:
+                                  OrbitColors.textSecondary,
+                              elevation: 0,
+                              shape: const StadiumBorder(),
                             ),
-                            const SizedBox(height: OrbitSpacing.three),
-                            Text(
-                              l10n.recoveryNeedWords,
+                            child: Text(
+                              _revealing
+                                  ? l10n.recoveryReading
+                                  : l10n.recoveryShowButton,
                               textAlign: TextAlign.center,
-                              style: theme.textTheme.bodySmall,
                             ),
-                          ] else ...[
-                            _PhraseGrid(words: phrase.split(' ')),
-                            const SizedBox(height: OrbitSpacing.four),
-                            SizedBox(
-                              width: double.infinity,
-                              child: OrbitBusyButton(
-                                key: const ValueKey('copy-recovery-phrase'),
-                                outlined: true,
-                                busy: _copying,
-                                onPressed: _copying ? null : _copy,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    OrbitIcon(
-                                      _copied
-                                          ? OrbitGlyph.checkCircle
-                                          : OrbitGlyph.copy,
-                                      size: 18,
-                                    ),
-                                    const SizedBox(width: OrbitSpacing.two),
-                                    Flexible(
-                                      child: Text(
-                                        _copied
-                                            ? l10n.recoveryCopied
-                                            : l10n.recoveryCopy,
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                          ),
+                        ),
+                        const SizedBox(height: OrbitSpacing.three),
+                        Text(
+                          l10n.recoveryNeedWords,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: OrbitColors.textSecondary,
+                            height: 1.42,
+                          ),
+                        ),
+                      ] else ...[
+                        _PhraseGrid(words: phrase.split(' ')),
+                        const SizedBox(height: OrbitSpacing.four),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OrbitBusyButton(
+                            key: const ValueKey('copy-recovery-phrase'),
+                            outlined: true,
+                            busy: _copying,
+                            onPressed: _copying ? null : _copy,
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 50),
+                              backgroundColor: OrbitColors.settingsSubtleButton,
+                              foregroundColor: OrbitColors.textPrimary,
+                              disabledForegroundColor:
+                                  OrbitColors.textSecondary,
+                              side: BorderSide(
+                                color: OrbitColors.settingsCardBorder,
                               ),
+                              elevation: 0,
+                              shape: const StadiumBorder(),
                             ),
-                            const SizedBox(height: OrbitSpacing.two),
-                            TextButton(
-                              key: const ValueKey('hide-recovery-phrase'),
-                              onPressed: _copying ? null : _hide,
-                              child: Text(l10n.recoveryHide),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                OrbitIcon(
+                                  _copied
+                                      ? OrbitGlyph.checkCircle
+                                      : OrbitGlyph.copy,
+                                  size: 18,
+                                  color: _copied
+                                      ? OrbitColors.success
+                                      : OrbitColors.textPrimary,
+                                ),
+                                const SizedBox(width: OrbitSpacing.two),
+                                Flexible(
+                                  child: Text(
+                                    _copied
+                                        ? l10n.recoveryCopied
+                                        : l10n.recoveryCopy,
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
-                          if (_error != null) ...[
-                            const SizedBox(height: OrbitSpacing.three),
-                            _InlineError(
-                              key: const ValueKey('recovery-error'),
-                              text: _error!,
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
+                          ),
+                        ),
+                        const SizedBox(height: OrbitSpacing.two),
+                        TextButton(
+                          key: const ValueKey('hide-recovery-phrase'),
+                          onPressed: _copying ? null : _hide,
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(0, 48),
+                            foregroundColor: OrbitColors.textSecondary,
+                          ),
+                          child: Text(l10n.recoveryHide),
+                        ),
+                      ],
+                      if (_error != null) ...[
+                        const SizedBox(height: OrbitSpacing.three),
+                        CleanInlineError(
+                          key: const ValueKey('recovery-error'),
+                          text: _error!,
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-              ],
-            );
-          },
-        ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -267,27 +295,43 @@ class _RevealWarning extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return OrbitCard(
-      child: Padding(
-        padding: const EdgeInsets.all(OrbitSpacing.three),
-        child: Row(
+    return CleanGroupCard(
+      dividers: false,
+      padding: const EdgeInsets.all(OrbitSpacing.four),
+      children: [
+        Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            IconBadge(
-              glyph: OrbitGlyph.warning,
-              color: OrbitColors.warning,
-              size: 34,
+            Container(
+              width: 38,
+              height: 38,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: OrbitColors.warning.withOpacity(0.10),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: OrbitColors.warning.withOpacity(0.24),
+                ),
+              ),
+              child: OrbitIcon(
+                OrbitGlyph.warning,
+                color: OrbitColors.warning,
+                size: 20,
+              ),
             ),
             const SizedBox(width: OrbitSpacing.three),
             Expanded(
               child: Text(
                 context.l10n.recoveryWarning,
-                style: Theme.of(context).textTheme.bodyMedium,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: OrbitColors.textPrimary,
+                      height: 1.42,
+                    ),
               ),
             ),
           ],
         ),
-      ),
+      ],
     );
   }
 }
@@ -305,36 +349,43 @@ class _PhraseGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final columns = _columnsFor(constraints.maxWidth, scale);
-        final rows = (words.length / columns).ceil();
-        return Column(
-          children: [
-            for (var row = 0; row < rows; row++) ...[
-              if (row > 0) const SizedBox(height: OrbitSpacing.two),
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (var column = 0; column < columns; column++) ...[
-                      if (column > 0) const SizedBox(width: OrbitSpacing.two),
-                      Expanded(
-                        child: row * columns + column < words.length
-                            ? _PhraseCell(
-                                index: row * columns + column,
-                                word: words[row * columns + column],
-                              )
-                            : const SizedBox.shrink(),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ],
-        );
-      },
+    return CleanGroupCard(
+      dividers: false,
+      padding: const EdgeInsets.all(OrbitSpacing.three),
+      children: [
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = _columnsFor(constraints.maxWidth, scale);
+            final rows = (words.length / columns).ceil();
+            return Column(
+              children: [
+                for (var row = 0; row < rows; row++) ...[
+                  if (row > 0) const SizedBox(height: OrbitSpacing.two),
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (var column = 0; column < columns; column++) ...[
+                          if (column > 0)
+                            const SizedBox(width: OrbitSpacing.two),
+                          Expanded(
+                            child: row * columns + column < words.length
+                                ? _PhraseCell(
+                                    index: row * columns + column,
+                                    word: words[row * columns + column],
+                                  )
+                                : const SizedBox.shrink(),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            );
+          },
+        ),
+      ],
     );
   }
 }
@@ -349,22 +400,27 @@ class _PhraseCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     return Container(
-      constraints: const BoxConstraints(minHeight: 40),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+      constraints: const BoxConstraints(minHeight: 42),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: OrbitColors.surfaceRaised,
+        color: OrbitColors.settingsWell,
         borderRadius: BorderRadius.circular(OrbitRadii.small),
-        border: Border.all(color: OrbitColors.hairline),
+        border: Border.all(color: OrbitColors.settingsCardBorder),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 30,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 30),
             child: Text(
               '${index + 1}',
               textAlign: TextAlign.end,
-              style: textTheme.labelMedium,
+              style: orbitTabularStyle(
+                textTheme.labelMedium?.copyWith(
+                  color: OrbitColors.textSecondary,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
             ),
           ),
           const SizedBox(width: OrbitSpacing.two),
@@ -372,54 +428,13 @@ class _PhraseCell extends StatelessWidget {
             child: Text(
               word,
               key: ValueKey('recovery-word-$index'),
-              style: textTheme.bodyMedium,
+              style: textTheme.bodyMedium?.copyWith(
+                color: OrbitColors.textPrimary,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _InlineError extends StatelessWidget {
-  const _InlineError({super.key, required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      container: true,
-      liveRegion: true,
-      child: Container(
-        padding: const EdgeInsets.all(OrbitSpacing.three),
-        decoration: BoxDecoration(
-          color: OrbitColors.danger.withOpacity(0.09),
-          borderRadius: BorderRadius.circular(OrbitRadii.medium),
-          border: Border.all(color: OrbitColors.danger.withOpacity(0.28)),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ExcludeSemantics(
-              child: OrbitIcon(
-                OrbitGlyph.alert,
-                size: 18,
-                color: OrbitColors.danger,
-              ),
-            ),
-            const SizedBox(width: OrbitSpacing.two),
-            Expanded(
-              child: Text(
-                text,
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyMedium
-                    ?.copyWith(color: OrbitColors.danger),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

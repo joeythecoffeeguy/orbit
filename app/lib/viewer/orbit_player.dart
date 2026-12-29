@@ -408,10 +408,10 @@ class OrbitMedia3Player extends ChangeNotifier {
   Future<Object?> _handleNativeCall(MethodCall call) async {
     if (_disposed || call.method != 'onMediaEvent') return null;
     final arguments = call.arguments;
-    if (arguments is Map) {
-      _state = OrbitPlayerState.fromEvent(
-        Map<Object?, Object?>.from(arguments),
-      );
+    if (arguments is Map<Object?, Object?>) {
+      final next = _stateFromEvent(arguments, _state);
+      if (_statesEqual(next, _state)) return null;
+      _state = next;
       notifyListeners();
     }
     return null;
@@ -465,12 +465,133 @@ Duration _durationFromMs(Object? value) {
 }
 
 List<String> _parseCues(Object? value) {
-  if (value is! List) return const [];
-  final cues = <String>[];
+  if (value is! List || value.isEmpty) return const [];
+  List<String>? cues;
   for (final entry in value) {
     if (entry is! String) continue;
     final text = entry.trim();
-    if (text.isNotEmpty) cues.add(text);
+    if (text.isNotEmpty) {
+      (cues ??= <String>[]).add(text);
+    }
   }
-  return List.unmodifiable(cues);
+  return cues == null ? const [] : List.unmodifiable(cues);
+}
+
+OrbitPlayerState _stateFromEvent(
+  Map<Object?, Object?> raw,
+  OrbitPlayerState previous,
+) {
+  final playbackState = _asInt(raw['playbackState']) ?? 0;
+  final rawBuffering = raw['isBuffering'];
+  final rawEnded = raw['ended'];
+  final rawError = raw['error'];
+  final errorText = rawError is String && rawError.trim().isNotEmpty
+      ? sanitizeOrbitPlaybackError(rawError)
+      : null;
+  final cues = _cuesMatch(raw['cues'], previous.cues)
+      ? previous.cues
+      : _parseCues(raw['cues']);
+  final tracks = _tracksMatch(raw, previous.tracks)
+      ? previous.tracks
+      : MediaTracks.fromMap(raw);
+  return OrbitPlayerState(
+    playing: raw['playing'] == true,
+    playbackState: playbackState,
+    isBuffering: rawBuffering is bool ? rawBuffering : playbackState == 2,
+    ended: rawEnded is bool ? rawEnded : playbackState == 4,
+    position: _durationFromMs(raw['positionMs']),
+    duration: _durationFromMs(raw['durationMs']),
+    buffered: _durationFromMs(raw['bufferedMs']),
+    speed: _asDouble(raw['speed']) ?? 1.0,
+    videoWidth: _nonNegative(_asInt(raw['videoWidth'])),
+    videoHeight: _nonNegative(_asInt(raw['videoHeight'])),
+    pip: raw['pip'] == true,
+    error: errorText,
+    cues: cues,
+    tracks: tracks,
+  );
+}
+
+bool _statesEqual(OrbitPlayerState a, OrbitPlayerState b) {
+  return a.playing == b.playing &&
+      a.playbackState == b.playbackState &&
+      a.isBuffering == b.isBuffering &&
+      a.ended == b.ended &&
+      a.position == b.position &&
+      a.duration == b.duration &&
+      a.buffered == b.buffered &&
+      a.speed == b.speed &&
+      a.videoWidth == b.videoWidth &&
+      a.videoHeight == b.videoHeight &&
+      a.pip == b.pip &&
+      a.error == b.error &&
+      identical(a.cues, b.cues) &&
+      identical(a.tracks, b.tracks);
+}
+
+bool _cuesMatch(Object? raw, List<String> previous) {
+  if (raw is! List) return previous.isEmpty;
+  if (raw.isEmpty) return previous.isEmpty;
+  var index = 0;
+  for (final entry in raw) {
+    if (entry is! String) continue;
+    final text = entry.trim();
+    if (text.isEmpty) continue;
+    if (index >= previous.length || previous[index] != text) return false;
+    index++;
+  }
+  return index == previous.length;
+}
+
+bool _tracksMatch(Map<Object?, Object?> raw, MediaTracks previous) {
+  if (!_trackListMatches(raw['audioTracks'], previous.audioTracks)) {
+    return false;
+  }
+  if (!_trackListMatches(raw['subtitleTracks'], previous.subtitleTracks)) {
+    return false;
+  }
+  final expectedAudio = MediaTrackSelection.tryParse(raw['selectedAudio']) ??
+      _firstSelected(previous.audioTracks);
+  if (expectedAudio != previous.selectedAudio) return false;
+  final expectedText = MediaTrackSelection.tryParse(raw['selectedText']) ??
+      _firstSelected(previous.subtitleTracks);
+  return expectedText == previous.selectedText;
+}
+
+bool _trackListMatches(Object? raw, List<MediaTrack> previous) {
+  if (raw is! List) return previous.isEmpty;
+  if (raw.length != previous.length) return false;
+  for (var i = 0; i < raw.length; i++) {
+    final entry = raw[i];
+    if (entry is! Map) return false;
+    final track = previous[i];
+    if ((_asInt(entry['index']) ?? 0) != track.index ||
+        (_asInt(entry['groupIndex']) ?? 0) != track.groupIndex ||
+        (_asInt(entry['trackIndex']) ?? 0) != track.trackIndex ||
+        _readTrackString(entry['language']) != track.language ||
+        _readTrackString(entry['label']) != track.label ||
+        _readTrackString(entry['codec']) != track.codec ||
+        (entry['selected'] == true) != track.selected) {
+      return false;
+    }
+  }
+  return true;
+}
+
+MediaTrackSelection? _firstSelected(List<MediaTrack> tracks) {
+  for (final track in tracks) {
+    if (track.selected) {
+      return MediaTrackSelection(
+        groupIndex: track.groupIndex,
+        trackIndex: track.trackIndex,
+      );
+    }
+  }
+  return null;
+}
+
+String? _readTrackString(Object? value) {
+  if (value == null) return null;
+  final text = value.toString().trim();
+  return text.isEmpty ? null : text;
 }

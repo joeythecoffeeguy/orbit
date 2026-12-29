@@ -1,32 +1,24 @@
-import 'dart:io';
-
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
 
 import '../core_models/models.dart';
 import '../db/database.dart';
 import '../l10n/l10n.dart';
 import '../main.dart';
-import '../sharing/share_service.dart';
+import '../ui/clean_surfaces.dart';
+import '../ui/clean_timeline.dart';
 import '../ui/components.dart';
 import '../ui/format.dart';
-import '../ui/masonry_grid.dart';
 import '../ui/motion.dart';
 import '../ui/orbit_feedback.dart';
 import '../ui/orbit_icons.dart';
-import '../ui/tokens.dart';
 import '../ui/theme.dart';
-import '../vault/vault_service.dart';
+import '../ui/tokens.dart';
 import '../viewer/gallery_entry.dart';
 import '../viewer/viewer_screen.dart';
-import 'category_screen.dart';
 import 'favorites_store.dart';
-import 'library_file_actions.dart'
-    show prepareShareDirectory, shareServiceProvider, uniqueTempFileName;
-import 'library_view_store.dart';
+import 'library_file_actions.dart';
 import 'selection_bar.dart';
 
 /// Live hidden-node ids. Recent and Search filter rows through this stream so
@@ -61,208 +53,9 @@ final _recentSizesProvider =
   (ref, key) => ref.watch(databaseProvider).watchLatestSizesOf(key.ids),
 );
 
-/// Breadcrumb path to the folder [folderId], or `Vault` at the root.
-String vaultLocationFor(
-  String? folderId,
-  Map<String, OrbitNode> nodesById,
-  AppLocalizations l10n,
-) {
-  final parts = <String>[];
-  var current = folderId;
-  final seen = <String>{};
-  while (current != null && seen.add(current)) {
-    final node = nodesById[current];
-    if (node == null) break;
-    parts.insert(0, node.name);
-    current = node.parentId;
-  }
-  return parts.isEmpty
-      ? l10n.settingsVaultSection
-      : l10n.commonVaultPath(parts.join(' / '));
-}
-
-enum NodeAction {
-  openWith,
-  share,
-  rename,
-  details,
-  saveCopy,
-  favorite,
-  hide,
-  history,
-  delete,
-}
-
-/// Bottom sheet with item info and every single-item action.
-Future<NodeAction?> showNodeActionSheet(
-  BuildContext context, {
-  required NodeRow row,
-  required String location,
-  required int? size,
-  required bool isFavorite,
-  required ThumbnailLoader? loadThumbnail,
-}) {
-  return showModalBottomSheet<NodeAction>(
-    context: context,
-    isScrollControlled: true,
-    builder: (sheetContext) {
-      final theme = Theme.of(sheetContext);
-      final l10n = sheetContext.l10n;
-      final folder = row.kind == NodeKind.folder.index;
-      final meta = [
-        if (!folder && size != null) formatBytes(size),
-        relativeDate(row.updatedPhysical, l10n: l10n),
-      ].join(' · ');
-
-      Widget actionTile(
-        NodeAction action,
-        String label, {
-        OrbitGlyph? glyph,
-        IconData? icon,
-        bool filled = false,
-        Color? color,
-      }) {
-        final tint = color ?? OrbitColors.textPrimary;
-        return ListTile(
-          key: ValueKey('node-action-${action.name}'),
-          dense: true,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: OrbitSpacing.two,
-          ),
-          leading: glyph != null
-              ? OrbitIcon(glyph, size: 22, color: tint, filled: filled)
-              : Icon(icon, size: 22, color: tint),
-          title: Text(
-            label,
-            style: theme.textTheme.bodyLarge?.copyWith(
-              fontWeight: FontWeight.w600,
-              color: color,
-            ),
-          ),
-          onTap: () => Navigator.of(sheetContext).pop(action),
-        );
-      }
-
-      return SafeArea(
-        top: false,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.9,
-          ),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(
-              OrbitSpacing.four,
-              OrbitSpacing.four,
-              OrbitSpacing.four,
-              OrbitSpacing.four,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    if (folder)
-                      TypeTile(name: row.name, folder: true, size: 48)
-                    else
-                      FileTile(
-                        nodeId: row.id,
-                        name: row.name,
-                        size: 48,
-                        loadThumbnail: loadThumbnail,
-                      ),
-                    const SizedBox(width: OrbitSpacing.three),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            row.name,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            location,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: OrbitColors.textSecondary,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(meta, style: theme.textTheme.bodySmall),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: OrbitSpacing.two),
-                Divider(height: 1, color: OrbitColors.hairline),
-                if (!folder)
-                  actionTile(
-                    NodeAction.openWith,
-                    l10n.actionOpenWith,
-                    glyph: OrbitGlyph.openInNew,
-                  ),
-                if (!folder)
-                  actionTile(
-                    NodeAction.share,
-                    l10n.actionShare,
-                    glyph: OrbitGlyph.share,
-                  ),
-                actionTile(
-                  NodeAction.rename,
-                  l10n.actionRename,
-                  glyph: OrbitGlyph.edit,
-                ),
-                actionTile(
-                  NodeAction.details,
-                  l10n.actionDetails,
-                  glyph: OrbitGlyph.details,
-                ),
-                if (!folder)
-                  actionTile(
-                    NodeAction.saveCopy,
-                    l10n.librarySaveCopy,
-                    glyph: OrbitGlyph.download,
-                  ),
-                actionTile(
-                  NodeAction.favorite,
-                  isFavorite ? l10n.favoriteRemoveShort : l10n.actionFavorite,
-                  glyph: OrbitGlyph.heart,
-                  filled: isFavorite,
-                ),
-                actionTile(
-                  NodeAction.hide,
-                  l10n.actionHide,
-                  glyph: OrbitGlyph.visibilityOff,
-                ),
-                actionTile(
-                  NodeAction.history,
-                  l10n.actionHistory,
-                  glyph: OrbitGlyph.history,
-                ),
-                Divider(height: 1, color: OrbitColors.hairline),
-                actionTile(
-                  NodeAction.delete,
-                  l10n.actionDelete,
-                  glyph: OrbitGlyph.trash,
-                  color: OrbitColors.danger,
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    },
-  );
-}
-
-/// Opens the action sheet for [row] and runs the chosen action.
+/// Opens the shared action sheet with the legacy `node-action-*` /
+/// `node-details-sheet` / `delete-dialog` / `plaintext-*` keys used by
+/// Recent and Search tests.
 Future<void> showNodeActions(
   BuildContext context,
   WidgetRef ref, {
@@ -270,67 +63,30 @@ Future<void> showNodeActions(
   required String location,
   required int? size,
   required ThumbnailLoader? loadThumbnail,
-  Future<void> Function()? onChanged,
+  VoidCallback? onChanged,
+  ValueChanged<bool>? onBusy,
 }) async {
-  final isFavorite = await ref.read(databaseProvider).isFavorite(row.id);
-  if (!context.mounted) return;
-  final action = await showNodeActionSheet(
-    context,
+  final messenger = ScaffoldMessenger.of(context);
+  final l10n = context.l10n;
+  await openNodeActionSheet(
+    context: context,
+    ref: ref,
+    messenger: messenger,
     row: row,
     location: location,
     size: size,
-    isFavorite: isFavorite,
+    archiveParentId: row.parentId,
     loadThumbnail: loadThumbnail,
-  );
-  if (action == null || !context.mounted) return;
-  await runNodeAction(
-    context,
-    ref,
-    row,
-    action,
-    location: location,
-    size: size,
-    loadThumbnail: loadThumbnail,
+    onBusy: onBusy,
     onChanged: onChanged,
+    useNodeActionKeys: true,
+    detailsSheetKey: const ValueKey('node-details-sheet'),
+    deleteDialogKey: const ValueKey('delete-dialog'),
+    outboundDialogKey: const ValueKey('plaintext-dialog'),
+    outboundConfirmKey: const ValueKey('plaintext-confirm'),
+    outboundCancelKey: const ValueKey('plaintext-cancel'),
+    outboundBody: l10n.recentShareConfirmBody,
   );
-}
-
-Future<void> runNodeAction(
-  BuildContext context,
-  WidgetRef ref,
-  NodeRow row,
-  NodeAction action, {
-  required String location,
-  int? size,
-  ThumbnailLoader? loadThumbnail,
-  Future<void> Function()? onChanged,
-}) async {
-  switch (action) {
-    case NodeAction.openWith:
-      await _shareRows(context, ref, [row], openWith: true);
-    case NodeAction.share:
-      await _shareRows(context, ref, [row]);
-    case NodeAction.rename:
-      await _renameNode(context, ref, row, onChanged: onChanged);
-    case NodeAction.details:
-      _showDetails(
-        context,
-        row,
-        location: location,
-        size: size,
-        loadThumbnail: loadThumbnail,
-      );
-    case NodeAction.saveCopy:
-      await _saveCopy(context, ref, row);
-    case NodeAction.favorite:
-      await toggleFavoriteNodeRows(context, ref, [row], onChanged: onChanged);
-    case NodeAction.hide:
-      await hideNodeRows(context, ref, [row], onChanged: onChanged);
-    case NodeAction.history:
-      await _showHistory(context, ref, row);
-    case NodeAction.delete:
-      await deleteNodeRows(context, ref, [row], onChanged: onChanged);
-  }
 }
 
 Future<bool> shareNodeRows(
@@ -338,569 +94,72 @@ Future<bool> shareNodeRows(
   WidgetRef ref,
   List<NodeRow> rows, {
   ValueChanged<bool>? onBusy,
-}) =>
-    _shareRows(context, ref, rows, onBusy: onBusy);
-
-Future<bool> _confirmShare(
-  BuildContext context, {
-  required bool openWith,
-  required int count,
-}) async {
+}) {
+  final messenger = ScaffoldMessenger.of(context);
   final l10n = context.l10n;
-  final actionLabel = openWith ? l10n.actionOpen : l10n.actionShare;
-  final title = openWith
-      ? l10n.openOutsideTitle
-      : (count == 1
-          ? l10n.shareOutsideTitle
-          : l10n.shareCountOutsideTitle(count));
-  return OrbitConfirmDialog.show(
+  return shareNodes(
     context,
-    key: const ValueKey('plaintext-dialog'),
+    ref,
+    messenger,
+    rows,
+    onBusy: onBusy,
+    dialogKey: const ValueKey('plaintext-dialog'),
     confirmKey: const ValueKey('plaintext-confirm'),
     cancelKey: const ValueKey('plaintext-cancel'),
-    title: title,
     body: l10n.recentShareConfirmBody,
-    confirmLabel: actionLabel,
-    destructive: true,
   );
 }
-
-Future<bool> _shareRows(
-  BuildContext context,
-  WidgetRef ref,
-  List<NodeRow> rows, {
-  bool openWith = false,
-  ValueChanged<bool>? onBusy,
-}) async {
-  final l10n = context.l10n;
-  final files = [
-    for (final row in rows)
-      if (row.kind == NodeKind.fileNode.index) row,
-  ];
-  final messenger = ScaffoldMessenger.of(context);
-  if (files.isEmpty) {
-    OrbitToast.showOn(messenger, l10n.shareFoldersUnsupported);
-    return false;
-  }
-  if (files.length > 50) {
-    OrbitToast.showOn(messenger, l10n.shareLimitExceeded);
-    return false;
-  }
-  final confirmed = await _confirmShare(
-    context,
-    openWith: openWith,
-    count: files.length,
-  );
-  if (!confirmed || !context.mounted) return false;
-  final vault = ref.read(vaultServiceProvider);
-  final share = ref.read(shareServiceProvider);
-  final shareFiles = <ShareFile>[];
-  final created = <File>[];
-  final usedNames = <String>{};
-  onBusy?.call(true);
-  try {
-    final directory = await prepareShareDirectory(ref, share);
-    for (final row in files) {
-      final file = await vault.decryptToTempFile(
-        row.id,
-        directory: directory,
-        fileName: uniqueTempFileName(row.name, usedNames),
-      );
-      created.add(file);
-      shareFiles.add(
-        ShareFile(path: file.path, mimeType: mimeTypeForName(row.name)),
-      );
-    }
-    final ok = openWith
-        ? await share.openFile(shareFiles.first)
-        : await share.shareFiles(
-            shareFiles,
-            title: files.length == 1
-                ? files.first.name
-                : l10n.shareOrbitFilesTitle,
-          );
-    if (!ok) {
-      for (final file in created) {
-        try {
-          await vault.deleteTempFile(file);
-        } on Object {
-          // Best effort cleanup; next share and startup sweep clear leftovers.
-        }
-      }
-      OrbitToast.showOn(
-        messenger,
-        openWith ? l10n.openFileNoApp : l10n.shareUnavailable,
-      );
-      return false;
-    }
-    return true;
-  } on ShareException catch (error) {
-    for (final file in created) {
-      try {
-        await vault.deleteTempFile(file);
-      } on Object {
-        // Best effort cleanup; next share and startup sweep clear leftovers.
-      }
-    }
-    OrbitToast.showOn(messenger, error.message);
-    return false;
-  } on VaultServiceException catch (error) {
-    for (final file in created) {
-      try {
-        await vault.deleteTempFile(file);
-      } on Object {
-        // Best effort cleanup; next share and startup sweep clear leftovers.
-      }
-    }
-    OrbitToast.showOn(messenger, error.message);
-    return false;
-  } on Object {
-    for (final file in created) {
-      try {
-        await vault.deleteTempFile(file);
-      } on Object {
-        // Best effort cleanup; next share and startup sweep clear leftovers.
-      }
-    }
-    OrbitToast.showOn(messenger, l10n.sharePrepareFailed);
-    return false;
-  } finally {
-    onBusy?.call(false);
-  }
-}
-
-Future<void> _renameNode(
-  BuildContext context,
-  WidgetRef ref,
-  NodeRow row, {
-  Future<void> Function()? onChanged,
-}) async {
-  final l10n = context.l10n;
-  var edited = row.name;
-  final name = await showDialog<String>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: Text(l10n.actionRename),
-      content: TextFormField(
-        key: const ValueKey('rename-field'),
-        initialValue: row.name,
-        autofocus: true,
-        textInputAction: TextInputAction.done,
-        decoration: InputDecoration(labelText: l10n.libraryRenameNameLabel),
-        onChanged: (value) => edited = value,
-        onFieldSubmitted: (value) => Navigator.of(dialogContext).pop(value),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(),
-          child: Text(l10n.actionCancel),
-        ),
-        FilledButton(
-          key: const ValueKey('rename-save'),
-          onPressed: () => Navigator.of(dialogContext).pop(edited),
-          child: Text(l10n.actionRename),
-        ),
-      ],
-    ),
-  );
-  if (name == null || name.trim().isEmpty || !context.mounted) return;
-  final messenger = ScaffoldMessenger.of(context);
-  try {
-    await ref.read(vaultServiceProvider).rename(row.id, name);
-    OrbitToast.showOn(messenger, l10n.libraryRenamed);
-    await onChanged?.call();
-  } on VaultServiceException catch (error) {
-    OrbitToast.showOn(messenger, error.message);
-  } on Object {
-    OrbitToast.showOn(messenger, l10n.libraryRenameFailed);
-  }
-}
-
-void _showDetails(
-  BuildContext context,
-  NodeRow row, {
-  required String location,
-  int? size,
-  ThumbnailLoader? loadThumbnail,
-}) {
-  final folder = row.kind == NodeKind.folder.index;
-  showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    builder: (sheetContext) {
-      final theme = Theme.of(sheetContext);
-      final l10n = sheetContext.l10n;
-      final extension =
-          p.extension(row.name).replaceFirst('.', '').toUpperCase();
-      final type = folder
-          ? l10n.commonFolder
-          : (extension.isEmpty
-              ? l10n.commonFile
-              : l10n.detailsFileType(extension));
-      final rows = <(OrbitGlyph, String, String)>[
-        (
-          folder ? OrbitGlyph.folder : OrbitGlyph.library,
-          l10n.detailsType,
-          type,
-        ),
-        (
-          OrbitGlyph.details,
-          l10n.detailsSize,
-          folder || size == null ? '—' : formatBytes(size),
-        ),
-        (OrbitGlyph.folder, l10n.detailsLocation, location),
-        (
-          OrbitGlyph.recent,
-          l10n.detailsModified,
-          formatFullDate(row.updatedPhysical, l10n: l10n),
-        ),
-        (
-          OrbitGlyph.lock,
-          l10n.detailsStored,
-          l10n.detailsEncryptedBeforeStorage,
-        ),
-      ];
-      return SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            OrbitSpacing.four,
-            OrbitSpacing.four,
-            OrbitSpacing.four,
-            OrbitSpacing.six,
-          ),
-          child: Column(
-            key: const ValueKey('node-details-sheet'),
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l10n.actionDetails, style: theme.textTheme.titleLarge),
-              const SizedBox(height: OrbitSpacing.four),
-              Row(
-                children: [
-                  if (folder)
-                    TypeTile(name: row.name, folder: true, size: 48)
-                  else
-                    FileTile(
-                      nodeId: row.id,
-                      name: row.name,
-                      size: 48,
-                      loadThumbnail: loadThumbnail,
-                    ),
-                  const SizedBox(width: OrbitSpacing.three),
-                  Expanded(
-                    child: Text(
-                      row.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleMedium,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: OrbitSpacing.four),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: OrbitSpacing.three,
-                  vertical: OrbitSpacing.one,
-                ),
-                decoration: BoxDecoration(
-                  color: OrbitColors.surface,
-                  borderRadius: BorderRadius.circular(OrbitRadii.large),
-                  border: Border.all(color: OrbitColors.hairline),
-                ),
-                child: Column(
-                  children: [
-                    for (final entry in rows)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: OrbitSpacing.two + 2,
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            OrbitIcon(
-                              entry.$1,
-                              size: 20,
-                              color: OrbitColors.accent,
-                            ),
-                            const SizedBox(width: OrbitSpacing.three),
-                            Text(
-                              entry.$2,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: OrbitColors.textSecondary,
-                              ),
-                            ),
-                            const SizedBox(width: OrbitSpacing.four),
-                            Expanded(
-                              child: Text(
-                                entry.$3,
-                                textAlign: TextAlign.end,
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    },
-  );
-}
-
-Future<void> _saveCopy(
-  BuildContext context,
-  WidgetRef ref,
-  NodeRow row,
-) async {
-  if (row.kind != NodeKind.fileNode.index) return;
-  final l10n = context.l10n;
-  String? target;
-  try {
-    target = await FilePicker.platform.getDirectoryPath(
-      dialogTitle: l10n.librarySaveCopyDialogTitle,
-    );
-  } on Object {
-    if (context.mounted) OrbitToast.show(context, l10n.folderPickerFailed);
-    return;
-  }
-  if (target == null || target.isEmpty || !context.mounted) return;
-  final messenger = ScaffoldMessenger.of(context);
-  try {
-    final safeName = p.basename(row.name);
-    var destination = File(p.join(target, safeName));
-    var suffix = 1;
-    while (await destination.exists()) {
-      final stem = p.basenameWithoutExtension(safeName);
-      final ext = p.extension(safeName);
-      destination = File(p.join(target, '$stem ($suffix)$ext'));
-      suffix++;
-    }
-    await ref.read(vaultServiceProvider).exportNodeToFile(row.id, destination);
-    OrbitToast.showOn(
-      messenger,
-      l10n.librarySaved(p.basename(destination.path)),
-    );
-  } on VaultServiceException catch (error) {
-    OrbitToast.showOn(messenger, error.message);
-  } on Object {
-    OrbitToast.showOn(messenger, l10n.librarySaveFailed);
-  }
-}
-
-Future<void> _showHistory(
-  BuildContext context,
-  WidgetRef ref,
-  NodeRow row,
-) async {
-  final future = ref.read(vaultServiceProvider).nodeHistory(row.id);
-  await showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    builder: (sheetContext) {
-      final l10n = sheetContext.l10n;
-      return SafeArea(
-        top: false,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.8,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              OrbitSpacing.four,
-              OrbitSpacing.four,
-              OrbitSpacing.four,
-              OrbitSpacing.four,
-            ),
-            child: Column(
-              key: const ValueKey('node-history-sheet'),
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l10n.actionHistory,
-                    style: Theme.of(sheetContext).textTheme.titleLarge),
-                const SizedBox(height: OrbitSpacing.one),
-                Text(
-                  row.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(sheetContext).textTheme.bodySmall,
-                ),
-                const SizedBox(height: OrbitSpacing.three),
-                Flexible(
-                  child: FutureBuilder<List<OrbitOp>>(
-                    future: future,
-                    builder: (context, snapshot) {
-                      if (snapshot.hasError) {
-                        return Padding(
-                          padding: const EdgeInsets.all(OrbitSpacing.four),
-                          child: Text(l10n.rewindLoadFailed),
-                        );
-                      }
-                      if (!snapshot.hasData) {
-                        return const Center(child: OrbitLoadingBlock());
-                      }
-                      final ops = snapshot.data!;
-                      if (ops.isEmpty) {
-                        return Padding(
-                          padding: const EdgeInsets.all(OrbitSpacing.four),
-                          child: Text(l10n.rewindEmptyTitle),
-                        );
-                      }
-                      return ListView.builder(
-                        shrinkWrap: true,
-                        itemCount: ops.length,
-                        itemBuilder: (context, index) {
-                          final op = ops[index];
-                          return ListTile(
-                            key: ValueKey('history-op-$index'),
-                            dense: true,
-                            contentPadding: EdgeInsets.zero,
-                            leading: OrbitIcon(
-                              _historyIcon(op.kind),
-                              color: OrbitColors.accent,
-                            ),
-                            title: Text(_historyLabel(op, l10n)),
-                            subtitle: Text(
-                              formatFullDate(op.clock.physicalMillis),
-                            ),
-                          );
-                        },
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    },
-  );
-}
-
-OrbitGlyph _historyIcon(OpKind kind) => switch (kind) {
-      OpKind.createFolder => OrbitGlyph.folder,
-      OpKind.putVersion => OrbitGlyph.download,
-      OpKind.rename => OrbitGlyph.edit,
-      OpKind.move => OrbitGlyph.folder,
-      OpKind.deleteTombstone => OrbitGlyph.trash,
-      OpKind.restore => OrbitGlyph.restore,
-      OpKind.purge => OrbitGlyph.trash,
-    };
-
-String _historyLabel(OrbitOp op, AppLocalizations l10n) => switch (op.kind) {
-      OpKind.createFolder => l10n.historyOpCreatedFolder,
-      OpKind.putVersion => l10n.historyOpImportedFile,
-      OpKind.rename => l10n.historyOpRenamedTo(op.name ?? ''),
-      OpKind.move => l10n.historyOpMoved,
-      OpKind.deleteTombstone => l10n.historyOpMovedToTrash,
-      OpKind.restore => l10n.historyOpRestored,
-      OpKind.purge => l10n.historyOpDeletedPermanently,
-    };
 
 Future<bool> deleteNodeRows(
   BuildContext context,
   WidgetRef ref,
   List<NodeRow> rows, {
-  Future<void> Function()? onChanged,
+  VoidCallback? onChanged,
   ValueChanged<bool>? onBusy,
 }) async {
-  if (rows.isEmpty) return false;
-  final l10n = context.l10n;
-  final confirmed = await OrbitConfirmDialog.show(
-    context,
-    key: const ValueKey('delete-dialog'),
-    confirmKey: const ValueKey('delete-confirm'),
-    cancelKey: const ValueKey('delete-cancel'),
-    title: l10n.deleteConfirmTitle,
-    body: rows.length == 1
-        ? l10n.deleteConfirmSingleBody(rows.single.name)
-        : l10n.deleteConfirmManyBody(rows.length),
-    confirmLabel: l10n.deleteConfirmAction,
-    destructive: true,
-  );
-  if (!confirmed || !context.mounted) return false;
   final messenger = ScaffoldMessenger.of(context);
-  final service = ref.read(vaultServiceProvider);
-  onBusy?.call(true);
-  try {
-    if (rows.length == 1) {
-      await service.delete(rows.single.id);
-    } else {
-      await service.deleteMany([for (final row in rows) row.id]);
-    }
-    OrbitToast.showOn(
-      messenger,
-      l10n.movedToTrash,
-      actionLabel: l10n.actionUndo,
-      onAction: () => _restoreRows(service, rows, messenger, l10n, onChanged),
-    );
-    await onChanged?.call();
-    return true;
-  } on Object {
-    OrbitToast.showOn(messenger, l10n.libraryDeleteFailed);
-    return false;
-  } finally {
-    onBusy?.call(false);
-  }
-}
-
-Future<void> _restoreRows(
-  VaultService service,
-  List<NodeRow> rows,
-  ScaffoldMessengerState messenger,
-  AppLocalizations l10n,
-  Future<void> Function()? onChanged,
-) async {
-  try {
-    if (rows.length == 1) {
-      await service.restoreNode(rows.single.id);
-      OrbitToast.showOn(messenger, l10n.libraryRestored(rows.single.name));
-    } else {
-      await service.restoreMany([for (final row in rows) row.id]);
-      OrbitToast.showOn(messenger, l10n.restoredCountItems(rows.length));
-    }
-    await onChanged?.call();
-  } on VaultServiceException catch (error) {
-    OrbitToast.showOn(messenger, error.message);
-  } on Object {
-    OrbitToast.showOn(messenger, l10n.libraryRestoreFailed);
-  }
+  final ok = await deleteNodes(
+    context,
+    ref,
+    messenger,
+    rows,
+    onBusy: onBusy,
+    dialogKey: const ValueKey('delete-dialog'),
+    onRestored: onChanged,
+  );
+  if (ok) onChanged?.call();
+  return ok;
 }
 
 Future<bool> toggleFavoriteNodeRows(
   BuildContext context,
   WidgetRef ref,
   List<NodeRow> rows, {
-  Future<void> Function()? onChanged,
+  VoidCallback? onChanged,
+  ValueChanged<bool>? onBusy,
 }) async {
   if (rows.isEmpty) return false;
   final l10n = context.l10n;
   final messenger = ScaffoldMessenger.of(context);
   final store = FavoritesStore(ref.read(databaseProvider));
+  onBusy?.call(true);
   try {
     final current = await store.favoriteIds();
     final remove = rows.every((row) => current.contains(row.id));
-    for (final row in rows) {
-      await store.setFavorite(row.id, !remove);
-    }
-    OrbitToast.showOn(
+    final ok = await setFavoriteNodes(
+      ref,
       messenger,
-      remove ? l10n.favoriteRemoved : l10n.favoriteAdded,
+      [for (final row in rows) row.id],
+      !remove,
+      l10n,
     );
-    await onChanged?.call();
-    return true;
+    if (ok) onChanged?.call();
+    return ok;
   } on Object {
     OrbitToast.showOn(messenger, l10n.favoriteUpdateFailed);
     return false;
+  } finally {
+    onBusy?.call(false);
   }
 }
 
@@ -908,28 +167,20 @@ Future<bool> hideNodeRows(
   BuildContext context,
   WidgetRef ref,
   List<NodeRow> rows, {
-  Future<void> Function()? onChanged,
+  VoidCallback? onChanged,
+  ValueChanged<bool>? onBusy,
 }) async {
-  if (rows.isEmpty) return false;
-  final l10n = context.l10n;
   final messenger = ScaffoldMessenger.of(context);
-  final store = HiddenStore(ref.read(databaseProvider));
-  try {
-    for (final row in rows) {
-      await store.hide(row.id);
-    }
-    OrbitToast.showOn(
-      messenger,
-      rows.length == 1
-          ? l10n.hiddenFromLibrary
-          : l10n.hiddenCountItems(rows.length),
-    );
-    await onChanged?.call();
-    return true;
-  } on Object {
-    OrbitToast.showOn(messenger, l10n.libraryHideFailed);
-    return false;
-  }
+  final ok = await hideNodes(
+    ref,
+    messenger,
+    rows,
+    context.l10n,
+    onBusy: onBusy,
+    onUndone: onChanged,
+  );
+  if (ok) onChanged?.call();
+  return ok;
 }
 
 class RecentGroup {
@@ -975,32 +226,54 @@ class RecentScreen extends ConsumerStatefulWidget {
 }
 
 class _RecentScreenState extends ConsumerState<RecentScreen> {
+  static const _heroExtent = 230.0;
+
   final _scrollController = ScrollController();
   final _headerKeys = <String, GlobalKey>{};
+  final _collapsed = ValueNotifier<bool>(false);
   final Set<String> _selected = <String>{};
   Key? _selectionBusyKey;
   var _selectionActionInFlight = false;
+  var _actionMenuInFlight = false;
+  String? _busyNodeId;
   var _grid = true;
   var _isDragging = false;
 
   @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
   void dispose() {
+    _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
+    _collapsed.dispose();
     super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final collapsed = _scrollController.offset >= _heroExtent - 24;
+    if (_collapsed.value != collapsed) {
+      _collapsed.value = collapsed;
+    }
+  }
+
+  void _pruneSelected(List<NodeRow>? rows, Set<String> hidden) {
+    if (_selected.isEmpty || rows == null) return;
+    final visibleIds = {
+      for (final row in rows)
+        if (!hidden.contains(row.id)) row.id,
+    };
+    if (_selected.any((id) => !visibleIds.contains(id))) {
+      setState(() => _selected.removeWhere((id) => !visibleIds.contains(id)));
+    }
   }
 
   GlobalKey _headerKeyFor(String label) =>
       _headerKeys.putIfAbsent(label, GlobalKey.new);
-
-  void _onTabSelect(FileFilter filter) {
-    if (filter == FileFilter.all) return;
-    HapticFeedback.selectionClick();
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => CategoryScreen(filter: filter),
-      ),
-    );
-  }
 
   void _toggleSection(List<NodeRow> rows) {
     HapticFeedback.selectionClick();
@@ -1095,26 +368,36 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
   }
 
   Future<void> _openMenu(NodeRow row) async {
-    final l10n = context.l10n;
-    final db = ref.read(databaseProvider);
-    final nodes = await db.allNodes();
-    final location = vaultLocationFor(
-      row.parentId,
-      {for (final node in nodes) node.id: node},
-      l10n,
-    );
-    final size = row.kind == NodeKind.fileNode.index
-        ? (await db.watchLatestSizesOf([row.id]).first)[row.id]
-        : null;
-    if (!mounted) return;
-    await showNodeActions(
-      context,
-      ref,
-      row: row,
-      location: location,
-      size: size,
-      loadThumbnail: ref.read(vaultServiceProvider).thumbnailEntryFor,
-    );
+    if (_actionMenuInFlight) return;
+    _actionMenuInFlight = true;
+    setState(() => _busyNodeId = row.id);
+    try {
+      final l10n = context.l10n;
+      final db = ref.read(databaseProvider);
+      final nodes = await db.ancestorNodesFor([row.parentId]);
+      final location = vaultLocationFor(row.parentId, nodes, l10n);
+      final size = row.kind == NodeKind.fileNode.index
+          ? (await db.watchLatestSizesOf([row.id]).first)[row.id]
+          : null;
+      if (!mounted) return;
+      await showNodeActions(
+        context,
+        ref,
+        row: row,
+        location: location,
+        size: size,
+        loadThumbnail: ref.read(vaultServiceProvider).thumbnailEntryFor,
+        onBusy: (busy) {
+          if (!mounted) return;
+          setState(() => _busyNodeId = busy ? row.id : null);
+        },
+      );
+    } finally {
+      _actionMenuInFlight = false;
+      if (mounted && _busyNodeId == row.id) {
+        setState(() => _busyNodeId = null);
+      }
+    }
   }
 
   void _setSelectionBusy(Key key, bool busy) {
@@ -1166,13 +449,16 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
     if (rows.isEmpty) return;
     _selectionActionInFlight = true;
     const key = ValueKey('recent-batch-favorite');
-    setState(() => _selectionBusyKey = key);
     try {
-      final ok = await toggleFavoriteNodeRows(context, ref, rows);
+      final ok = await toggleFavoriteNodeRows(
+        context,
+        ref,
+        rows,
+        onBusy: (busy) => _setSelectionBusy(key, busy),
+      );
       if (ok && mounted) setState(_selected.clear);
     } finally {
       _selectionActionInFlight = false;
-      if (mounted) setState(() => _selectionBusyKey = null);
     }
   }
 
@@ -1182,13 +468,16 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
     if (rows.isEmpty) return;
     _selectionActionInFlight = true;
     const key = ValueKey('recent-batch-hide');
-    setState(() => _selectionBusyKey = key);
     try {
-      final ok = await hideNodeRows(context, ref, rows);
+      final ok = await hideNodeRows(
+        context,
+        ref,
+        rows,
+        onBusy: (busy) => _setSelectionBusy(key, busy),
+      );
       if (ok && mounted) setState(_selected.clear);
     } finally {
       _selectionActionInFlight = false;
-      if (mounted) setState(() => _selectionBusyKey = null);
     }
   }
 
@@ -1196,6 +485,20 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
   Widget build(BuildContext context) {
     Theme.of(context);
     final l10n = context.l10n;
+    ref.listen<AsyncValue<List<NodeRow>>>(
+      recentFilesProvider,
+      (_, next) => _pruneSelected(
+        next.valueOrNull,
+        ref.read(nodeHiddenIdsProvider).valueOrNull ?? const <String>{},
+      ),
+    );
+    ref.listen<AsyncValue<Set<String>>>(
+      nodeHiddenIdsProvider,
+      (_, next) => _pruneSelected(
+        ref.read(recentFilesProvider).valueOrNull,
+        next.valueOrNull ?? const <String>{},
+      ),
+    );
     final files = ref.watch(recentFilesProvider);
     final hidden =
         ref.watch(nodeHiddenIdsProvider).valueOrNull ?? const <String>{};
@@ -1211,14 +514,7 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
             .valueOrNull ??
         const <String, int>{};
     final groups = groupRecentFiles(rows, l10n: l10n);
-    final tabsScale =
-        MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 3.0).toDouble();
-    final tabsHeight =
-        (OrbitFilterTabs.baseHeight * tabsScale).clamp(48.0, 96.0).toDouble();
-    final headerMetrics = OrbitExpandableHeader.metricsFor(
-      context,
-      forceCollapsed: selecting,
-    );
+    const pinnedExtent = 60.0;
     final sections = [
       for (final group in groups)
         TimelineSection(
@@ -1226,6 +522,11 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
           DateTime.fromMillisecondsSinceEpoch(group.rows.first.updatedPhysical),
         ),
     ];
+    final titleText =
+        selecting ? l10n.selectionCount(_selected.length) : l10n.tabRecent;
+    final titleKey = selecting
+        ? const ValueKey('recent-selection-count')
+        : const ValueKey('recent-title');
     return PopScope(
       canPop: !selecting,
       onPopInvokedWithResult: (didPop, _) {
@@ -1233,80 +534,159 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
           _clearSelection();
         }
       },
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        bottomNavigationBar: selecting
-            ? OrbitScrollVisibility(
-                visible: !_isDragging,
-                child: _selectionBar(context),
-              )
-            : null,
-        body: SafeArea(
-          top: false,
-          child: OrbitTimelineScroll(
-            controller: _scrollController,
-            sections: sections,
-            topOffset: headerMetrics.collapsedHeight + tabsHeight,
-            labelFor: (date) => '${monthShort(l10n, date.month)} ${date.year}',
-            child: OrbitScrollActivityTracker(
-              onDraggingChanged: (dragging) {
-                if (_isDragging != dragging && mounted) {
-                  setState(() => _isDragging = dragging);
-                }
-              },
-              child: OrbitExpandableHeaderSnap(
-                controller: _scrollController,
-                collapseExtent: headerMetrics.collapseExtent,
+      child: ColoredBox(
+        color: OrbitColors.settingsBackground,
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          bottomNavigationBar: selecting
+              ? OrbitScrollVisibility(
+                  visible: !_isDragging,
+                  child: _selectionBar(context),
+                )
+              : null,
+          body: SafeArea(
+            top: false,
+            child: OrbitTimelineScroll(
+              controller: _scrollController,
+              sections: sections,
+              topOffset: pinnedExtent + timelineDateHeaderExtent(context),
+              labelFor: (date) =>
+                  '${monthShort(l10n, date.month)} ${date.year}',
+              child: OrbitScrollActivityTracker(
+                onDraggingChanged: (dragging) {
+                  if (_isDragging == dragging || !mounted) return;
+                  if (_selected.isNotEmpty) {
+                    setState(() => _isDragging = dragging);
+                  } else {
+                    _isDragging = dragging;
+                  }
+                },
                 child: LayoutBuilder(
                   builder: (context, constraints) => CustomScrollView(
                     controller: _scrollController,
                     slivers: [
-                      OrbitExpandableHeader(
-                        title: selecting
-                            ? l10n.selectionCount(_selected.length)
-                            : l10n.tabRecent,
-                        titleKey: selecting
-                            ? const ValueKey('recent-selection-count')
-                            : null,
-                        forceCollapsed: selecting,
-                        automaticallyImplyLeading: false,
-                        leading: selecting
-                            ? IconButton(
-                                key: const ValueKey('selection-close'),
-                                tooltip: l10n.actionCloseSelection,
-                                onPressed: _clearSelection,
-                                icon: const OrbitIcon(OrbitGlyph.close),
-                              )
-                            : null,
-                        bottom: OrbitFilterTabs(
-                          active: FileFilter.all,
-                          onSelect: _onTabSelect,
-                          height: tabsHeight,
+                      SliverToBoxAdapter(
+                        child: SizedBox(
+                          height: _heroExtent,
+                          child: Center(
+                            child: ValueListenableBuilder<bool>(
+                              valueListenable: _collapsed,
+                              builder: (context, collapsed, _) => Semantics(
+                                header: true,
+                                child: Text(
+                                  titleText,
+                                  key: collapsed ? null : titleKey,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
+                                  style: cleanTitleStyle(context)
+                                      ?.copyWith(fontSize: 42),
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
-                        actions: selecting
-                            ? [
-                                TextButton(
-                                  key: const ValueKey('selection-select-all'),
-                                  onPressed: rows.isEmpty
-                                      ? null
-                                      : () => _toggleSelectAll(rows),
-                                  child: Text(
-                                    _allSelected(rows)
-                                        ? l10n.actionClearAll
-                                        : l10n.actionSelectAll,
-                                    style: TextStyle(
-                                      color: OrbitColors.accent,
-                                      fontWeight: FontWeight.w700,
-                                    ),
+                      ),
+                      if (selecting) ...[
+                        SliverAppBar(
+                          pinned: true,
+                          automaticallyImplyLeading: false,
+                          toolbarHeight: 60,
+                          titleSpacing: 0,
+                          backgroundColor: OrbitColors.settingsBackground,
+                          surfaceTintColor: Colors.transparent,
+                          scrolledUnderElevation: 0,
+                          leading: IconButton(
+                            key: const ValueKey('selection-close'),
+                            tooltip: l10n.actionCloseSelection,
+                            icon: OrbitIcon(
+                              OrbitGlyph.close,
+                              size: 24,
+                              color: OrbitColors.textPrimary,
+                            ),
+                            onPressed: _clearSelection,
+                          ),
+                          title: ValueListenableBuilder<bool>(
+                            valueListenable: _collapsed,
+                            builder: (context, collapsed, _) {
+                              if (!collapsed) return const SizedBox.shrink();
+                              return Semantics(
+                                header: true,
+                                child: Text(
+                                  titleText,
+                                  key: titleKey,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: orbitTabularStyle(
+                                    cleanTitleStyle(context),
                                   ),
                                 ),
-                                const SizedBox(width: OrbitSpacing.two),
-                              ]
-                            : [
-                                _actionCapsule(showViewToggle: rows.isNotEmpty),
-                                const SizedBox(width: OrbitSpacing.four),
-                              ],
-                      ),
+                              );
+                            },
+                          ),
+                          actions: [
+                            TextButton(
+                              key: const ValueKey('selection-select-all'),
+                              onPressed: rows.isEmpty
+                                  ? null
+                                  : () => _toggleSelectAll(rows),
+                              child: Text(
+                                _allSelected(rows)
+                                    ? l10n.actionClearAll
+                                    : l10n.actionSelectAll,
+                                style: TextStyle(
+                                  color: OrbitColors.accent,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ] else ...[
+                        SliverAppBar(
+                          pinned: true,
+                          automaticallyImplyLeading: false,
+                          toolbarHeight: 60,
+                          titleSpacing: 0,
+                          backgroundColor: OrbitColors.settingsBackground,
+                          surfaceTintColor: Colors.transparent,
+                          scrolledUnderElevation: 0,
+                          leading: IconButton(
+                            key: const ValueKey('recent-back-home'),
+                            tooltip: l10n.actionBack,
+                            onPressed: () {
+                              HapticFeedback.selectionClick();
+                              ref.read(selectedTabProvider.notifier).state = 0;
+                            },
+                            icon: OrbitIcon(
+                              OrbitGlyph.chevronLeft,
+                              size: 24,
+                              color: OrbitColors.textPrimary,
+                            ),
+                          ),
+                          title: ValueListenableBuilder<bool>(
+                            valueListenable: _collapsed,
+                            builder: (context, collapsed, _) {
+                              if (!collapsed) return const SizedBox.shrink();
+                              return Semantics(
+                                header: true,
+                                child: Text(
+                                  titleText,
+                                  key: titleKey,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: cleanTitleStyle(context),
+                                ),
+                              );
+                            },
+                          ),
+                          actions: [
+                            _trailingActions(
+                              showViewToggle: rows.isNotEmpty,
+                            ),
+                          ],
+                        ),
+                      ],
                       ..._body(
                         context,
                         files,
@@ -1318,7 +698,7 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
                         constraints.maxWidth,
                       ),
                       const SliverToBoxAdapter(
-                        child: SizedBox(height: 36),
+                        child: SizedBox(height: 112),
                       ),
                     ],
                   ),
@@ -1331,70 +711,26 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
     );
   }
 
-  Widget _actionCapsule({required bool showViewToggle}) {
+  Widget _trailingActions({required bool showViewToggle}) {
     final l10n = context.l10n;
-    final jobs = ref.watch(transferJobsProvider).valueOrNull;
-    final active = jobs == null
-        ? 0
-        : jobs
-            .where((row) =>
-                row.state == JobState.active.index ||
-                row.state == JobState.queued.index ||
-                row.state == JobState.paused.index ||
-                row.state == JobState.failed.index)
-            .length;
-    return Material(
-      color: OrbitColors.surfaceRaised,
-      clipBehavior: Clip.antiAlias,
-      shape: StadiumBorder(
-        side: BorderSide(color: OrbitColors.hairline),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (showViewToggle) ...[
-            IconButton(
-              key: const ValueKey('recent-view-toggle'),
-              tooltip: _grid
-                  ? l10n.libraryShowListTooltip
-                  : l10n.libraryShowGridTooltip,
-              constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-              padding: EdgeInsets.zero,
-              onPressed: () => setState(() => _grid = !_grid),
-              icon: OrbitIcon(
-                _grid ? OrbitGlyph.list : OrbitGlyph.library,
-                size: 21,
-              ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (showViewToggle)
+          IconButton(
+            key: const ValueKey('recent-view-toggle'),
+            icon: OrbitIcon(
+              _grid ? OrbitGlyph.list : OrbitGlyph.library,
+              size: 22,
+              color: OrbitColors.textPrimary,
             ),
-            Container(
-              width: 1,
-              height: 20,
-              color: OrbitColors.hairline,
-            ),
-          ],
-          Semantics(
-            label: l10n.transfersTitle,
-            button: true,
-            child: IconButton(
-              key: const ValueKey('open-transfers'),
-              tooltip: l10n.transfersTitle,
-              constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-              padding: EdgeInsets.zero,
-              onPressed: () {
-                HapticFeedback.selectionClick();
-                ref.read(transfersOpenProvider.notifier).state = true;
-              },
-              icon: Badge(
-                isLabelVisible: active > 0,
-                backgroundColor: OrbitColors.accent,
-                textColor: OrbitColors.onAccent,
-                label: Text('$active'),
-                child: const OrbitIcon(OrbitGlyph.swapVert, size: 21),
-              ),
-            ),
+            tooltip: _grid
+                ? l10n.libraryShowListTooltip
+                : l10n.libraryShowGridTooltip,
+            onPressed: () => setState(() => _grid = !_grid),
           ),
-        ],
-      ),
+        const _RecentTransfersButton(),
+      ],
     );
   }
 
@@ -1421,14 +757,14 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
         SelectionAction(
           key: const ValueKey('recent-batch-favorite'),
           icon: Icons.star_border_rounded,
-          glyph: OrbitGlyph.heart,
+          glyph: OrbitGlyph.star,
           label: l10n.actionFavorite,
           onTap: _batchFavorite,
         ),
         SelectionAction(
           key: const ValueKey('recent-batch-hide'),
-          icon: Icons.visibility_off_outlined,
-          glyph: OrbitGlyph.visibilityOff,
+          icon: Icons.archive_outlined,
+          glyph: OrbitGlyph.archive,
           label: l10n.actionHide,
           onTap: _batchHide,
         ),
@@ -1449,14 +785,16 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
     final l10n = context.l10n;
     if (files.hasError) {
       return [
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.all(OrbitSpacing.six),
-            child: Text(
-              l10n.recentLoadFailed,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: CleanEmptyCard(
+            key: const ValueKey('recent-error'),
+            glyph: OrbitGlyph.alert,
+            iconColor: OrbitColors.danger,
+            title: l10n.recentLoadFailed,
+            body: l10n.recentLoadFailed,
+            primaryLabel: l10n.actionTryAgain,
+            onPrimary: () => ref.invalidate(recentFilesProvider),
           ),
         ),
       ];
@@ -1473,7 +811,8 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
       return [
         SliverFillRemaining(
           hasScrollBody: false,
-          child: OrbitEmptyState(
+          child: CleanEmptyCard(
+            key: const ValueKey('recent-empty'),
             glyph: OrbitGlyph.recent,
             title: l10n.recentEmptyTitle,
             body: l10n.recentEmptyBody,
@@ -1522,8 +861,51 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
       label: group.title,
       textKey: ValueKey('recent-group-${group.title}'),
       allSelected: group.rows.every((row) => _selected.contains(row.id)),
+      selecting: _selected.isNotEmpty,
       onToggle: () => _toggleSection(group.rows),
       extent: timelineDateHeaderExtent(context),
+    );
+  }
+
+  Widget _gridSliver(
+    BuildContext context,
+    RecentGroup group,
+    int columns,
+    double tileSize,
+    double spacing,
+    Map<String, int> sizes,
+    ThumbnailLoader loadThumbnail,
+    List<GalleryEntry> gallery,
+    Map<String, int> galleryIndex,
+    bool selecting,
+  ) {
+    return SliverGrid(
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: columns,
+        mainAxisSpacing: spacing,
+        crossAxisSpacing: spacing,
+        childAspectRatio: 1,
+      ),
+      delegate: SliverChildBuilderDelegate(
+        (context, index) {
+          final row = group.rows[index];
+          return CleanPhotoTile(
+            key: ValueKey('recent-file-${row.id}'),
+            nodeId: row.id,
+            name: row.name,
+            bytes: sizes[row.id],
+            tileSize: tileSize,
+            isVideo: matchesFileFilter(row.name, FileFilter.videos),
+            loadThumbnail: loadThumbnail,
+            heroTag: 'recent-${row.id}',
+            selecting: selecting,
+            selected: _selected.contains(row.id),
+            onTap: () => _onRowTap(row, gallery, galleryIndex, selecting),
+            onLongPress: () => _toggleSelected(row.id),
+          );
+        },
+        childCount: group.rows.length,
+      ),
     );
   }
 
@@ -1539,49 +921,27 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
   ) {
     final columns = width >= 900
         ? 6
-        : width >= 720
+        : width >= 640
             ? 5
-            : width >= 520
+            : width >= 340
                 ? 4
                 : 3;
-    final aspects = ref.watch(thumbnailAspectProvider);
-
-    Widget tileFor(NodeRow row) {
-      return OrbitPhotoTile(
-        key: ValueKey('recent-file-${row.id}'),
-        nodeId: row.id,
-        name: row.name,
-        bytes: sizes[row.id],
-        isVideo: matchesFileFilter(row.name, FileFilter.videos),
-        loadThumbnail: loadThumbnail,
-        aspectRatio: aspects[row.id] ?? 1.0,
-        onAspectRatio: (ratio) => rememberThumbnailAspect(ref, row.id, ratio),
-        heroTag: 'recent-${row.id}',
-        selecting: selecting,
-        selected: _selected.contains(row.id),
-        onTap: () => _onRowTap(row, gallery, galleryIndex, selecting),
-        onLongPress: () => _toggleSelected(row.id),
-      );
-    }
-
+    const spacing = 1.0;
+    final tileSize = (width - (columns - 1) * spacing) / columns;
     return [
       for (final group in groups) ...[
         _header(context, group),
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          sliver: OrbitMasonrySliver(
-            layout: OrbitMasonryLayout.compute(
-              itemCount: group.rows.length,
-              columns: columns,
-              width: (width - 8).clamp(0.0, double.infinity),
-              spacing: 4,
-              aspectRatioAt: (index) {
-                final row = group.rows[index];
-                return aspects[row.id] ?? 1.0;
-              },
-            ),
-            itemBuilder: (context, index) => tileFor(group.rows[index]),
-          ),
+        _gridSliver(
+          context,
+          group,
+          columns,
+          tileSize,
+          spacing,
+          sizes,
+          loadThumbnail,
+          gallery,
+          galleryIndex,
+          selecting,
         ),
       ],
     ];
@@ -1599,33 +959,27 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
     return [
       for (final group in groups) ...[
         _header(context, group),
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              OrbitSpacing.four,
-              0,
-              OrbitSpacing.four,
-              OrbitSpacing.two,
-            ),
-            child: OrbitCard(
-              child: Column(
-                children: [
-                  for (var i = 0; i < group.rows.length; i++) ...[
-                    if (i > 0) const OrbitRowDivider(indent: 68),
-                    _row(
-                      context,
-                      group.rows[i],
-                      sizes[group.rows[i].id],
-                      loadThumbnail,
-                      gallery,
-                      galleryIndex,
-                      selecting,
-                    ),
-                  ],
-                ],
-              ),
-            ),
+        CleanSliverList(
+          padding: const EdgeInsets.fromLTRB(
+            OrbitSpacing.page,
+            0,
+            OrbitSpacing.page,
+            OrbitSpacing.three,
           ),
+          dividerIndent: 74,
+          itemCount: group.rows.length,
+          itemBuilder: (context, index) {
+            final row = group.rows[index];
+            return _row(
+              context,
+              row,
+              sizes[row.id],
+              loadThumbnail,
+              gallery,
+              galleryIndex,
+              selecting,
+            );
+          },
         ),
       ],
     ];
@@ -1644,6 +998,7 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
     final l10n = context.l10n;
     final folder = row.kind == NodeKind.folder.index;
     final selected = _selected.contains(row.id);
+    final busy = _busyNodeId == row.id;
     Widget tile = folder
         ? TypeTile(name: row.name, folder: true, size: 44)
         : ThumbnailImage(
@@ -1672,58 +1027,165 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
     final time = timelineTimeLabel(row.updatedPhysical, l10n);
     final meta =
         !folder && size != null ? '${formatBytes(size)} · $time' : time;
-    return Ink(
-      color: selected ? OrbitColors.accentSoft : Colors.transparent,
-      child: InkWell(
-        key: ValueKey('recent-file-${row.id}'),
-        onTap: () => _onRowTap(row, gallery, galleryIndex, selecting),
-        onLongPress: () => _toggleSelected(row.id),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 60),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: OrbitSpacing.three,
-              vertical: OrbitSpacing.two,
-            ),
-            child: Row(
-              children: [
-                tile,
-                const SizedBox(width: OrbitSpacing.three),
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        row.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          height: 1.3,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        meta,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
+    return Semantics(
+      key: ValueKey('recent-file-${row.id}'),
+      selected: selected,
+      child: Material(
+        type: MaterialType.transparency,
+        child: Ink(
+          color: selected ? OrbitColors.accentSoft : Colors.transparent,
+          child: InkWell(
+            onTap: () => _onRowTap(row, gallery, galleryIndex, selecting),
+            onLongPress: () => _toggleSelected(row.id),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: CleanMetrics.rowMinHeight + 2,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  CleanMetrics.rowHorizontalPadding - 2,
+                  10,
+                  OrbitSpacing.two,
+                  10,
                 ),
-                if (!selecting)
-                  IconButton(
-                    key: ValueKey('recent-menu-${row.id}'),
-                    tooltip: l10n.libraryMoreActionsTooltip(row.name),
-                    onPressed: () => _openMenu(row),
-                    icon: const OrbitIcon(OrbitGlyph.more, size: 20),
-                  ),
-              ],
+                child: Row(
+                  children: [
+                    tile,
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            row.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w500,
+                              color: OrbitColors.textPrimary,
+                              height: 1.3,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            meta,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: orbitTabularStyle(
+                              theme.textTheme.bodySmall?.copyWith(
+                                color: OrbitColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (!selecting)
+                      IconButton(
+                        key: ValueKey('recent-menu-${row.id}'),
+                        tooltip: l10n.libraryMoreActionsTooltip(row.name),
+                        onPressed: busy ? null : () => _openMenu(row),
+                        icon: busy
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : OrbitIcon(
+                                OrbitGlyph.more,
+                                size: 19,
+                                color: OrbitColors.textSecondary,
+                              ),
+                      ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _RecentTransfersButton extends ConsumerWidget {
+  const _RecentTransfersButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final active = ref.watch(
+      transferJobsProvider.select((async) {
+        final jobs = async.valueOrNull;
+        if (jobs == null) return 0;
+        var count = 0;
+        for (final row in jobs) {
+          if (row.state == JobState.active.index ||
+              row.state == JobState.queued.index ||
+              row.state == JobState.paused.index ||
+              row.state == JobState.failed.index) {
+            count++;
+          }
+        }
+        return count;
+      }),
+    );
+    return Semantics(
+      label: l10n.transfersTitle,
+      button: true,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          IconButton(
+            key: const ValueKey('open-transfers'),
+            tooltip: l10n.transfersTitle,
+            constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+            padding: EdgeInsets.zero,
+            onPressed: () {
+              HapticFeedback.selectionClick();
+              ref.read(transfersOpenProvider.notifier).state = true;
+            },
+            icon: OrbitIcon(
+              OrbitGlyph.swapVert,
+              size: 22,
+              color: OrbitColors.textPrimary,
+            ),
+          ),
+          if (active > 0)
+            Positioned(
+              top: 0,
+              right: 0,
+              child: GestureDetector(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  ref.read(transfersOpenProvider.notifier).state = true;
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: OrbitColors.accent,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    active > 99 ? '99+' : '$active',
+                    style: TextStyle(
+                      color: OrbitColors.onAccent,
+                      fontSize: 11,
+                      height: 1,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

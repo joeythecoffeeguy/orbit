@@ -18,7 +18,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('rail-settings')));
     await tester.pumpAndSettle();
     expect(find.text('Settings'), findsWidgets);
-    expect(find.text('Recovery phrase'), findsOneWidget);
+    expect(find.byKey(const ValueKey('settings-security-nav')), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('rail-recent')));
     await tester.pumpAndSettle();

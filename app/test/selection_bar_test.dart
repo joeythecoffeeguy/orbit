@@ -88,11 +88,13 @@ void main() {
     expect(rect.top, greaterThanOrEqualTo(0));
     expect(rect.right, lessThanOrEqualTo(320));
     expect(rect.bottom, lessThanOrEqualTo(640));
-    expect(find.byType(OrbitIcon), findsNWidgets(5));
+    expect(find.byType(OrbitIcon), findsNWidgets(4));
 
     await tester.tap(find.byKey(const ValueKey('action-delete')));
     expect(taps, ['delete']);
 
+    await tester.tap(find.byKey(const ValueKey('selection-more')));
+    await tester.pumpAndSettle();
     final semantics = tester.ensureSemantics();
     expect(find.bySemanticsLabel('Favorite'), findsOneWidget);
     semantics.dispose();
@@ -128,10 +130,18 @@ void main() {
       ),
     );
     await tester.pump();
+    // Busy action lives behind More; opening it shows the spinner row.
+    // Fixed pumps instead of settle: the spinner animates forever.
+    await tester.tap(find.byKey(const ValueKey('selection-more')));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    expect(find.byType(OrbitIcon), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('action-rename')));
+    await tester.pump();
+    expect(taps, 0);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('action-share')));
     await tester.pump();
     expect(taps, 0);

@@ -6,8 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/l10n.dart';
 import '../main.dart';
 import '../settings/backup_rules.dart';
-import '../ui/liquid_glass.dart';
+import '../ui/clean_surfaces.dart';
 import '../ui/orbit_icons.dart';
+import '../ui/theme.dart';
 import '../ui/tokens.dart';
 import 'document_preview.dart';
 
@@ -171,9 +172,9 @@ class _DocumentPreviewViewState extends ConsumerState<DocumentPreviewView> {
         TextSpan(
           text: text.substring(match.start, match.end),
           style: TextStyle(
-            backgroundColor: current
-                ? const Color(0xFFFFB300).withOpacity(0.62)
-                : const Color(0xFFFFF176).withOpacity(0.55),
+            backgroundColor: OrbitColors.warning.withOpacity(
+              current ? 0.36 : 0.16,
+            ),
           ),
         ),
       );
@@ -204,117 +205,137 @@ class _DocumentPreviewViewState extends ConsumerState<DocumentPreviewView> {
     final fontSize = (baseStyle?.fontSize ?? 14) * _fontScale;
     final textStyle = baseStyle?.copyWith(fontSize: fontSize) ??
         TextStyle(fontSize: fontSize);
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        SingleChildScrollView(
-          key: const ValueKey('document-preview'),
-          controller: _scrollController,
-          padding: const EdgeInsets.fromLTRB(
-            OrbitSpacing.six,
-            108,
-            OrbitSpacing.six,
-            160,
-          ),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 680),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    key: const ValueKey('document-preview-badge'),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: OrbitColors.accentSoft,
-                      borderRadius: BorderRadius.circular(OrbitRadii.full),
-                    ),
-                    child: Text(
-                      preview.badge,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: OrbitColors.accent,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.6,
-                      ),
-                    ),
-                  ),
-                  if (preview.message != null) ...[
-                    const SizedBox(height: OrbitSpacing.four),
-                    _messageRow(theme, preview),
-                  ],
-                  if (preview.notice != null) ...[
-                    const SizedBox(height: OrbitSpacing.three),
-                    Container(
-                      key: const ValueKey('document-preview-notice'),
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: OrbitSpacing.three,
-                        vertical: OrbitSpacing.two,
-                      ),
-                      decoration: BoxDecoration(
-                        color: OrbitColors.surface,
-                        borderRadius: BorderRadius.circular(OrbitRadii.small),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          OrbitIcon(
-                            OrbitGlyph.info,
-                            size: 16,
-                            color: OrbitColors.textSecondary,
+    return ColoredBox(
+      color: OrbitColors.settingsBackground,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          SingleChildScrollView(
+            key: const ValueKey('document-preview'),
+            controller: _scrollController,
+            padding: const EdgeInsets.fromLTRB(
+              OrbitSpacing.four,
+              108,
+              OrbitSpacing.four,
+              160,
+            ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 680),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        key: const ValueKey('document-preview-badge'),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: OrbitColors.accentSoft,
+                          borderRadius: BorderRadius.circular(OrbitRadii.full),
+                          border: Border.all(
+                            color: OrbitColors.accent.withOpacity(0.18),
                           ),
-                          const SizedBox(width: OrbitSpacing.two),
-                          Expanded(
-                            child: Text(
-                              preview.notice!,
-                              style: theme.textTheme.bodySmall,
-                            ),
+                        ),
+                        child: Text(
+                          preview.badge,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: OrbitColors.accent,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.6,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (preview.message != null) ...[
+                      const SizedBox(height: OrbitSpacing.four),
+                      CleanGroupCard(
+                        dividers: false,
+                        padding: const EdgeInsets.all(OrbitSpacing.four),
+                        children: [_messageRow(theme, preview)],
+                      ),
+                    ],
+                    if (preview.notice != null) ...[
+                      const SizedBox(height: OrbitSpacing.three),
+                      CleanGroupCard(
+                        key: const ValueKey('document-preview-notice'),
+                        dividers: false,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: OrbitSpacing.four,
+                          vertical: OrbitSpacing.three,
+                        ),
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              OrbitIcon(
+                                OrbitGlyph.info,
+                                size: 16,
+                                color: OrbitColors.textSecondary,
+                              ),
+                              const SizedBox(width: OrbitSpacing.two),
+                              Expanded(
+                                child: Text(
+                                  preview.notice!,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: OrbitColors.textSecondary,
+                                    height: 1.4,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
-                    ),
-                  ],
-                  if (hasText) ...[
-                    if (preview.message != null || preview.notice != null)
-                      const SizedBox(height: OrbitSpacing.four),
-                    _textBody(text, textStyle),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
-        Positioned(
-          left: OrbitSpacing.three,
-          right: OrbitSpacing.three,
-          bottom: OrbitSpacing.three,
-          child: SafeArea(
-            top: false,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 560),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (_findOpen) ...[
-                      _findPanel(context, theme),
-                      const SizedBox(height: OrbitSpacing.two),
                     ],
-                    Align(
-                      alignment: Alignment.center,
-                      child: _toolbar(theme),
-                    ),
+                    if (hasText) ...[
+                      if (preview.message != null || preview.notice != null)
+                        const SizedBox(height: OrbitSpacing.four)
+                      else
+                        const SizedBox(height: OrbitSpacing.three),
+                      CleanGroupCard(
+                        dividers: false,
+                        padding: const EdgeInsets.all(OrbitSpacing.five),
+                        children: [_textBody(text, textStyle)],
+                      ),
+                    ],
                   ],
                 ),
               ),
             ),
           ),
-        ),
-      ],
+          Positioned(
+            left: OrbitSpacing.three,
+            right: OrbitSpacing.three,
+            bottom: OrbitSpacing.three,
+            child: SafeArea(
+              top: false,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (_findOpen) ...[
+                        _findPanel(context, theme),
+                        const SizedBox(height: OrbitSpacing.two),
+                      ],
+                      Align(
+                        alignment: Alignment.center,
+                        child: _toolbar(theme),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -356,12 +377,21 @@ class _DocumentPreviewViewState extends ConsumerState<DocumentPreviewView> {
   Widget _toolbar(ThemeData theme) {
     final l10n = context.l10n;
     final color = OrbitColors.textPrimary;
-    return GlassSurface(
+    return Container(
       key: const ValueKey('document-reader-toolbar'),
-      borderRadius: BorderRadius.circular(OrbitRadii.full),
-      blur: 14,
-      border: Border.all(color: OrbitColors.hairline),
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      decoration: BoxDecoration(
+        color: OrbitColors.settingsCard,
+        borderRadius: BorderRadius.circular(OrbitRadii.full),
+        border: Border.all(color: OrbitColors.settingsCardBorder),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(OrbitColors.isDark ? 0.36 : 0.08),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -383,6 +413,12 @@ class _DocumentPreviewViewState extends ConsumerState<DocumentPreviewView> {
             onPressed: () => _setFontScale(1),
             icon: OrbitIcon(OrbitGlyph.textSize, color: color),
           ),
+          Container(
+            width: 1,
+            height: 22,
+            margin: const EdgeInsets.symmetric(horizontal: 2),
+            color: OrbitColors.settingsDivider,
+          ),
           IconButton(
             key: const ValueKey('document-find'),
             tooltip: l10n.documentFindInDocument,
@@ -399,16 +435,25 @@ class _DocumentPreviewViewState extends ConsumerState<DocumentPreviewView> {
     final total = _matches.length;
     final current = total == 0 ? 0 : _matchIndex + 1;
     final noMatches = _query.isNotEmpty && total == 0;
-    return GlassSurface(
+    return Container(
       key: const ValueKey('document-find-panel'),
-      borderRadius: BorderRadius.circular(OrbitRadii.large),
-      blur: 14,
-      border: Border.all(color: OrbitColors.hairline),
       padding: const EdgeInsets.fromLTRB(
         OrbitSpacing.three,
-        OrbitSpacing.one,
+        OrbitSpacing.two,
         OrbitSpacing.two,
         OrbitSpacing.one,
+      ),
+      decoration: BoxDecoration(
+        color: OrbitColors.settingsCard,
+        borderRadius: BorderRadius.circular(CleanMetrics.cardRadius),
+        border: Border.all(color: OrbitColors.settingsCardBorder),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(OrbitColors.isDark ? 0.36 : 0.08),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -424,9 +469,29 @@ class _DocumentPreviewViewState extends ConsumerState<DocumentPreviewView> {
                   textInputAction: TextInputAction.search,
                   style: theme.textTheme.bodyMedium,
                   decoration: InputDecoration(
+                    filled: true,
+                    fillColor: OrbitColors.settingsWell,
                     hintText: l10n.documentFindInDocument,
                     isDense: true,
-                    border: InputBorder.none,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(OrbitRadii.medium),
+                      borderSide: BorderSide(
+                        color: OrbitColors.settingsCardBorder,
+                      ),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(OrbitRadii.medium),
+                      borderSide: BorderSide(
+                        color: OrbitColors.settingsCardBorder,
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(OrbitRadii.medium),
+                      borderSide: BorderSide(
+                        color: OrbitColors.accent,
+                        width: 1.5,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -441,6 +506,8 @@ class _DocumentPreviewViewState extends ConsumerState<DocumentPreviewView> {
               ),
             ],
           ),
+          const SizedBox(height: OrbitSpacing.two),
+          Divider(height: 1, color: OrbitColors.settingsDivider),
           Row(
             children: [
               Expanded(
@@ -452,7 +519,11 @@ class _DocumentPreviewViewState extends ConsumerState<DocumentPreviewView> {
                     Text(
                       l10n.viewerPageIndicator(current, total),
                       key: const ValueKey('document-find-count'),
-                      style: theme.textTheme.bodySmall,
+                      style: orbitTabularStyle(
+                        theme.textTheme.bodySmall?.copyWith(
+                          color: OrbitColors.textSecondary,
+                        ),
+                      ),
                     ),
                     if (noMatches)
                       Text(

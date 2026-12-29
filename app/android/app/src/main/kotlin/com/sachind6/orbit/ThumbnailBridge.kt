@@ -1,7 +1,10 @@
 package com.sachind6.orbit
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Handler
@@ -9,7 +12,10 @@ import android.os.Looper
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.IOException
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ThreadFactory
@@ -20,10 +26,13 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 /// Native side of media thumbnails: one video frame or embedded audio
-/// artwork pulled over Orbit's loopback stream, returned as a bounded JPEG.
+/// artwork pulled over Orbit's loopback stream, or a downsampled image
+/// thumbnail from app-internal storage or bounded bytes, returned as JPEG.
 class ThumbnailBridge(
+    context: Context,
     messenger: BinaryMessenger,
 ) {
+    private val appContext = context.applicationContext
     private val mainHandler = Handler(Looper.getMainLooper())
     private val channel = MethodChannel(messenger, CHANNEL_NAME)
     @Volatile
@@ -44,6 +53,7 @@ class ThumbnailBridge(
             when (call.method) {
                 "videoThumbnail" -> handleExtract(call, result, video = true)
                 "audioArtwork" -> handleExtract(call, result, video = false)
+                "imageThumbnail" -> handleImageThumbnail(call, result)
                 else -> result.notImplemented()
             }
         }
@@ -73,6 +83,57 @@ class ThumbnailBridge(
             )
             return
         }
+        runTask(result) {
+            if (video) extractVideo(url) else extractArtwork(url)
+        }
+    }
+
+    private fun handleImageThumbnail(
+        call: MethodCall,
+        result: MethodChannel.Result,
+    ) {
+        if (disposed) {
+            result.success(null)
+            return
+        }
+        val rawPath = call.argument<String>("path")
+        if (rawPath != null) {
+            val file = canonicalAllowedFile(rawPath)
+            if (file == null) {
+                result.error(
+                    "bad_path",
+                    "Image path must be inside app storage.",
+                    null,
+                )
+                return
+            }
+            runTask(result) { extractImageFromFile(file) }
+            return
+        }
+        val bytes = call.argument<ByteArray>("bytes")
+        if (bytes == null) {
+            result.error(
+                "bad_args",
+                "Image thumbnail requires a path or bytes.",
+                null,
+            )
+            return
+        }
+        if (bytes.isEmpty() || bytes.size > MAX_IMAGE_BYTES) {
+            result.error(
+                "bad_bytes",
+                "Image bytes must be between 1 byte and 16 MiB.",
+                null,
+            )
+            return
+        }
+        runTask(result) { extractImageFromBytes(bytes) }
+    }
+
+    private fun runTask(
+        result: MethodChannel.Result,
+        work: () -> Map<String, Any>?,
+    ) {
         val completed = AtomicBoolean(false)
         val timeout = Runnable {
             if (completed.compareAndSet(false, true)) {
@@ -84,7 +145,7 @@ class ThumbnailBridge(
             executor.execute {
                 var payload: Map<String, Any>? = null
                 try {
-                    payload = if (video) extractVideo(url) else extractArtwork(url)
+                    payload = work()
                 } catch (_: Exception) {
                     payload = null
                 } catch (_: OutOfMemoryError) {
@@ -104,6 +165,33 @@ class ThumbnailBridge(
                 result.success(null)
             }
         }
+    }
+
+    private fun canonicalAllowedFile(rawPath: String?): File? {
+        if (rawPath.isNullOrBlank()) return null
+        return try {
+            val candidate = File(rawPath).canonicalFile
+            if (isInside(candidate, appContext.filesDir) ||
+                isInside(candidate, appContext.cacheDir)
+            ) {
+                candidate
+            } else {
+                null
+            }
+        } catch (_: IOException) {
+            null
+        } catch (_: SecurityException) {
+            null
+        }
+    }
+
+    private fun isInside(file: File, root: File): Boolean {
+        val canonicalRoot = try {
+            root.canonicalFile
+        } catch (_: IOException) {
+            return false
+        }
+        return file.path.startsWith(canonicalRoot.path + File.separator)
     }
 
     private fun validateUrl(raw: String?): String? {
@@ -216,12 +304,99 @@ class ThumbnailBridge(
         }
     }
 
-    private fun decodeBoundedBitmap(bytes: ByteArray): Bitmap? {
+    private fun extractImageFromFile(file: File): Map<String, Any>? {
+        if (!file.isFile) return null
+        val size = file.length()
+        if (size <= 0L || size > MAX_IMAGE_BYTES.toLong()) return null
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, bounds)
+        val sample = computeSampleSize(bounds, MAX_IMAGE_DIMENSION) ?: return null
+        val options = BitmapFactory.Options().apply { inSampleSize = sample }
+        val decoded = BitmapFactory.decodeFile(file.path, options) ?: return null
+        val orientation = try {
+            ExifInterface(file.path).getAttributeInt(
+                ExifInterface.TAG_ORIENTATION,
+                ExifInterface.ORIENTATION_NORMAL,
+            )
+        } catch (_: Exception) {
+            ExifInterface.ORIENTATION_NORMAL
+        }
+        return finishImageThumbnail(decoded, orientation)
+    }
+
+    private fun extractImageFromBytes(bytes: ByteArray): Map<String, Any>? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        val sample = computeSampleSize(bounds, MAX_IMAGE_DIMENSION) ?: return null
+        val options = BitmapFactory.Options().apply { inSampleSize = sample }
+        val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+            ?: return null
+        val orientation = try {
+            ByteArrayInputStream(bytes).use { stream ->
+                ExifInterface(stream).getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION,
+                    ExifInterface.ORIENTATION_NORMAL,
+                )
+            }
+        } catch (_: Exception) {
+            ExifInterface.ORIENTATION_NORMAL
+        }
+        return finishImageThumbnail(decoded, orientation)
+    }
+
+    private fun finishImageThumbnail(
+        decoded: Bitmap,
+        orientation: Int,
+    ): Map<String, Any>? {
+        var oriented = decoded
+        try {
+            oriented = applyExifOrientation(decoded, orientation)
+            val scaled = scaleBitmap(oriented)
+            try {
+                return encodeThumbnail(scaled)
+            } finally {
+                if (scaled !== oriented && !scaled.isRecycled) scaled.recycle()
+            }
+        } finally {
+            if (oriented !== decoded && !oriented.isRecycled) oriented.recycle()
+            if (!decoded.isRecycled) decoded.recycle()
+        }
+    }
+
+    private fun applyExifOrientation(bitmap: Bitmap, orientation: Int): Bitmap {
+        val matrix = Matrix()
+        when (orientation) {
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.setScale(-1f, 1f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.setRotate(180f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.setScale(1f, -1f)
+            ExifInterface.ORIENTATION_TRANSPOSE -> {
+                matrix.setRotate(90f)
+                matrix.postScale(-1f, 1f)
+            }
+            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.setRotate(90f)
+            ExifInterface.ORIENTATION_TRANSVERSE -> {
+                matrix.setRotate(-90f)
+                matrix.postScale(-1f, 1f)
+            }
+            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.setRotate(-90f)
+            else -> return bitmap
+        }
+        return try {
+            Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+        } catch (_: OutOfMemoryError) {
+            bitmap
+        } catch (_: IllegalArgumentException) {
+            bitmap
+        }
+    }
+
+    private fun computeSampleSize(
+        bounds: BitmapFactory.Options,
+        maxSourceDimension: Int,
+    ): Int? {
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-        if (bounds.outWidth > MAX_ARTWORK_DIMENSION ||
-            bounds.outHeight > MAX_ARTWORK_DIMENSION
+        if (bounds.outWidth > maxSourceDimension ||
+            bounds.outHeight > maxSourceDimension
         ) {
             return null
         }
@@ -231,6 +406,13 @@ class ThumbnailBridge(
         ) {
             sample *= 2
         }
+        return sample
+    }
+
+    private fun decodeBoundedBitmap(bytes: ByteArray): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        val sample = computeSampleSize(bounds, MAX_ARTWORK_DIMENSION) ?: return null
         val options = BitmapFactory.Options().apply { inSampleSize = sample }
         return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
     }
@@ -296,13 +478,15 @@ class ThumbnailBridge(
         private const val CHANNEL_NAME = "orbit/thumbnails"
         private const val MAX_URL_LENGTH = 2048
         private const val TIMEOUT_MS = 8000L
-        private const val MAX_WORKERS = 2
-        private const val MAX_QUEUE = 4
+        private const val MAX_WORKERS = 3
+        private const val MAX_QUEUE = 32
         private const val MAX_DIMENSION = 256
         private const val JPEG_QUALITY = 75
         private const val MAX_JPEG_BYTES = 512 * 1024
         private const val MAX_ARTWORK_BYTES = 4 * 1024 * 1024
         private const val MAX_ARTWORK_DIMENSION = 8192
+        private const val MAX_IMAGE_BYTES = 16 * 1024 * 1024
+        private const val MAX_IMAGE_DIMENSION = 16384
         private const val MAX_DECODE_DIMENSION = 512
         private val ALLOWED_HOSTS = setOf("127.0.0.1", "localhost", "::1")
     }

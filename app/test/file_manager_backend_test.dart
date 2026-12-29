@@ -98,7 +98,7 @@ Future<String> _namesOf(VaultService service, String? parentId) async =>
 void main() {
   ensureHostSqlCipherForTests();
 
-  test('schema v5 migrates to v6 and preserves existing rows', () async {
+  test('schema v5 migrates to v7 and preserves existing rows', () async {
     final dir = await Directory.systemTemp.createTemp('orbit-v5-mig-');
     addTearDown(() => dir.delete(recursive: true));
     final file = File('${dir.path}/orbit.sqlite');
@@ -130,7 +130,7 @@ void main() {
 
     final migrated = OrbitDatabase(NativeDatabase(file));
     addTearDown(migrated.close);
-    expect(migrated.schemaVersion, 6);
+    expect(migrated.schemaVersion, 7);
     expect((await migrated.childrenOf(null)).single.name, 'kept.txt');
     await migrated.addFavorite('node-1', createdAt: 7);
     expect(await migrated.favoriteIds(), {'node-1'});
@@ -152,7 +152,7 @@ void main() {
     final version =
         check.select('PRAGMA user_version').single.values.first as int;
     check.dispose();
-    expect(version, 6);
+    expect(version, 7);
     expect(
       tables,
       containsAll([

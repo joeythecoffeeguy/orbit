@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import '../core_crypto/block_crypto.dart';
+import '../core_crypto/crypto_worker.dart';
 import '../core_models/models.dart';
 import '../telegram_gateway/gateway.dart';
 
@@ -284,7 +285,7 @@ Future<void> verifySinglePart({
     if (bytes.length != part.size) {
       throw const PartVerificationFailure('single part read was incomplete');
     }
-    verifyPartCipherBytes(
+    await CryptoWorker.instance.verifyPartCipherBlocks(
       cipherBytes: bytes,
       fileKey: fileKey,
       blockSize: version.blockSize,
@@ -559,6 +560,8 @@ Uint8List _concat(List<Uint8List> chunks) {
 
 /// Download and decrypt a plaintext range from stored parts.
 /// Only cipher blocks overlapping the range are fetched from the gateway.
+/// Consecutive needed blocks within the same part are batched into one
+/// `gateway.downloadRange` call.
 Future<Uint8List> downloadRangeFromParts({
   required List<PartRef> parts,
   required FileVersion version,
@@ -567,29 +570,58 @@ Future<Uint8List> downloadRangeFromParts({
   required int start,
   required int length,
 }) async {
+  if (start < 0) throw RangeError.value(start, 'start');
+  if (length < 0) throw RangeError.value(length, 'length');
   final needed = blockIndicesOverlapping(
     start,
     length,
     version.blockSize,
     version.size,
   );
-  final fetched = <int, Uint8List>{};
-  for (final index in needed) {
-    fetched[index] = await _fetchCipherBlock(
-      parts: parts,
-      version: version,
-      gateway: gateway,
-      blockIndex: index,
+  if (needed.isEmpty) {
+    return decryptRange(
+      getCipherBlock: (_) => throw StateError('unexpected block fetch'),
+      fileKey: fileKey,
+      start: start,
+      length: length,
+      blockSize: version.blockSize,
+      totalPlainSize: version.size,
     );
   }
-  return decryptRange(
-    getCipherBlock: (i) => fetched[i]!,
-    fileKey: fileKey,
-    start: start,
-    length: length,
-    blockSize: version.blockSize,
-    totalPlainSize: version.size,
+  final fetched = await _fetchCipherBlocksBatched(
+    parts: parts,
+    version: version,
+    gateway: gateway,
+    blockIndices: needed,
   );
+  final keyBytes = fileKey is Uint8List ? fileKey : Uint8List.fromList(fileKey);
+  final cipherBlocks = [for (final index in needed) fetched[index]!];
+  final plainBlocks = await CryptoWorker.instance.decryptRangeBlocks(
+    fileKey: keyBytes,
+    totalBlocks: totalBlocksFor(version.size, version.blockSize),
+    blockIndices: needed,
+    cipherBlocks: cipherBlocks,
+  );
+  final rawEnd = start + length;
+  final end = rawEnd > version.size ? version.size : rawEnd;
+  if (end <= start) return Uint8List(0);
+  final out = Uint8List(end - start);
+  for (var i = 0; i < needed.length; i++) {
+    final index = needed[i];
+    final plain = plainBlocks[i];
+    final blockStart = index * version.blockSize;
+    final from = start > blockStart ? start - blockStart : 0;
+    var to = end - blockStart;
+    if (to > plain.length) to = plain.length;
+    if (to <= from) continue;
+    out.setRange(
+      blockStart + from - start,
+      blockStart + to - start,
+      plain,
+      from,
+    );
+  }
+  return out;
 }
 
 /// Reassemble the whole file byte exact from its parts.
@@ -609,17 +641,62 @@ Future<Uint8List> reassemble({
   );
 }
 
-Future<Uint8List> _fetchCipherBlock({
+Future<Map<int, Uint8List>> _fetchCipherBlocksBatched({
   required List<PartRef> parts,
   required FileVersion version,
   required TelegramGateway gateway,
-  required int blockIndex,
+  required List<int> blockIndices,
 }) async {
-  final cipherOffset = blockIndex * (version.blockSize + cipherBlockOverhead);
-  final cipherLength = _cipherBlockLength(version, blockIndex);
-  final part = _partContaining(parts, cipherOffset);
-  final intraOffset = cipherOffset - part.offset;
-  return gateway.downloadRange(part.remoteFileId, intraOffset, cipherLength);
+  final fetched = <int, Uint8List>{};
+  final stride = version.blockSize + cipherBlockOverhead;
+  var pos = 0;
+  while (pos < blockIndices.length) {
+    final firstIndex = blockIndices[pos];
+    final firstOffset = firstIndex * stride;
+    final part = _partContaining(parts, firstOffset);
+    final runIntraOffset = firstOffset - part.offset;
+    var runLength = _cipherBlockLength(version, firstIndex);
+    final runBlocks = <({int index, int offsetInRun, int length})>[
+      (index: firstIndex, offsetInRun: 0, length: runLength),
+    ];
+    var lastIndex = firstIndex;
+    pos++;
+    while (pos < blockIndices.length) {
+      final nextIndex = blockIndices[pos];
+      if (nextIndex != lastIndex + 1) break;
+      final nextOffset = nextIndex * stride;
+      if (nextOffset < part.offset || nextOffset >= part.offset + part.size) {
+        break;
+      }
+      final nextLength = _cipherBlockLength(version, nextIndex);
+      if (nextOffset - part.offset != runIntraOffset + runLength) break;
+      runBlocks.add(
+        (index: nextIndex, offsetInRun: runLength, length: nextLength),
+      );
+      runLength += nextLength;
+      lastIndex = nextIndex;
+      pos++;
+    }
+    final runBytes = await gateway.downloadRange(
+      part.remoteFileId,
+      runIntraOffset,
+      runLength,
+    );
+    for (final entry in runBlocks) {
+      final sliceStart = entry.offsetInRun;
+      if (sliceStart >= runBytes.length) {
+        fetched[entry.index] = Uint8List(0);
+      } else {
+        final sliceEnd = sliceStart + entry.length;
+        fetched[entry.index] = Uint8List.sublistView(
+          runBytes,
+          sliceStart,
+          sliceEnd > runBytes.length ? runBytes.length : sliceEnd,
+        );
+      }
+    }
+  }
+  return fetched;
 }
 
 int _cipherBlockLength(FileVersion version, int blockIndex) {

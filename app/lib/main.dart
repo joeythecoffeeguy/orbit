@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
@@ -30,6 +31,7 @@ import 'telegram_gateway/gateway.dart';
 import 'telegram_gateway/metadata_gateway_tdlib.dart';
 import 'telegram_gateway/tdlib_auth.dart';
 import 'telegram_gateway/tdlib_gateway.dart';
+import 'telegram_gateway/tdlib_isolate_transport.dart';
 import 'telegram_gateway/tdlib_transport.dart';
 import 'transfers/foreground_service.dart';
 import 'transfers/transfer_queue.dart';
@@ -949,29 +951,43 @@ Future<TelegramGatewayBundle> buildTelegramEnvironment({
   Directory(parameters.filesDirectory).createSync(recursive: true);
   final tempDirectory = Directory(p.join(root.path, 'telegram-tmp'))
     ..createSync(recursive: true);
+  TdlibIsolateSession? isolateSession;
   TdlibAuth? auth;
   UpdateRouter? router;
   StreamSubscription<Map<String, dynamic>>? subscription;
   try {
-    final transport = TdJsonTransport(client: TdJsonClient());
+    final TdlibTransport transport;
+    final UpdateRouter openedRouter;
+    if (Platform.isAndroid) {
+      final spawned = await TdlibIsolateSession.spawn();
+      isolateSession = spawned;
+      transport = _IsolateTdlibTransport(spawned);
+      openedRouter = UpdateRouter.fromIsolate(spawned);
+    } else {
+      final direct = TdJsonTransport(client: TdJsonClient());
+      transport = direct;
+      openedRouter = UpdateRouter.fromTransport(direct);
+    }
+    router = openedRouter;
     final openedAuth = TdlibAuth(transport: transport, parameters: parameters);
     auth = openedAuth;
-    final openedRouter = UpdateRouter.fromTransport(transport);
-    router = openedRouter;
     subscription = openedRouter.updates.listen(openedAuth.handleUpdate);
     await _awaitTelegramReady(openedAuth);
   } catch (_) {
     await subscription?.cancel();
     await router?.close();
     await auth?.dispose();
+    await isolateSession?.close();
     throw const GatewayFailure('telegram vault could not be opened');
   }
   final openedAuth = auth;
   final openedRouter = router;
+  final openedSession = isolateSession;
   Future<void> closeAll() async {
     await subscription?.cancel();
     await openedRouter.close();
     await openedAuth.dispose();
+    await openedSession?.close();
   }
 
   final gateway = TdlibGateway(
@@ -1563,4 +1579,30 @@ String _randomHex(int byteCount) {
     buffer.write(random.nextInt(256).toRadixString(16).padLeft(2, '0'));
   }
   return buffer.toString();
+}
+
+class _IsolateTdlibTransport implements TdlibTransport {
+  _IsolateTdlibTransport(this._session);
+
+  final TdlibIsolateSession _session;
+
+  @override
+  void send(String request) {
+    final decoded = jsonDecode(request);
+    if (decoded is Map) {
+      _session.sendMap(Map<String, dynamic>.from(decoded));
+    }
+  }
+
+  @override
+  String? receive({double timeoutSeconds = 1.0}) => null;
+
+  @override
+  String? execute(String request) => _session.execute(request);
+
+  @override
+  void close() {
+    // Lifecycle is owned by buildTelegramEnvironment's closeAll so the
+    // receive isolate exits before td_json_client_destroy runs.
+  }
 }

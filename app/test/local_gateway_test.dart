@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -187,5 +188,135 @@ void main() {
     } finally {
       Process.runSync('chmod', ['700', gatewayDirectory.path]);
     }
+  });
+
+  test('WAL compacts at threshold and recovers valid + truncated tail lines',
+      () async {
+    final root = _tempRoot();
+    final gateway = await LocalGateway.open(root);
+    final indexFile = File(p.join(root.path, 'gateway', 'index.json'));
+    final walFile = File(p.join(root.path, 'gateway', 'index.wal'));
+
+    final expectedRefs = <int, PartRef>{};
+    for (var i = 1; i <= 505; i++) {
+      expectedRefs[i] = await gateway.sendPart(
+        'wal-upload',
+        i,
+        505,
+        [i % 256],
+      );
+    }
+
+    expect(indexFile.existsSync(), isTrue);
+    expect(walFile.existsSync(), isTrue);
+    expect(
+      const LineSplitter().convert(walFile.readAsStringSync()),
+      hasLength(5),
+    );
+
+    final reopened = await LocalGateway.open(root);
+    final refs = await reopened.listPartRefs('wal-upload');
+    expect(refs, hasLength(505));
+    for (final ref in refs) {
+      expect(ref.remoteFileId, expectedRefs[ref.partNumber]!.remoteFileId);
+      expect(ref.messageId, expectedRefs[ref.partNumber]!.messageId);
+    }
+
+    final validPartJson = {
+      'versionId': '',
+      'partNumber': 506,
+      'chatId': localChatId,
+      'messageId': 9000,
+      'remoteFileId': '0123456789abcdef0123456789abcdef',
+      'remoteUniqueId': 'local-0123456789abcdef0123456789abcdef',
+      'offset': 0,
+      'size': 1,
+      'blockCount': 0,
+    };
+    final walGen = (jsonDecode(indexFile.readAsStringSync())
+        as Map<String, dynamic>)['walGen'] as int;
+    walFile.writeAsStringSync(
+      '${jsonEncode({'g': walGen, 'u': 'wal-upload', 'p': validPartJson})}\n'
+      '{"u":"wal-upload","p":{"versionId":"trun',
+      mode: FileMode.append,
+      flush: true,
+    );
+
+    final recovered = await LocalGateway.open(root);
+    final recoveredRefs = await recovered.listPartRefs('wal-upload');
+    expect(recoveredRefs, hasLength(506));
+    expect(recoveredRefs.last.partNumber, 506);
+    expect(recoveredRefs.last.messageId, 9000);
+    expect(walFile.existsSync(), isFalse);
+
+    final next = await recovered.sendPart('wal-upload', 507, 507, [7]);
+    expect(next.messageId, 9001);
+    final finalOpen = await LocalGateway.open(root);
+    expect(await finalOpen.listPartRefs('wal-upload'), hasLength(507));
+  });
+
+  test('WAL fails closed on corrupt non-final line', () async {
+    final root = _tempRoot();
+    final gateway = await LocalGateway.open(root);
+    await gateway.sendPart('wal-upload', 1, 2, [1]);
+    final walFile = File(p.join(root.path, 'gateway', 'index.wal'));
+    final validLine = walFile.readAsStringSync();
+    walFile.writeAsStringSync('not-json\n$validLine', flush: true);
+
+    await expectLater(
+      LocalGateway.open(root),
+      throwsA(isA<GatewayFailure>()),
+    );
+  });
+
+  test('WAL stale generation never resurrects deleted parts', () async {
+    final root = _tempRoot();
+    final gateway = await LocalGateway.open(root);
+    final walFile = File(p.join(root.path, 'gateway', 'index.wal'));
+
+    final ref = await gateway.sendPart('del-upload', 1, 1, [1, 2, 3]);
+    final staleWal = walFile.readAsStringSync();
+    expect(staleWal, isNotEmpty);
+
+    await gateway.deleteStoredParts([ref.remoteFileId]);
+    walFile.writeAsStringSync(staleWal, flush: true);
+
+    final reopened = await LocalGateway.open(root);
+    expect(await reopened.listPartRefs('del-upload'), isEmpty);
+  });
+
+  test('WAL failed tail repair blocks subsequent appends', () async {
+    final root = _tempRoot();
+    final gatewayDir = Directory(p.join(root.path, 'gateway'))
+      ..createSync(recursive: true);
+    final walFile = File(p.join(gatewayDir.path, 'index.wal'))
+      ..writeAsStringSync('{"u":"partial"', flush: true);
+    final blockingTmp = Directory(p.join(gatewayDir.path, 'index.json.tmp'))
+      ..createSync();
+    addTearDown(() {
+      if (blockingTmp.existsSync()) blockingTmp.deleteSync(recursive: true);
+    });
+
+    final gateway = await LocalGateway.open(root);
+    await expectLater(
+      gateway.sendPart('blocked', 1, 1, [9]),
+      throwsA(isA<GatewayFailure>()),
+    );
+    expect(walFile.readAsStringSync(), '{"u":"partial"');
+  });
+
+  test('WAL unlink failure keeps appends blocked after checkpoint', () async {
+    final root = _tempRoot();
+    final gateway = await LocalGateway.open(root);
+    final ref = await gateway.sendPart('u1', 1, 1, [1, 2, 3]);
+    final walPath = p.join(root.path, 'gateway', 'index.wal');
+    File(walPath).deleteSync();
+    Directory(p.join(walPath, 'keep')).createSync(recursive: true);
+
+    await gateway.deleteStoredParts([ref.remoteFileId]);
+    await expectLater(
+      gateway.sendPart('u2', 1, 1, [4, 5, 6]),
+      throwsA(isA<GatewayFailure>()),
+    );
   });
 }

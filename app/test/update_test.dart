@@ -1095,13 +1095,15 @@ Orbit 0.29.3 makes first-run onboarding simpler.
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('update-banner')), findsNothing);
 
-      await tester.tap(find.byKey(const ValueKey('tab-settings')));
+      await openSettingsTab(tester);
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
-        find.byKey(const ValueKey('settings-updates')),
+        find.byKey(const ValueKey('settings-about-nav')),
         300,
         scrollable: find.byType(Scrollable).last,
       );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('settings-about-nav')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('settings-updates')), findsOneWidget);
       expect(find.text('App updates'), findsOneWidget);
@@ -1155,13 +1157,15 @@ Orbit 0.29.3 makes first-run onboarding simpler.
       await tester.pumpAndSettle();
       expect(service.checkCalls, 1);
 
-      await tester.tap(find.byKey(const ValueKey('tab-settings')));
+      await openSettingsTab(tester);
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
-        find.byKey(const ValueKey('settings-updates')),
+        find.byKey(const ValueKey('settings-about-nav')),
         300,
         scrollable: find.byType(Scrollable).last,
       );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('settings-about-nav')));
       await tester.pumpAndSettle();
       expect(find.text("You're on the latest version"), findsOneWidget);
 

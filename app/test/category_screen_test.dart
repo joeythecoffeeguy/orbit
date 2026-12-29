@@ -308,7 +308,7 @@ void main() {
       tester.widget<Text>(find.byKey(const ValueKey('category-title'))).data,
       'Images',
     );
-    expect(find.textContaining('2 files · '), findsOneWidget);
+    expect(find.byKey(const ValueKey('category-count')), findsNothing);
     expect(find.byKey(ValueKey('category-item-$older')), findsOneWidget);
     expect(find.byKey(ValueKey('category-item-$newer')), findsOneWidget);
     expect(find.byKey(ValueKey('category-item-$doc')), findsNothing);
@@ -449,7 +449,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(ValueKey('category-item-$doc')), findsOneWidget);
     expect(find.text('notes.txt'), findsOneWidget);
-    expect(find.text('1 file · 5 B'), findsOneWidget);
     expect(
       find.text(
         categoryDateHeading(DateTime.now().millisecondsSinceEpoch),
@@ -472,8 +471,7 @@ void main() {
     await stopUi(tester);
   });
 
-  testWidgets('category pages show date sections and total sizes',
-      (tester) async {
+  testWidgets('category pages show date sections', (tester) async {
     final app = await startUi(tester, width: 390, height: 900);
     final now = DateTime.now().millisecondsSinceEpoch;
     final old = now - const Duration(days: 3).inMilliseconds;
@@ -501,14 +499,17 @@ void main() {
 
     Future<void> checkCategory(
       String name,
-      String expectedCount,
       List<String> expectedHeadings,
     ) async {
       await tester.ensureVisible(find.byKey(ValueKey('category-$name')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(ValueKey('category-$name')));
       await tester.pumpAndSettle();
-      expect(find.text(expectedCount), findsOneWidget, reason: name);
+      expect(
+        find.byKey(const ValueKey('category-count')),
+        findsNothing,
+        reason: name,
+      );
       for (final label in expectedHeadings) {
         expect(find.text(label), findsOneWidget, reason: '$name $label');
       }
@@ -516,14 +517,13 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await checkCategory('images', '1 file · 100 B', [heading]);
-    await checkCategory('videos', '1 file · 300 B', [heading]);
+    await checkCategory('images', [heading]);
+    await checkCategory('videos', [heading]);
     await checkCategory(
       'documents',
-      '2 files · 250 B',
       [categoryDateHeading(now), heading],
     );
-    await checkCategory('other', '1 file · 400 B', [heading]);
+    await checkCategory('other', [heading]);
 
     await stopUi(tester);
   });
@@ -582,8 +582,7 @@ void main() {
     await stopUi(tester);
   });
 
-  testWidgets('label tabs switch filters and All pops back to library',
-      (tester) async {
+  testWidgets('photos pill switches filters and swipe follows', (tester) async {
     final app = await startUi(tester, width: 390, height: 900);
     final photo = await app.service.importFile(
       null,
@@ -601,7 +600,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('category-images')));
     await tester.pumpAndSettle();
     expect(find.byKey(ValueKey('category-item-$photo')), findsOneWidget);
-    expect(find.byKey(const ValueKey('timeline-tab-all')), findsOneWidget);
+    expect(find.byKey(const ValueKey('timeline-tab-all')), findsNothing);
     expect(find.byKey(const ValueKey('timeline-tab-videos')), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('timeline-tab-videos')));
@@ -613,7 +612,28 @@ void main() {
     expect(find.byKey(ValueKey('category-item-$video')), findsOneWidget);
     expect(find.byKey(ValueKey('category-item-$photo')), findsNothing);
 
-    await tester.tap(find.byKey(const ValueKey('timeline-tab-all')));
+    await tester.drag(
+      find.byType(PageView),
+      const Offset(360, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('category-title'))).data,
+      'Images',
+    );
+    expect(find.byKey(ValueKey('category-item-$photo')), findsOneWidget);
+
+    expect(find.byKey(const ValueKey('timeline-tab-audio')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('photo-filter-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('photo-menu-audio')));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('category-title'))).data,
+      'Audio',
+    );
+
+    await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('category-page')), findsNothing);
     expect(find.byKey(const ValueKey('category-images')), findsOneWidget);
@@ -650,9 +670,14 @@ void main() {
     await tester.pumpAndSettle();
 
     final heading = categoryDateHeading(now);
+    expect(find.byKey(ValueKey('section-select-$heading')), findsNothing);
+    await tester.longPress(
+      find.byKey(const ValueKey('category-item-old-img-0')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(ValueKey('section-select-$heading')));
     await tester.pumpAndSettle();
-    expect(find.text('1 selected'), findsOneWidget);
+    expect(find.text('2 selected'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('select-check-new-img')),
       findsOneWidget,
@@ -662,7 +687,8 @@ void main() {
       of: find.byKey(const ValueKey('category-page')),
       matching: find.byType(CustomScrollView),
     );
-    await tester.fling(scrollView, const Offset(0, -600), 900);
+    await tester.drag(scrollView, const Offset(0, -350));
+    await tester.pumpAndSettle();
     await tester.pumpAndSettle();
     final oldDate = DateTime.fromMillisecondsSinceEpoch(old);
     final pillLabel =
@@ -671,7 +697,7 @@ void main() {
     final scrollable = tester.state<ScrollableState>(
       find
           .descendant(
-            of: find.byKey(const ValueKey('category-page')),
+            of: find.byKey(const ValueKey('category-filter-images')),
             matching: find.byType(Scrollable),
           )
           .first,
@@ -685,8 +711,7 @@ void main() {
     await stopUi(tester);
   });
 
-  testWidgets('category grid heights adapt to each image aspect',
-      (tester) async {
+  testWidgets('category grid tiles are uniform squares', (tester) async {
     final app = await startUi(tester, width: 390, height: 900);
     final portraitBytes = await tester.runAsync<Uint8List>(
       () => _pngBytes(8, 16),
@@ -721,8 +746,9 @@ void main() {
     expect(landscapeTile, findsOneWidget);
     final portraitSize = tester.getSize(portraitTile);
     final landscapeSize = tester.getSize(landscapeTile);
-    expect(portraitSize.height, greaterThan(1.4 * portraitSize.width));
-    expect(landscapeSize.height, lessThan(0.7 * landscapeSize.width));
+    expect(portraitSize.height, closeTo(portraitSize.width, 0.01));
+    expect(landscapeSize.height, closeTo(landscapeSize.width, 0.01));
+    expect(landscapeSize.width, closeTo(portraitSize.width, 0.01));
 
     await tester.tap(portraitTile);
     await tester.pumpAndSettle();
@@ -780,7 +806,7 @@ void main() {
     final gridHeader = find.byKey(ValueKey('category-date-$oldHeading'));
     expect(gridHeader, findsOneWidget);
     final gridTop = tester.getTopLeft(gridHeader).dy;
-    expect(gridTop, greaterThan(80));
+    expect(gridTop, greaterThan(40));
     expect(gridTop, lessThan(230));
 
     await tester.tap(find.byKey(const ValueKey('category-view-toggle')));
@@ -790,7 +816,7 @@ void main() {
     final listHeader = find.byKey(ValueKey('category-date-$oldHeading'));
     expect(listHeader, findsOneWidget);
     final listTop = tester.getTopLeft(listHeader).dy;
-    expect(listTop, greaterThan(80));
+    expect(listTop, greaterThan(40));
     expect(listTop, lessThan(230));
     expect(tester.takeException(), isNull);
 
@@ -842,14 +868,38 @@ void main() {
         stacked++;
         expect(
           tiles[i].top - tiles[i - 1].bottom,
-          closeTo(4, 0.01),
-          reason: 'tiles should touch across the 4dp grid gap',
+          closeTo(1, 0.01),
+          reason: 'tiles should touch across the 1dp grid gap',
         );
         expect(tiles[i].width, closeTo(tiles[i - 1].width, 0.01));
       }
     }
     expect(stacked, greaterThanOrEqualTo(2));
     expect(tester.takeException(), isNull);
+    await stopUi(tester);
+  });
+
+  testWidgets('category tab switch under reduced motion avoids Duration.zero',
+      (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final app = await startUi(tester, width: 390, height: 900);
+    await app.service.importFile(null, 'photo.png', base64Decode(_png));
+    await app.service.importFile(null, 'clip.mp4', utf8.encode('video'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('category-images')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('category-page')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('timeline-tab-videos')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('category-title'))).data,
+      'Videos',
+    );
     await stopUi(tester);
   });
 }

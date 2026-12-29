@@ -82,6 +82,96 @@ Future<UiApp> startUi(
   );
 }
 
+/// Opens Settings through the library drawer (bottom tabs are gone).
+Future<void> openSettingsTab(WidgetTester tester) async {
+  var more = find.byKey(const ValueKey('library-more'));
+  if (more.evaluate().isEmpty) {
+    await openLibraryTab(tester);
+    more = find.byKey(const ValueKey('library-more'));
+  }
+  if (more.evaluate().isEmpty) {
+    final scrollables = find.byType(Scrollable);
+    for (var i = 0; i < 6 && more.evaluate().isEmpty; i++) {
+      if (scrollables.evaluate().isEmpty) break;
+      await tester.drag(scrollables.first, const Offset(0, 600));
+      await tester.pumpAndSettle();
+      more = find.byKey(const ValueKey('library-more'));
+    }
+  }
+  await tester.ensureVisible(more);
+  await tester.pumpAndSettle();
+  await tester.tap(more);
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('library-menu-settings')));
+  await tester.pumpAndSettle();
+}
+
+/// Opens Recent through the home See all action.
+Future<void> openRecentTab(WidgetTester tester) async {
+  final seeAll = find.byKey(const ValueKey('home-recent-view-all'));
+  if (seeAll.evaluate().isEmpty) {
+    await openLibraryTab(tester);
+  }
+  await tester.ensureVisible(seeAll);
+  await tester.pumpAndSettle();
+  await tester.tap(seeAll);
+  await tester.pumpAndSettle();
+}
+
+/// Returns to Library from Settings or Recent via their back buttons,
+/// or from a folder page via the app bar back chevron.
+Future<void> openLibraryTab(WidgetTester tester) async {
+  Future<bool> tapWhenRevealed(Finder target) async {
+    if (target.evaluate().isEmpty) {
+      final scrollables = find.byType(Scrollable);
+      for (var i = 0; i < 8 && target.evaluate().isEmpty; i++) {
+        if (scrollables.evaluate().isEmpty) break;
+        await tester.drag(scrollables.last, const Offset(0, 600));
+        await tester.pumpAndSettle();
+      }
+    }
+    if (target.evaluate().isEmpty) return false;
+    await tester.ensureVisible(target);
+    await tester.pumpAndSettle();
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+    return true;
+  }
+
+  final settingsBack = find.byKey(const ValueKey('settings-back-home'));
+  final recentBack = find.byKey(const ValueKey('recent-back-home'));
+  if (settingsBack.evaluate().isNotEmpty) {
+    await tapWhenRevealed(settingsBack);
+    return;
+  }
+  if (recentBack.evaluate().isNotEmpty) {
+    await tapWhenRevealed(recentBack);
+    return;
+  }
+  if (find.byKey(const ValueKey('settings-about-nav')).evaluate().isNotEmpty ||
+      find.text('Settings').evaluate().isNotEmpty) {
+    if (await tapWhenRevealed(settingsBack)) return;
+  }
+  final rail = find.byKey(const ValueKey('rail-library'));
+  if (rail.evaluate().isNotEmpty) {
+    await tester.tap(rail);
+    await tester.pumpAndSettle();
+    return;
+  }
+  for (var i = 0; i < 5; i++) {
+    final back = find.byTooltip('Back');
+    if (back.evaluate().isEmpty) break;
+    await tester.tap(back);
+    await tester.pumpAndSettle();
+    if (find
+        .byKey(const ValueKey('home-recent-view-all'))
+        .evaluate()
+        .isNotEmpty) {
+      break;
+    }
+  }
+}
+
 Future<void> stopUi(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox.shrink());
   await tester.pump(const Duration(seconds: 1));

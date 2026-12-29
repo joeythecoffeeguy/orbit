@@ -10,10 +10,12 @@ import '../db/database.dart';
 import '../l10n/l10n.dart';
 import '../main.dart';
 import '../sharing/share_service.dart';
+import '../ui/clean_surfaces.dart';
 import '../ui/components.dart';
 import '../ui/format.dart';
 import '../ui/orbit_feedback.dart';
 import '../ui/orbit_icons.dart';
+import '../ui/theme.dart';
 import '../ui/tokens.dart';
 import '../vault/vault_service.dart';
 import 'archive_screen.dart';
@@ -60,24 +62,34 @@ void _toast(
   );
 }
 
+/// Formats the ancestor folder path of [folderId] relative to the vault root.
+String vaultLocationFor(
+  String? folderId,
+  Map<String, NodeRow> nodesById,
+  AppLocalizations l10n,
+) {
+  final parts = <String>[];
+  var current = folderId;
+  final seen = <String>{};
+  while (current != null && seen.add(current)) {
+    final node = nodesById[current];
+    if (node == null) break;
+    parts.insert(0, node.name);
+    current = node.parentId;
+  }
+  return parts.isEmpty
+      ? l10n.settingsVaultSection
+      : l10n.commonVaultPath(parts.join(' / '));
+}
+
 Future<String> locationForParent(
   WidgetRef ref,
   String? parentId,
   AppLocalizations l10n,
 ) async {
   final db = ref.read(databaseProvider);
-  final names = <String>[];
-  final seen = <String>{};
-  String? id = parentId;
-  while (id != null && seen.add(id)) {
-    final node = await db.orbitNodeById(id);
-    if (node == null) break;
-    names.insert(0, node.name);
-    id = node.parentId;
-  }
-  return names.isEmpty
-      ? l10n.tabLibrary
-      : l10n.libraryLocationPath(names.join(' / '));
+  final nodes = await db.ancestorNodesFor([parentId]);
+  return vaultLocationFor(parentId, nodes, l10n);
 }
 
 Future<void> openNodeActionSheet({
@@ -91,6 +103,14 @@ Future<void> openNodeActionSheet({
   String? archiveParentId,
   ThumbnailLoader? loadThumbnail,
   ValueChanged<bool>? onBusy,
+  VoidCallback? onChanged,
+  bool useNodeActionKeys = false,
+  Key detailsSheetKey = const ValueKey('details-sheet'),
+  Key deleteDialogKey = const ValueKey('delete-confirm-dialog'),
+  Key outboundDialogKey = const ValueKey('outbound-dialog'),
+  Key outboundConfirmKey = const ValueKey('outbound-confirm'),
+  Key outboundCancelKey = const ValueKey('outbound-cancel'),
+  String? outboundBody,
 }) async {
   final l10n = context.l10n;
   final db = ref.read(databaseProvider);
@@ -118,12 +138,20 @@ Future<void> openNodeActionSheet({
       itemCount: itemCount,
       location: resolvedLocation,
       loadThumbnail: loadThumbnail,
+      useNodeActionKeys: useNodeActionKeys,
     ),
   );
   if (action == null || !context.mounted) return;
   switch (action) {
     case FileAction.rename:
-      await renameNodeWithDialog(context, ref, messenger, row);
+      await renameNodeWithDialog(
+        context,
+        ref,
+        messenger,
+        row,
+        onRenamed: onChanged,
+        onBusy: onBusy,
+      );
     case FileAction.details:
       showDetailsSheet(
         context,
@@ -132,30 +160,74 @@ Future<void> openNodeActionSheet({
         itemCount: itemCount,
         location: resolvedLocation,
         loadThumbnail: loadThumbnail,
+        sheetKey: detailsSheetKey,
       );
     case FileAction.saveCopy:
-      await saveCopyNode(context, ref, messenger, row);
+      await saveCopyNode(context, ref, messenger, row, onBusy: onBusy);
     case FileAction.delete:
-      await deleteNodes(context, ref, messenger, [row]);
+      final ok = await deleteNodes(
+        context,
+        ref,
+        messenger,
+        [row],
+        dialogKey: deleteDialogKey,
+        onBusy: onBusy,
+        onRestored: onChanged,
+      );
+      if (ok) onChanged?.call();
     case FileAction.openWith:
-      await openWithNode(context, ref, messenger, row);
+      await openWithNode(
+        context,
+        ref,
+        messenger,
+        row,
+        onBusy: onBusy,
+        dialogKey: outboundDialogKey,
+        confirmKey: outboundConfirmKey,
+        cancelKey: outboundCancelKey,
+        body: outboundBody,
+      );
     case FileAction.share:
-      await shareNodes(context, ref, messenger, [row]);
+      await shareNodes(
+        context,
+        ref,
+        messenger,
+        [row],
+        onBusy: onBusy,
+        dialogKey: outboundDialogKey,
+        confirmKey: outboundConfirmKey,
+        cancelKey: outboundCancelKey,
+        body: outboundBody,
+      );
     case FileAction.favorite:
-      await toggleFavoriteNode(ref, messenger, row.id, l10n);
+      onBusy?.call(true);
+      try {
+        await toggleFavoriteNode(ref, messenger, row.id, l10n);
+        onChanged?.call();
+      } finally {
+        onBusy?.call(false);
+      }
     case FileAction.hide:
-      await hideNodes(ref, messenger, [row], l10n);
+      final ok = await hideNodes(
+        ref,
+        messenger,
+        [row],
+        l10n,
+        onBusy: onBusy,
+        onUndone: onChanged,
+      );
+      if (ok) onChanged?.call();
     case FileAction.history:
       if (!context.mounted) return;
       await Navigator.of(context).push<void>(
-        MaterialPageRoute(
+        OrbitPageRoute(
           builder: (_) => NodeHistoryScreen(nodeId: row.id, name: row.name),
         ),
       );
     case FileAction.archive:
       if (!context.mounted) return;
       await Navigator.of(context).push<void>(
-        MaterialPageRoute(
+        OrbitPageRoute(
           builder: (_) => ArchiveScreen(
             nodeId: row.id,
             name: row.name,
@@ -174,6 +246,7 @@ class _FileActionSheet extends StatelessWidget {
     this.size,
     this.itemCount,
     this.loadThumbnail,
+    this.useNodeActionKeys = false,
   });
 
   final NodeRow row;
@@ -182,6 +255,11 @@ class _FileActionSheet extends StatelessWidget {
   final int? itemCount;
   final String location;
   final ThumbnailLoader? loadThumbnail;
+  final bool useNodeActionKeys;
+
+  Key _actionKey(FileAction action, String defaultKey) => useNodeActionKeys
+      ? ValueKey('node-action-${action.name}')
+      : ValueKey(defaultKey);
 
   @override
   Widget build(BuildContext context) {
@@ -196,6 +274,32 @@ class _FileActionSheet extends StatelessWidget {
             if (size != null) formatBytes(size!),
             relativeDate(row.updatedPhysical, l10n: l10n),
           ].join(' · ');
+    final quickActions = <Widget>[
+      if (file)
+        _actionRow(
+          context,
+          key: _actionKey(FileAction.openWith, 'action-open-with-${row.id}'),
+          glyph: OrbitGlyph.openInNew,
+          label: l10n.actionOpenWith,
+          action: FileAction.openWith,
+        ),
+      if (file)
+        _actionRow(
+          context,
+          key: _actionKey(FileAction.share, 'action-share-${row.id}'),
+          glyph: OrbitGlyph.share,
+          label: l10n.actionShare,
+          action: FileAction.share,
+        ),
+      if (file)
+        _actionRow(
+          context,
+          key: _actionKey(FileAction.saveCopy, 'menu-save-copy-${row.id}'),
+          glyph: OrbitGlyph.download,
+          label: l10n.librarySaveCopy,
+          action: FileAction.saveCopy,
+        ),
+    ];
     return SafeArea(
       top: false,
       child: ConstrainedBox(
@@ -204,133 +308,150 @@ class _FileActionSheet extends StatelessWidget {
           key: const ValueKey('file-action-sheet'),
           padding: const EdgeInsets.fromLTRB(
             OrbitSpacing.four,
+            OrbitSpacing.one,
             OrbitSpacing.four,
-            OrbitSpacing.four,
-            OrbitSpacing.four,
+            OrbitSpacing.six,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
+              CleanGroupCard(
                 children: [
-                  if (folder)
-                    TypeTile(name: row.name, folder: true, size: 52)
-                  else
-                    FileTile(
-                      nodeId: row.id,
-                      name: row.name,
-                      size: 52,
-                      loadThumbnail: loadThumbnail,
-                    ),
-                  const SizedBox(width: OrbitSpacing.three),
-                  Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  Padding(
+                    padding: const EdgeInsets.all(OrbitSpacing.four),
+                    child: Row(
                       children: [
-                        Text(
-                          row.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleMedium,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          meta,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall
-                              ?.copyWith(color: OrbitColors.textSecondary),
-                        ),
-                        Text(
-                          location,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall
-                              ?.copyWith(color: OrbitColors.textSecondary),
+                        if (folder)
+                          TypeTile(name: row.name, folder: true, size: 52)
+                        else
+                          FileTile(
+                            nodeId: row.id,
+                            name: row.name,
+                            size: 52,
+                            loadThumbnail: loadThumbnail,
+                          ),
+                        const SizedBox(width: OrbitSpacing.three),
+                        Expanded(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                row.name,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  color: OrbitColors.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                meta,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: orbitTabularStyle(
+                                  theme.textTheme.bodySmall?.copyWith(
+                                    color: OrbitColors.textSecondary,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                location,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: OrbitColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
                   ),
                 ],
               ),
-              const Divider(height: OrbitSpacing.four),
-              if (file)
-                _tile(
-                  context,
-                  key: ValueKey('action-open-with-${row.id}'),
-                  glyph: OrbitGlyph.openInNew,
-                  label: l10n.actionOpenWith,
-                  action: FileAction.openWith,
-                ),
-              if (file)
-                _tile(
-                  context,
-                  key: ValueKey('action-share-${row.id}'),
-                  glyph: OrbitGlyph.share,
-                  label: l10n.actionShare,
-                  action: FileAction.share,
-                ),
-              _tile(
-                context,
-                key: ValueKey('action-favorite-${row.id}'),
-                glyph: OrbitGlyph.star,
-                label: favorite ? l10n.favoriteRemove : l10n.favoriteAdd,
-                action: FileAction.favorite,
-                filled: favorite,
+              if (quickActions.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                CleanGroupCard(children: quickActions),
+              ],
+              const SizedBox(height: 12),
+              CleanGroupCard(
+                children: [
+                  _actionRow(
+                    context,
+                    key: _actionKey(
+                      FileAction.favorite,
+                      'action-favorite-${row.id}',
+                    ),
+                    glyph: OrbitGlyph.star,
+                    label: favorite ? l10n.favoriteRemove : l10n.favoriteAdd,
+                    action: FileAction.favorite,
+                    filled: favorite,
+                  ),
+                  _actionRow(
+                    context,
+                    key: _actionKey(FileAction.rename, 'menu-rename-${row.id}'),
+                    glyph: OrbitGlyph.edit,
+                    label: l10n.actionRename,
+                    action: FileAction.rename,
+                  ),
+                  _actionRow(
+                    context,
+                    key: _actionKey(
+                      FileAction.details,
+                      'menu-details-${row.id}',
+                    ),
+                    glyph: OrbitGlyph.info,
+                    label: l10n.actionDetails,
+                    action: FileAction.details,
+                  ),
+                  _actionRow(
+                    context,
+                    key: _actionKey(
+                      FileAction.history,
+                      'action-history-${row.id}',
+                    ),
+                    glyph: OrbitGlyph.history,
+                    label: l10n.actionHistory,
+                    action: FileAction.history,
+                  ),
+                  if (file && isZipName(row.name))
+                    _actionRow(
+                      context,
+                      key: _actionKey(
+                        FileAction.archive,
+                        'action-archive-${row.id}',
+                      ),
+                      glyph: OrbitGlyph.openInNew,
+                      label: l10n.libraryBrowseArchive,
+                      action: FileAction.archive,
+                    ),
+                  _actionRow(
+                    context,
+                    key: _actionKey(FileAction.hide, 'action-hide-${row.id}'),
+                    glyph: OrbitGlyph.archive,
+                    label: l10n.libraryHideFromLibrary,
+                    action: FileAction.hide,
+                  ),
+                ],
               ),
-              if (file)
-                _tile(
-                  context,
-                  key: ValueKey('menu-save-copy-${row.id}'),
-                  glyph: OrbitGlyph.download,
-                  label: l10n.librarySaveCopy,
-                  action: FileAction.saveCopy,
-                ),
-              _tile(
-                context,
-                key: ValueKey('menu-rename-${row.id}'),
-                glyph: OrbitGlyph.edit,
-                label: l10n.actionRename,
-                action: FileAction.rename,
-              ),
-              _tile(
-                context,
-                key: ValueKey('menu-details-${row.id}'),
-                glyph: OrbitGlyph.info,
-                label: l10n.actionDetails,
-                action: FileAction.details,
-              ),
-              _tile(
-                context,
-                key: ValueKey('action-history-${row.id}'),
-                glyph: OrbitGlyph.history,
-                label: l10n.actionHistory,
-                action: FileAction.history,
-              ),
-              if (file && isZipName(row.name))
-                _tile(
-                  context,
-                  key: ValueKey('action-archive-${row.id}'),
-                  glyph: OrbitGlyph.archive,
-                  label: l10n.libraryBrowseArchive,
-                  action: FileAction.archive,
-                ),
-              _tile(
-                context,
-                key: ValueKey('action-hide-${row.id}'),
-                glyph: OrbitGlyph.visibilityOff,
-                label: l10n.libraryHideFromLibrary,
-                action: FileAction.hide,
-              ),
-              _tile(
-                context,
-                key: ValueKey('menu-delete-${row.id}'),
-                glyph: OrbitGlyph.trash,
-                label: l10n.actionDelete,
-                action: FileAction.delete,
-                danger: true,
+              const SizedBox(height: 12),
+              CleanGroupCard(
+                children: [
+                  _actionRow(
+                    context,
+                    key: _actionKey(FileAction.delete, 'menu-delete-${row.id}'),
+                    glyph: OrbitGlyph.trash,
+                    label: l10n.actionDelete,
+                    action: FileAction.delete,
+                    danger: true,
+                  ),
+                ],
               ),
             ],
           ),
@@ -339,7 +460,7 @@ class _FileActionSheet extends StatelessWidget {
     );
   }
 
-  Widget _tile(
+  Widget _actionRow(
     BuildContext context, {
     required Key key,
     required OrbitGlyph glyph,
@@ -348,13 +469,13 @@ class _FileActionSheet extends StatelessWidget {
     bool danger = false,
     bool filled = false,
   }) {
-    final color = danger ? OrbitColors.danger : null;
-    return ListTile(
+    final color = danger ? OrbitColors.danger : OrbitColors.textPrimary;
+    return CleanRow(
       key: key,
-      dense: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: OrbitSpacing.two),
       leading: OrbitIcon(glyph, size: 21, color: color, filled: filled),
-      title: Text(label, style: TextStyle(color: color)),
+      title: label,
+      destructive: danger,
+      showChevron: false,
       onTap: () => Navigator.of(context).pop(action),
     );
   }
@@ -573,6 +694,7 @@ void showDetailsSheet(
   int? size,
   int? itemCount,
   ThumbnailLoader? loadThumbnail,
+  Key sheetKey = const ValueKey('details-sheet'),
 }) {
   showModalBottomSheet<void>(
     context: context,
@@ -583,6 +705,7 @@ void showDetailsSheet(
       itemCount: itemCount,
       location: location,
       loadThumbnail: loadThumbnail,
+      sheetKey: sheetKey,
     ),
   );
 }
@@ -600,6 +723,7 @@ class _DetailsSheet extends StatelessWidget {
     required this.itemCount,
     required this.location,
     this.loadThumbnail,
+    this.sheetKey = const ValueKey('details-sheet'),
   });
 
   final NodeRow row;
@@ -607,6 +731,7 @@ class _DetailsSheet extends StatelessWidget {
   final int? itemCount;
   final String location;
   final ThumbnailLoader? loadThumbnail;
+  final Key sheetKey;
 
   @override
   Widget build(BuildContext context) {
@@ -646,91 +771,100 @@ class _DetailsSheet extends StatelessWidget {
     return SafeArea(
       top: false,
       child: SingleChildScrollView(
-        key: const ValueKey('details-sheet'),
+        key: sheetKey,
         padding: const EdgeInsets.fromLTRB(
           OrbitSpacing.four,
-          0,
+          OrbitSpacing.one,
           OrbitSpacing.four,
           OrbitSpacing.six,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(l10n.actionDetails, style: theme.textTheme.titleLarge),
-            const SizedBox(height: OrbitSpacing.four),
-            Row(
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                l10n.actionDetails,
+                textAlign: TextAlign.center,
+                style: cleanTitleStyle(context),
+              ),
+            ),
+            const SizedBox(height: 12),
+            CleanGroupCard(
               children: [
-                if (folder)
-                  TypeTile(name: row.name, folder: true, size: 48)
-                else
-                  FileTile(
-                    nodeId: row.id,
-                    name: row.name,
-                    size: 48,
-                    loadThumbnail: loadThumbnail,
-                  ),
-                const SizedBox(width: OrbitSpacing.three),
-                Expanded(
-                  child: Text(
-                    row.name,
-                    style: theme.textTheme.titleMedium,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                Padding(
+                  padding: const EdgeInsets.all(OrbitSpacing.four),
+                  child: Row(
+                    children: [
+                      if (folder)
+                        TypeTile(name: row.name, folder: true, size: 48)
+                      else
+                        FileTile(
+                          nodeId: row.id,
+                          name: row.name,
+                          size: 48,
+                          loadThumbnail: loadThumbnail,
+                        ),
+                      const SizedBox(width: OrbitSpacing.three),
+                      Expanded(
+                        child: Text(
+                          row.name,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: OrbitColors.textPrimary,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: OrbitSpacing.four),
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: OrbitSpacing.three,
-                vertical: OrbitSpacing.one,
-              ),
-              decoration: BoxDecoration(
-                color: OrbitColors.surface,
-                borderRadius: BorderRadius.circular(OrbitRadii.large),
-                border: Border.all(
-                  color: OrbitColors.hairline.withOpacity(0.6),
-                ),
-              ),
-              child: Column(
-                children: [
-                  for (final entry in rows)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: OrbitSpacing.two + 2,
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          OrbitIcon(
-                            entry.$1,
-                            size: 20,
-                            color: OrbitColors.accent,
+            const SizedBox(height: 12),
+            CleanGroupCard(
+              children: [
+                for (final entry in rows)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: CleanMetrics.rowHorizontalPadding,
+                      vertical: 14,
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        OrbitIcon(
+                          entry.$1,
+                          size: 20,
+                          color: OrbitColors.textSecondary,
+                        ),
+                        const SizedBox(width: 14),
+                        Text(
+                          entry.$2,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: OrbitColors.textSecondary,
                           ),
-                          const SizedBox(width: OrbitSpacing.three),
-                          Text(
-                            entry.$2,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: OrbitColors.textSecondary,
-                            ),
-                          ),
-                          const SizedBox(width: OrbitSpacing.four),
-                          Expanded(
-                            child: Text(
-                              entry.$3,
-                              textAlign: TextAlign.end,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
+                        ),
+                        const SizedBox(width: OrbitSpacing.four),
+                        Expanded(
+                          child: Text(
+                            entry.$3,
+                            textAlign: TextAlign.end,
+                            style: orbitTabularStyle(
+                              theme.textTheme.bodyMedium?.copyWith(
+                                color: OrbitColors.textPrimary,
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
           ],
         ),
@@ -796,13 +930,14 @@ Future<bool> saveCopyNode(
 /// Shared move-to-trash confirmation used by every library delete path.
 Future<bool> confirmDeleteNodes(
   BuildContext context,
-  List<NodeRow> rows,
-) async {
+  List<NodeRow> rows, {
+  Key dialogKey = const ValueKey('delete-confirm-dialog'),
+}) async {
   if (rows.isEmpty) return false;
   final l10n = context.l10n;
   return OrbitConfirmDialog.show(
     context,
-    key: const ValueKey('delete-confirm-dialog'),
+    key: dialogKey,
     confirmKey: const ValueKey('delete-confirm'),
     cancelKey: const ValueKey('delete-cancel'),
     title: l10n.deleteConfirmTitle,
@@ -821,9 +956,13 @@ Future<bool> deleteNodes(
   List<NodeRow> rows, {
   ValueChanged<bool>? onBusy,
   double bottomOffset = 0,
+  Key dialogKey = const ValueKey('delete-confirm-dialog'),
+  VoidCallback? onRestored,
 }) async {
   if (rows.isEmpty) return false;
-  if (!await confirmDeleteNodes(context, rows)) return false;
+  if (!await confirmDeleteNodes(context, rows, dialogKey: dialogKey)) {
+    return false;
+  }
   if (!context.mounted) return false;
   final l10n = context.l10n;
   final service = ref.read(vaultServiceProvider);
@@ -844,7 +983,13 @@ Future<bool> deleteNodes(
         messenger,
         l10n.movedToTrash,
         actionLabel: l10n.actionUndo,
-        onAction: () => _undoRestore(service, messenger, [row], l10n),
+        onAction: () => _undoRestore(
+          service,
+          messenger,
+          [row],
+          l10n,
+          onRestored: onRestored,
+        ),
         bottomOffset: bottomOffset,
       );
     } else {
@@ -860,6 +1005,7 @@ Future<bool> deleteNodes(
               if (processed.contains(row.id)) row,
           ],
           l10n,
+          onRestored: onRestored,
         ),
         bottomOffset: bottomOffset,
       );
@@ -877,8 +1023,9 @@ Future<void> _undoRestore(
   VaultService service,
   ScaffoldMessengerState messenger,
   List<NodeRow> rows,
-  AppLocalizations l10n,
-) async {
+  AppLocalizations l10n, {
+  VoidCallback? onRestored,
+}) async {
   try {
     final restored = await service.restoreMany([for (final r in rows) r.id]);
     if (!messenger.mounted) return;
@@ -891,6 +1038,7 @@ Future<void> _undoRestore(
     } else {
       _toast(messenger, l10n.restoredCountItems(restored.length));
     }
+    onRestored?.call();
   } on VaultServiceException catch (error) {
     _toast(
       messenger,
@@ -908,6 +1056,7 @@ Future<bool> hideNodes(
   AppLocalizations l10n, {
   ValueChanged<bool>? onBusy,
   double bottomOffset = 0,
+  VoidCallback? onUndone,
 }) async {
   if (rows.isEmpty) return false;
   final store = HiddenStore(ref.read(databaseProvider));
@@ -926,6 +1075,7 @@ Future<bool> hideNodes(
         for (final row in rows) {
           await store.show(row.id);
         }
+        onUndone?.call();
       },
       bottomOffset: bottomOffset,
     );
@@ -993,18 +1143,23 @@ Future<bool> _confirmOutbound(
   BuildContext context, {
   required bool share,
   required int count,
+  Key dialogKey = const ValueKey('outbound-dialog'),
+  Key confirmKey = const ValueKey('outbound-confirm'),
+  Key cancelKey = const ValueKey('outbound-cancel'),
+  String? body,
 }) async {
   final l10n = context.l10n;
   return OrbitConfirmDialog.show(
     context,
-    key: const ValueKey('outbound-dialog'),
-    confirmKey: const ValueKey('outbound-confirm'),
-    cancelKey: const ValueKey('outbound-cancel'),
+    key: dialogKey,
+    confirmKey: confirmKey,
+    cancelKey: cancelKey,
     title: share
         ? (count == 1 ? l10n.shareOutsideTitle : l10n.shareCountTitle(count))
         : l10n.openOutsideTitle,
-    body: l10n.outboundConfirmBody,
+    body: body ?? l10n.outboundConfirmBody,
     confirmLabel: share ? l10n.actionShare : l10n.actionOpen,
+    destructive: true,
   );
 }
 
@@ -1083,6 +1238,10 @@ Future<bool> shareNodes(
   List<NodeRow> rows, {
   ValueChanged<bool>? onBusy,
   double bottomOffset = 0,
+  Key dialogKey = const ValueKey('outbound-dialog'),
+  Key confirmKey = const ValueKey('outbound-confirm'),
+  Key cancelKey = const ValueKey('outbound-cancel'),
+  String? body,
 }) async {
   final l10n = context.l10n;
   final files = [
@@ -1097,6 +1256,10 @@ Future<bool> shareNodes(
     context,
     share: true,
     count: files.length,
+    dialogKey: dialogKey,
+    confirmKey: confirmKey,
+    cancelKey: cancelKey,
+    body: body,
   )) {
     return false;
   }
@@ -1147,10 +1310,24 @@ Future<bool> openWithNode(
   NodeRow row, {
   ValueChanged<bool>? onBusy,
   double bottomOffset = 0,
+  Key dialogKey = const ValueKey('outbound-dialog'),
+  Key confirmKey = const ValueKey('outbound-confirm'),
+  Key cancelKey = const ValueKey('outbound-cancel'),
+  String? body,
 }) async {
   if (row.kind != NodeKind.fileNode.index) return false;
   final l10n = context.l10n;
-  if (!await _confirmOutbound(context, share: false, count: 1)) return false;
+  if (!await _confirmOutbound(
+    context,
+    share: false,
+    count: 1,
+    dialogKey: dialogKey,
+    confirmKey: confirmKey,
+    cancelKey: cancelKey,
+    body: body,
+  )) {
+    return false;
+  }
   final share = ref.read(shareServiceProvider);
   final vault = ref.read(vaultServiceProvider);
   onBusy?.call(true);

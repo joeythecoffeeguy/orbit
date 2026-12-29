@@ -126,4 +126,56 @@ void main() {
     final reloaded = await gateway.loadMessages();
     expect(reloaded, hasLength(2));
   });
+
+  test('deleteMessages ignores missing files and removes stored messages',
+      () async {
+    final root = _tempRoot();
+    final gateway = LocalMetadataGateway(root);
+    await gateway.postMessage([1]);
+    await gateway.postMessage([2]);
+    final stored = await gateway.loadStoredMessages();
+    expect(stored, hasLength(2));
+
+    // Already-missing sequence id is treated as removed.
+    await gateway.deleteMessages(['000000000099.bin']);
+    expect(await gateway.loadStoredMessages(), hasLength(2));
+
+    // Normal delete removes the target message.
+    await gateway.deleteMessages([stored.first.id!]);
+    expect(await gateway.loadStoredMessages(), hasLength(1));
+  });
+
+  test('deleteMessages propagates filesystem errors on read-only directory',
+      () async {
+    final root = _tempRoot();
+    final gateway = LocalMetadataGateway(root);
+    await gateway.postMessage([1]);
+    final stored = await gateway.loadStoredMessages();
+    expect(stored, hasLength(1));
+
+    final metadataDirectory = Directory(p.join(root.path, 'metadata'));
+    final chmod = Process.runSync('chmod', ['500', metadataDirectory.path]);
+    if (chmod.exitCode != 0) {
+      markTestSkipped('chmod 500 failed');
+      return;
+    }
+    try {
+      final probe = File(p.join(metadataDirectory.path, 'probe'));
+      try {
+        probe.writeAsStringSync('x');
+        probe.deleteSync();
+        markTestSkipped('filesystem permissions are not enforced');
+        return;
+      } on FileSystemException {
+        // Directory is non-writable, so deletion must fail.
+      }
+      await expectLater(
+        gateway.deleteMessages([stored.last.id!]),
+        throwsA(isA<FileSystemException>()),
+      );
+      expect(await gateway.loadStoredMessages(), hasLength(1));
+    } finally {
+      Process.runSync('chmod', ['700', metadataDirectory.path]);
+    }
+  });
 }

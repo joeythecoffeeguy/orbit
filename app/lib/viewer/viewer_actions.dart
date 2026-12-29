@@ -1,5 +1,3 @@
-import 'dart:ui' show PointMode;
-
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
@@ -7,10 +5,12 @@ import '../core_models/models.dart';
 import '../db/database.dart';
 import '../l10n/l10n.dart';
 import '../sharing/share_service.dart';
+import '../ui/clean_surfaces.dart';
 import '../ui/components.dart';
 import '../ui/format.dart';
 import '../ui/orbit_feedback.dart';
 import '../ui/orbit_icons.dart';
+import '../ui/theme.dart';
 import '../ui/tokens.dart';
 import 'image_details.dart';
 
@@ -71,88 +71,113 @@ Future<ViewerItemMetadata> loadViewerItemMetadata(
   }
 }
 
-/// Floating dark overflow card anchored under the viewer's top capsule.
+/// Floating overflow card anchored under the viewer's top actions.
+///
+/// Calm OLED card in the Settings language on light/non-media surfaces, or
+/// fixed dark [OrbitViewerColors] chrome when [dark] is true so the menu
+/// over photos and video stays dark even when the app theme is light.
 class ViewerOverflowMenu extends StatelessWidget {
   const ViewerOverflowMenu({
     super.key,
     required this.dark,
   });
 
+  /// Uses fixed [OrbitViewerColors] dark surfaces over dark media even when
+  /// the app theme is light.
   final bool dark;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final surface = dark ? OrbitViewerColors.menu : OrbitColors.surfaceRaised;
-    final border = dark ? OrbitViewerColors.divider : OrbitColors.hairline;
-    final text = dark ? OrbitViewerColors.text : OrbitColors.textPrimary;
-    final danger = dark ? OrbitViewerColors.danger : OrbitColors.danger;
-    return Material(
-      key: const ValueKey('viewer-actions-sheet'),
-      color: surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: border),
+    final bg = dark ? OrbitViewerColors.menu : OrbitColors.settingsCard;
+    final border =
+        dark ? OrbitViewerColors.divider : OrbitColors.settingsCardBorder;
+    final dividerColor = dark ? OrbitViewerColors.divider : null;
+    final fg = dark ? OrbitViewerColors.text : OrbitColors.textPrimary;
+    final dangerFg = dark ? OrbitViewerColors.danger : OrbitColors.danger;
+    void select(ViewerAction action) => Navigator.of(context).pop(action);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(CleanMetrics.cardRadius),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.28),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
-      clipBehavior: Clip.antiAlias,
-      elevation: 12,
-      shadowColor: Colors.black.withOpacity(0.45),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          minWidth: 220,
-          maxWidth: 264,
-          maxHeight: MediaQuery.sizeOf(context).height * 0.68,
+      child: Material(
+        key: const ValueKey('viewer-actions-sheet'),
+        color: bg,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(CleanMetrics.cardRadius),
+          side: BorderSide(color: border),
         ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: IntrinsicWidth(
+        clipBehavior: Clip.antiAlias,
+        elevation: 0,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minWidth: 256,
+            maxWidth: 288,
+            maxHeight: MediaQuery.sizeOf(context).height * 0.68,
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(vertical: 6),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
-                _MenuRow(
-                  tileKey: const ValueKey('viewer-action-details'),
-                  label: l10n.actionDetails,
-                  color: text,
-                  action: ViewerAction.details,
+                _OverflowMenuRow(
+                  key: const ValueKey('viewer-action-details'),
+                  glyph: OrbitGlyph.details,
+                  title: l10n.actionDetails,
+                  color: fg,
+                  onTap: () => select(ViewerAction.details),
                 ),
-                _MenuRow(
-                  tileKey: const ValueKey('viewer-action-rename'),
-                  label: l10n.actionRename,
-                  color: text,
-                  action: ViewerAction.rename,
+                _OverflowMenuRow(
+                  key: const ValueKey('viewer-action-rename'),
+                  glyph: OrbitGlyph.edit,
+                  title: l10n.actionRename,
+                  color: fg,
+                  onTap: () => select(ViewerAction.rename),
                 ),
-                _DottedDivider(color: border),
-                _MenuRow(
-                  tileKey: const ValueKey('viewer-action-save'),
-                  label: l10n.librarySaveCopy,
-                  color: text,
-                  action: ViewerAction.saveCopy,
+                CleanDivider(color: dividerColor),
+                _OverflowMenuRow(
+                  key: const ValueKey('viewer-action-save'),
+                  glyph: OrbitGlyph.download,
+                  title: l10n.librarySaveCopy,
+                  color: fg,
+                  onTap: () => select(ViewerAction.saveCopy),
                 ),
-                _MenuRow(
-                  tileKey: const ValueKey('viewer-action-share'),
-                  label: l10n.actionShare,
-                  color: text,
-                  action: ViewerAction.share,
+                _OverflowMenuRow(
+                  key: const ValueKey('viewer-action-share'),
+                  glyph: OrbitGlyph.share,
+                  title: l10n.actionShare,
+                  color: fg,
+                  onTap: () => select(ViewerAction.share),
                 ),
-                _MenuRow(
-                  tileKey: const ValueKey('viewer-action-open'),
-                  label: l10n.actionOpenWith,
-                  color: text,
-                  action: ViewerAction.openWith,
+                _OverflowMenuRow(
+                  key: const ValueKey('viewer-action-open'),
+                  glyph: OrbitGlyph.openInNew,
+                  title: l10n.actionOpenWith,
+                  color: fg,
+                  onTap: () => select(ViewerAction.openWith),
                 ),
-                _MenuRow(
-                  tileKey: const ValueKey('viewer-action-history'),
-                  label: l10n.actionHistory,
-                  color: text,
-                  action: ViewerAction.history,
+                _OverflowMenuRow(
+                  key: const ValueKey('viewer-action-history'),
+                  glyph: OrbitGlyph.history,
+                  title: l10n.actionHistory,
+                  color: fg,
+                  onTap: () => select(ViewerAction.history),
                 ),
-                _DottedDivider(color: border),
-                _MenuRow(
-                  tileKey: const ValueKey('viewer-action-delete'),
-                  label: l10n.actionDelete,
-                  color: danger,
-                  action: ViewerAction.delete,
+                CleanDivider(color: dividerColor),
+                _OverflowMenuRow(
+                  key: const ValueKey('viewer-action-delete'),
+                  glyph: OrbitGlyph.trash,
+                  title: l10n.actionDelete,
+                  color: dangerFg,
+                  onTap: () => select(ViewerAction.delete),
                 ),
               ],
             ),
@@ -163,82 +188,54 @@ class ViewerOverflowMenu extends StatelessWidget {
   }
 }
 
-class _MenuRow extends StatelessWidget {
-  const _MenuRow({
-    required this.tileKey,
-    required this.label,
+class _OverflowMenuRow extends StatelessWidget {
+  const _OverflowMenuRow({
+    super.key,
+    required this.glyph,
+    required this.title,
     required this.color,
-    required this.action,
+    required this.onTap,
   });
 
-  final Key tileKey;
-  final String label;
+  final OrbitGlyph glyph;
+  final String title;
   final Color color;
-  final ViewerAction action;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return InkWell(
-      key: tileKey,
-      onTap: () => Navigator.of(context).pop(action),
+      onTap: onTap,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
+        constraints: const BoxConstraints(minHeight: CleanMetrics.rowMinHeight),
         child: Padding(
           padding: const EdgeInsets.symmetric(
-            horizontal: 20,
-            vertical: 13,
+            horizontal: CleanMetrics.rowHorizontalPadding,
+            vertical: CleanMetrics.rowVerticalPadding - 3,
           ),
-          child: Text(
-            label,
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: color,
-                  fontWeight: FontWeight.w500,
+          child: Row(
+            children: [
+              OrbitIcon(glyph, size: CleanMetrics.glyphSize, color: color),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w500,
+                    color: color,
+                  ),
                 ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
-}
-
-class _DottedDivider extends StatelessWidget {
-  const _DottedDivider({required this.color});
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-      child: CustomPaint(
-        size: const Size(double.infinity, 1),
-        painter: _DottedLinePainter(color),
-      ),
-    );
-  }
-}
-
-class _DottedLinePainter extends CustomPainter {
-  const _DottedLinePainter(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 1.4
-      ..strokeCap = StrokeCap.round;
-    var x = 0.0;
-    while (x <= size.width) {
-      canvas.drawPoints(PointMode.points, [Offset(x, 0.5)], paint);
-      x += 5;
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _DottedLinePainter oldDelegate) =>
-      oldDelegate.color != color;
 }
 
 /// Details sheet with a preview, date headline, file facts, and rename.
@@ -264,16 +261,13 @@ class ViewerDetailsSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final muted = theme.textTheme.bodyMedium?.copyWith(
-      color: OrbitColors.textSecondary,
-    );
     return SafeArea(
       top: false,
       child: SingleChildScrollView(
         key: const ValueKey('viewer-details-sheet'),
         padding: const EdgeInsets.fromLTRB(
           OrbitSpacing.four,
-          OrbitSpacing.two,
+          OrbitSpacing.one,
           OrbitSpacing.four,
           OrbitSpacing.six,
         ),
@@ -288,145 +282,133 @@ class ViewerDetailsSheet extends StatelessWidget {
             final size = data?.size;
             final created = data?.createdMillis;
             final modified = data?.updatedMillis;
-            final headlineMillis = modified ?? created;
             return Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (nodeId != null && loadThumbnail != null) ...[
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(20),
-                    child: LayoutBuilder(
-                      builder: (context, constraints) => ThumbnailImage(
-                        nodeId: nodeId!,
-                        name: name,
-                        width: constraints.maxWidth,
-                        height: 128,
-                        borderRadius: 20,
-                        loadThumbnail: loadThumbnail,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: OrbitSpacing.four),
-                ],
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
+                CleanGroupCard(
+                  dividers: false,
                   children: [
-                    Expanded(
-                      child: Semantics(
-                        header: true,
-                        child: Text(
-                          headlineMillis == null
-                              ? l10n.actionDetails
-                              : formatFullDate(headlineMillis, l10n: l10n),
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 14, 8, 14),
+                      child: Row(
+                        children: [
+                          if (nodeId != null && loadThumbnail != null) ...[
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: ThumbnailImage(
+                                nodeId: nodeId!,
+                                name: name,
+                                width: 54,
+                                height: 54,
+                                borderRadius: 12,
+                                loadThumbnail: loadThumbnail,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                          ],
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Semantics(
+                                  header: true,
+                                  child: Text(
+                                    name,
+                                    key: const ValueKey('viewer-details-name'),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style:
+                                        theme.textTheme.titleMedium?.copyWith(
+                                      fontSize: 15.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: OrbitColors.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  data?.location ?? l10n.tabLibrary,
+                                  key:
+                                      const ValueKey('viewer-details-location'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: OrbitColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
+                          const SizedBox(width: 4),
+                          CleanCircleButton(
+                            key: const ValueKey('viewer-details-rename'),
+                            glyph: OrbitGlyph.edit,
+                            tooltip: l10n.actionRename,
+                            size: 36,
+                            iconSize: 16,
+                            onPressed: () => Navigator.of(context).pop(true),
+                          ),
+                        ],
                       ),
-                    ),
-                    TextButton(
-                      key: const ValueKey('viewer-details-rename'),
-                      onPressed: () => Navigator.of(context).pop(true),
-                      child: Text(l10n.actionRename),
                     ),
                   ],
                 ),
-                const SizedBox(height: OrbitSpacing.two),
-                Text(
-                  name,
-                  key: const ValueKey('viewer-details-name'),
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  data?.location ?? l10n.tabLibrary,
-                  key: const ValueKey('viewer-details-location'),
-                  style: muted,
-                ),
                 const SizedBox(height: OrbitSpacing.four),
-                const Divider(height: 1),
-                const SizedBox(height: OrbitSpacing.four),
-                Text(
-                  format,
-                  key: const ValueKey('viewer-details-format'),
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: OrbitSpacing.two),
-                Wrap(
-                  spacing: OrbitSpacing.two,
-                  runSpacing: OrbitSpacing.one,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+                CleanGroupCard(
                   children: [
-                    Text(
-                      size == null ? '—' : formatBytes(size),
-                      key: const ValueKey('viewer-details-size'),
-                      style: muted,
+                    _DetailRow(
+                      label: l10n.viewerDetailsFormat,
+                      valueKey: const ValueKey('viewer-details-format'),
+                      value: format,
                     ),
-                    if (size != null && isImage) Text('|', style: muted),
+                    _DetailRow(
+                      label: l10n.detailsSize,
+                      valueKey: const ValueKey('viewer-details-size'),
+                      value: size == null ? '—' : formatBytes(size),
+                    ),
                     if (isImage)
-                      FutureBuilder<ImageDimensions?>(
+                      _DetailRow(
+                        label: l10n.viewerDetailsDimensions,
+                        valueKey: const ValueKey('viewer-details-dimensions'),
                         future: dimensions,
-                        builder: (context, dimsSnapshot) {
-                          final dims = dimsSnapshot.data;
-                          final value = dimsSnapshot.connectionState ==
-                                  ConnectionState.done
-                              ? (dims == null
-                                  ? l10n.viewerDetailsUnavailable
-                                  : '${dims.width} × ${dims.height} px')
-                              : l10n.viewerDetailsReading;
-                          return Text(
-                            value,
-                            key: const ValueKey('viewer-details-dimensions'),
-                            style: muted,
-                          );
-                        },
+                        readingLabel: l10n.viewerDetailsReading,
+                        unavailableLabel: l10n.viewerDetailsUnavailable,
                       ),
+                    _DetailRow(
+                      label: l10n.detailsCreated,
+                      valueKey: const ValueKey('viewer-details-created'),
+                      value: created == null
+                          ? '—'
+                          : formatFullDate(created, l10n: l10n),
+                    ),
+                    _DetailRow(
+                      label: l10n.detailsModified,
+                      valueKey: const ValueKey('viewer-details-modified'),
+                      value: modified == null
+                          ? '—'
+                          : formatFullDate(modified, l10n: l10n),
+                    ),
                   ],
-                ),
-                const SizedBox(height: OrbitSpacing.four),
-                _MetaLine(
-                  valueKey: const ValueKey('viewer-details-created'),
-                  label: l10n.detailsCreated,
-                  value: created == null
-                      ? '—'
-                      : formatFullDate(created, l10n: l10n),
                 ),
                 const SizedBox(height: OrbitSpacing.three),
-                _MetaLine(
-                  valueKey: const ValueKey('viewer-details-modified'),
-                  label: l10n.detailsModified,
-                  value: modified == null
-                      ? '—'
-                      : formatFullDate(modified, l10n: l10n),
-                ),
-                const SizedBox(height: OrbitSpacing.four),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: OrbitSpacing.three,
-                    vertical: OrbitSpacing.three,
-                  ),
-                  decoration: BoxDecoration(
-                    color: OrbitColors.surface,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: OrbitColors.hairline),
-                  ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
                   child: Row(
                     children: [
                       OrbitIcon(
                         OrbitGlyph.lock,
-                        size: 18,
+                        size: 15,
                         color: OrbitColors.textSecondary,
                       ),
                       const SizedBox(width: OrbitSpacing.two),
                       Expanded(
                         child: Text(
                           l10n.detailsEncryptedBeforeStorage,
-                          style: theme.textTheme.bodyMedium,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: OrbitColors.textSecondary,
+                          ),
                         ),
                       ),
                     ],
@@ -441,43 +423,83 @@ class ViewerDetailsSheet extends StatelessWidget {
   }
 }
 
-class _MetaLine extends StatelessWidget {
-  const _MetaLine({
-    required this.valueKey,
+/// One label-and-value line inside the details [CleanGroupCard].
+///
+/// The value stays a plain keyed [Text] so existing tests can read it
+/// directly; image dimensions arrive through [future] when supplied.
+class _DetailRow extends StatelessWidget {
+  const _DetailRow({
     required this.label,
-    required this.value,
+    required this.valueKey,
+    this.value,
+    this.future,
+    this.readingLabel = '',
+    this.unavailableLabel = '',
   });
 
-  final Key valueKey;
   final String label;
-  final String value;
+  final Key valueKey;
+  final String? value;
+  final Future<ImageDimensions?>? future;
+  final String readingLabel;
+  final String unavailableLabel;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 92,
-          child: Text(
-            label,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: OrbitColors.textSecondary,
+    final valueStyle = orbitTabularStyle(
+      theme.textTheme.bodyMedium?.copyWith(
+        fontSize: 14.5,
+        fontWeight: FontWeight.w500,
+        color: OrbitColors.textPrimary,
+      ),
+    );
+    Widget valueText(String text) => Text(
+          text,
+          key: valueKey,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.end,
+          style: valueStyle,
+        );
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: CleanMetrics.rowHorizontalPadding,
+        vertical: 12,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 96,
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: OrbitColors.textSecondary,
+              ),
             ),
           ),
-        ),
-        Expanded(
-          child: Text(
-            value,
-            key: valueKey,
-            textAlign: TextAlign.end,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.w500,
-            ),
+          Expanded(
+            child: future == null
+                ? valueText(value ?? '—')
+                : FutureBuilder<ImageDimensions?>(
+                    future: future,
+                    builder: (context, dimsSnapshot) {
+                      final dims = dimsSnapshot.data;
+                      final text =
+                          dimsSnapshot.connectionState == ConnectionState.done
+                              ? (dims == null
+                                  ? unavailableLabel
+                                  : '${dims.width} × ${dims.height} px')
+                              : readingLabel;
+                      return valueText(text);
+                    },
+                  ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -499,58 +521,74 @@ class ViewerHistorySheet extends StatelessWidget {
     final theme = Theme.of(context);
     return SafeArea(
       top: false,
-      child: SingleChildScrollView(
-        key: const ValueKey('viewer-history-sheet'),
-        padding: const EdgeInsets.fromLTRB(
-          OrbitSpacing.four,
-          OrbitSpacing.two,
-          OrbitSpacing.four,
-          OrbitSpacing.six,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.72,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(l10n.actionHistory, style: theme.textTheme.titleLarge),
-            const SizedBox(height: OrbitSpacing.one),
-            Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall,
-            ),
-            const SizedBox(height: OrbitSpacing.four),
-            FutureBuilder<List<OrbitOp>>(
-              future: history,
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
-                  return Text(
-                    l10n.rewindLoadFailed,
-                    style: theme.textTheme.bodyMedium,
-                  );
-                }
-                final ops = snapshot.data;
-                if (ops == null) {
-                  return const OrbitLoadingBlock();
-                }
-                if (ops.isEmpty) {
-                  return Text(
-                    l10n.rewindEmptyTitle,
-                    style: theme.textTheme.bodyMedium,
-                  );
-                }
-                return Column(
-                  children: [
-                    for (var index = 0; index < ops.length; index++)
-                      _HistoryRow(
+        child: Padding(
+          key: const ValueKey('viewer-history-sheet'),
+          padding: const EdgeInsets.fromLTRB(
+            OrbitSpacing.four,
+            OrbitSpacing.one,
+            OrbitSpacing.four,
+            OrbitSpacing.six,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.actionHistory,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  color: OrbitColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: OrbitSpacing.one),
+              Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: OrbitColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: OrbitSpacing.four),
+              Flexible(
+                child: FutureBuilder<List<OrbitOp>>(
+                  future: history,
+                  builder: (context, snapshot) {
+                    if (snapshot.hasError) {
+                      return Text(
+                        l10n.rewindLoadFailed,
+                        style: theme.textTheme.bodyMedium,
+                      );
+                    }
+                    final ops = snapshot.data;
+                    if (ops == null) {
+                      return const OrbitLoadingBlock();
+                    }
+                    if (ops.isEmpty) {
+                      return Text(
+                        l10n.rewindEmptyTitle,
+                        style: theme.textTheme.bodyMedium,
+                      );
+                    }
+                    return ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: ops.length,
+                      separatorBuilder: (_, __) => const SizedBox.shrink(),
+                      itemBuilder: (context, index) => _HistoryRow(
                         op: ops[index],
                         last: index == ops.length - 1,
                       ),
-                  ],
-                );
-              },
-            ),
-          ],
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -577,17 +615,22 @@ class _HistoryRow extends StatelessWidget {
               width: 34,
               height: 34,
               decoration: BoxDecoration(
-                color: OrbitColors.accentSoft,
+                color: OrbitColors.settingsSubtleButton,
                 shape: BoxShape.circle,
+                border: Border.all(color: OrbitColors.settingsCardBorder),
               ),
               alignment: Alignment.center,
-              child: OrbitIcon(glyph, size: 18, color: OrbitColors.accent),
+              child: OrbitIcon(
+                glyph,
+                size: 17,
+                color: OrbitColors.textPrimary,
+              ),
             ),
             if (!last)
               Container(
                 width: 2,
                 height: 28,
-                color: OrbitColors.hairline,
+                color: OrbitColors.settingsDivider,
               ),
           ],
         ),

@@ -303,6 +303,60 @@ abstract final class OrbitColors {
       : const Color(0xFF101828).withOpacity(0.08);
   static Color get glassHighlight =>
       isDark ? Colors.white.withOpacity(0.16) : Colors.white.withOpacity(0.90);
+
+  // Scoped true-OLED surfaces shared by Settings, Home, and the clean library
+  // pages so cards blend calmly into the #000000 canvas while honoring dynamic
+  // wallpaper colors when enabled.
+  static Color get settingsBackground => isDark
+      ? (dynamicSeed == null ? const Color(0xFF000000) : background)
+      : background;
+  static Color get settingsCard => isDark
+      ? (dynamicSeed == null
+          ? const Color(0xFF0D0E11)
+          : Color.lerp(background, surface, 0.55)!)
+      : surfaceRaised;
+  static Color get settingsCardBorder =>
+      isDark ? Colors.white.withOpacity(0.045) : hairline.withOpacity(0.75);
+  static Color get settingsWell => isDark
+      ? (dynamicSeed == null ? const Color(0xFF08090B) : background)
+      : surface;
+  static Color get settingsSegmentActive => isDark
+      ? (dynamicSeed == null ? const Color(0xFF16181D) : surfaceRaised)
+      : surfaceRaised;
+  static Color get settingsSegmentBorder => isDark
+      ? (dynamicSeed == null ? const Color(0xFF24272E) : hairline)
+      : hairline;
+  static Color get settingsDivider =>
+      isDark ? Colors.white.withOpacity(0.055) : hairline.withOpacity(0.85);
+  static Color get settingsCta => isDark
+      ? (dynamicSeed == null ? const Color(0xFF2563EB) : accent)
+      : accent;
+  static Color get settingsCtaForeground =>
+      isDark ? (dynamicSeed == null ? Colors.white : onAccent) : onAccent;
+  static Color get settingsSubtleButton => isDark
+      ? (dynamicSeed == null ? const Color(0xFF121418) : surface)
+      : surfaceRaised;
+
+  // Aliases kept so Home and bottom search dock always share the exact same
+  // OLED surface values as Settings.
+  static Color get homeCard => settingsCard;
+  static Color get homeCardBorder => settingsCardBorder;
+  static Color get homeCardIcon => settingsSubtleButton;
+  static Color get homeCardDivider => settingsDivider;
+  static Color get toastPill => isDark
+      ? (dynamicSeed == null ? const Color(0xFF14161B) : surfaceRaised)
+      : surfaceRaised;
+  static Color get toastPillBorder =>
+      isDark ? Colors.white.withOpacity(0.085) : hairline;
+
+  // Semantic swatch and preview tokens so feature screens never hardcode hex.
+  static const Color accentSwatchOrbitLight = Color(0xFF0B57D0);
+  static const Color accentSwatchOrbitDark = Color(0xFF8BB8FF);
+  static const Color accentSwatchForestLight = Color(0xFF0D6B4B);
+  static const Color accentSwatchForestDark = Color(0xFF52D692);
+  static const Color surfacePreviewLightInk = Color(0xFF17191E);
+  static const Color surfacePreviewDarkCanvas = Color(0xFF060608);
+  static const Color toastShadowLight = Color(0x14101828);
 }
 
 /// One UI radius ramp: 26 focus blocks, 18 inner controls, 12 tiles, 10 grid.

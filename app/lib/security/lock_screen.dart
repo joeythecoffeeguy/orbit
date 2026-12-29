@@ -1,13 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/l10n.dart';
 import '../main.dart';
-import '../ui/components.dart';
+import '../ui/clean_surfaces.dart';
 import '../ui/orbit_feedback.dart';
 import '../ui/orbit_icons.dart';
+import '../ui/theme.dart';
 import '../ui/tokens.dart';
 
 /// Full-screen lock shown instead of the app shell while Orbit is locked.
@@ -61,101 +63,103 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = context.l10n;
-    return Scaffold(
-      key: const ValueKey('app-lock-screen'),
-      backgroundColor: Colors.transparent,
-      body: OrbitBackdrop(
-        child: SafeArea(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: orbitOverlayStyle(dark: OrbitColors.isDark).copyWith(
+        systemNavigationBarColor: OrbitColors.settingsBackground,
+      ),
+      child: Scaffold(
+        key: const ValueKey('app-lock-screen'),
+        backgroundColor: OrbitColors.settingsBackground,
+        body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(OrbitSpacing.five),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 380),
-                child: OrbitCard(
-                  child: Padding(
-                    padding: const EdgeInsets.all(OrbitSpacing.five),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 60,
-                          height: 60,
-                          decoration: BoxDecoration(
-                            color: OrbitColors.accent,
-                            borderRadius: BorderRadius.circular(OrbitRadii.xl),
-                          ),
-                          child: OrbitIcon(
-                            OrbitGlyph.lock,
-                            size: 28,
-                            color: OrbitColors.onAccent,
-                          ),
-                        ),
-                        const SizedBox(height: OrbitSpacing.three),
-                        Text(
-                          'Orbit',
-                          style: theme.textTheme.displaySmall?.copyWith(
-                            fontSize: 28,
-                            letterSpacing: -0.6,
-                          ),
-                        ),
-                        const SizedBox(height: OrbitSpacing.three),
-                        Text(
-                          l10n.lockSubtitle,
-                          key: const ValueKey('app-lock-title'),
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.headlineSmall,
-                        ),
-                        const SizedBox(height: OrbitSpacing.two),
-                        Text(
-                          l10n.lockScreenBody,
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: OrbitColors.textSecondary,
-                          ),
-                        ),
-                        if (_failed) ...[
-                          const SizedBox(height: OrbitSpacing.three),
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(OrbitSpacing.three),
-                            decoration: BoxDecoration(
-                              color: OrbitColors.danger.withOpacity(0.09),
-                              borderRadius:
-                                  BorderRadius.circular(OrbitRadii.medium),
-                              border: Border.all(
-                                color: OrbitColors.danger.withOpacity(0.28),
-                              ),
-                            ),
-                            child: Semantics(
-                              container: true,
-                              liveRegion: true,
-                              child: Text(
-                                l10n.lockAuthCanceled,
-                                key: const ValueKey('app-lock-error'),
-                                textAlign: TextAlign.center,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: OrbitColors.danger,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: OrbitSpacing.five),
-                        SizedBox(
-                          width: double.infinity,
-                          child: OrbitBusyButton(
-                            key: const ValueKey('app-lock-unlock'),
-                            busy: _authenticating,
-                            onPressed: _authenticating ? null : _authenticate,
-                            child: Text(
-                              l10n.actionUnlock,
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                child: CleanGroupCard(
+                  dividers: false,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: OrbitSpacing.five,
+                    vertical: OrbitSpacing.six,
                   ),
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 68,
+                        height: 68,
+                        decoration: BoxDecoration(
+                          color: OrbitColors.settingsSubtleButton,
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(
+                            color: OrbitColors.settingsCardBorder,
+                          ),
+                        ),
+                        child: OrbitIcon(
+                          OrbitGlyph.lock,
+                          size: 28,
+                          color: OrbitColors.accent,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: OrbitSpacing.four),
+                    Text(
+                      'Orbit',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.displaySmall?.copyWith(
+                        fontSize: 28,
+                        letterSpacing: -0.6,
+                        color: OrbitColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: OrbitSpacing.three),
+                    Text(
+                      l10n.lockSubtitle,
+                      key: const ValueKey('app-lock-title'),
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        color: OrbitColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: OrbitSpacing.two),
+                    Text(
+                      l10n.lockScreenBody,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: OrbitColors.textSecondary,
+                        height: 1.42,
+                      ),
+                    ),
+                    if (_failed) ...[
+                      const SizedBox(height: OrbitSpacing.four),
+                      CleanInlineError(
+                        key: const ValueKey('app-lock-error'),
+                        text: l10n.lockAuthCanceled,
+                      ),
+                    ],
+                    const SizedBox(height: OrbitSpacing.five),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OrbitBusyButton(
+                        key: const ValueKey('app-lock-unlock'),
+                        busy: _authenticating,
+                        onPressed: _authenticating ? null : _authenticate,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 52),
+                          backgroundColor: OrbitColors.settingsCta,
+                          foregroundColor: OrbitColors.settingsCtaForeground,
+                          disabledBackgroundColor:
+                              OrbitColors.settingsSubtleButton,
+                          disabledForegroundColor: OrbitColors.textSecondary,
+                          elevation: 0,
+                          shape: const StadiumBorder(),
+                        ),
+                        child: Text(
+                          l10n.actionUnlock,
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),

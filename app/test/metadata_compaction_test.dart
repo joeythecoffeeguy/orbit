@@ -339,4 +339,158 @@ void main() {
     await afterRestore.createFolder(null, 'Six');
     expect(await afterRestore.operations(), isEmpty);
   });
+
+  test('vault service compaction reads stored metadata in a single pass',
+      () async {
+    ensureHostSqlCipherForTests();
+    final root = Directory.systemTemp.createTempSync('orbit-compact-once-');
+    addTearDown(() => root.deleteSync(recursive: true));
+    final appDirectory = Directory(p.join(root.path, 'app'))
+      ..createSync(recursive: true);
+    final gateway = await LocalGateway.open(root);
+    final innerMetadata = LocalMetadataGateway(root);
+    final counting = _CountingMetadataGateway(innerMetadata);
+    final db = OrbitDatabase.memory();
+    addTearDown(db.close);
+    final session = VaultSession.fromMasterKey(_key(33));
+    final clockA = _clockFor('device-a', 1700000000000);
+    final clockB = _clockFor('device-b', 1700000005000);
+
+    final serviceA = VaultService(
+      db: db,
+      gateway: gateway,
+      metadataGateway: counting,
+      session: session,
+      clockFactory: clockA,
+      appDirectory: appDirectory,
+      metadataCompactionThreshold: 4,
+    );
+    await serviceA.createFolder(null, 'One');
+    await serviceA.createFolder(null, 'Two');
+    await serviceA.createFolder(null, 'Three');
+
+    final loadsBeforeCompact = counting.loadStoredCalls;
+    await serviceA.createFolder(null, 'Four');
+    expect(counting.loadStoredCalls - loadsBeforeCompact, 1);
+    expect(await serviceA.operations(), isEmpty);
+    expect((await innerMetadata.loadStoredMessages()).length,
+        lessThanOrEqualTo(2));
+
+    // Seed an unseen op from another device; hitting the threshold again must
+    // still scan the log only once and preserve the unseen remote op.
+    final remoteDb = OrbitDatabase.memory();
+    addTearDown(remoteDb.close);
+    final remote = VaultService(
+      db: remoteDb,
+      gateway: gateway,
+      metadataGateway: innerMetadata,
+      session: session,
+      clockFactory: clockB,
+      appDirectory: appDirectory,
+      metadataCompactionThreshold: 0,
+    );
+    await remote.createFolder(null, 'Remote');
+
+    await serviceA.createFolder(null, 'A1');
+    await serviceA.createFolder(null, 'A2');
+    await serviceA.createFolder(null, 'A3');
+    final loadsBeforeSkip = counting.loadStoredCalls;
+    await serviceA.createFolder(null, 'A4');
+    expect(counting.loadStoredCalls - loadsBeforeSkip, 1);
+    final ops = await serviceA.operations();
+    expect(ops.any((op) => op.name == 'Remote'), isTrue);
+  });
+
+  test('compaction retains applied op IDs after delete failure and retries',
+      () async {
+    ensureHostSqlCipherForTests();
+    final root = Directory.systemTemp.createTempSync('orbit-compact-retry-');
+    addTearDown(() => root.deleteSync(recursive: true));
+    final appDirectory = Directory(p.join(root.path, 'app'))
+      ..createSync(recursive: true);
+    final gateway = await LocalGateway.open(root);
+    final innerMetadata = LocalMetadataGateway(root);
+    final flaky = _FlakyDeleteMetadataGateway(innerMetadata);
+    final db = OrbitDatabase.memory();
+    addTearDown(db.close);
+    final session = VaultSession.fromMasterKey(_key(41));
+    final clock = _clock();
+
+    final service = VaultService(
+      db: db,
+      gateway: gateway,
+      metadataGateway: flaky,
+      session: session,
+      clockFactory: clock,
+      appDirectory: appDirectory,
+      metadataCompactionThreshold: 3,
+    );
+
+    await service.createFolder(null, 'One');
+    await service.createFolder(null, 'Two');
+    // Fail deletion when the 3rd op triggers compaction.
+    flaky.failDeletes = true;
+    await service.createFolder(null, 'Three');
+    expect(flaky.deleteAttempts, 1);
+    expect((await service.operations()).length, 3);
+
+    // Once deletion works again, the next snapshot compacts all applied ops
+    // (proving _appliedOpIds was retained across the failed delete).
+    flaky.failDeletes = false;
+    await service.createFolder(null, 'Four');
+    expect(flaky.deleteAttempts, 2);
+    expect(await service.operations(), isEmpty);
+    expect((await innerMetadata.loadStoredMessages()).length,
+        lessThanOrEqualTo(2));
+  });
+}
+
+class _FlakyDeleteMetadataGateway implements MutableMetadataGateway {
+  _FlakyDeleteMetadataGateway(this._inner);
+
+  final MutableMetadataGateway _inner;
+  bool failDeletes = false;
+  int deleteAttempts = 0;
+
+  @override
+  Future<void> postMessage(List<int> bytes) => _inner.postMessage(bytes);
+
+  @override
+  Future<List<Uint8List>> loadMessages() => _inner.loadMessages();
+
+  @override
+  Future<List<StoredMetadataMessage>> loadStoredMessages() =>
+      _inner.loadStoredMessages();
+
+  @override
+  Future<void> deleteMessages(Iterable<String> ids) async {
+    deleteAttempts++;
+    if (failDeletes) {
+      throw const FileSystemException('injected delete failure');
+    }
+    await _inner.deleteMessages(ids);
+  }
+}
+
+class _CountingMetadataGateway implements MutableMetadataGateway {
+  _CountingMetadataGateway(this._inner);
+
+  final MutableMetadataGateway _inner;
+  int loadStoredCalls = 0;
+
+  @override
+  Future<void> postMessage(List<int> bytes) => _inner.postMessage(bytes);
+
+  @override
+  Future<List<Uint8List>> loadMessages() => _inner.loadMessages();
+
+  @override
+  Future<List<StoredMetadataMessage>> loadStoredMessages() {
+    loadStoredCalls++;
+    return _inner.loadStoredMessages();
+  }
+
+  @override
+  Future<void> deleteMessages(Iterable<String> ids) =>
+      _inner.deleteMessages(ids);
 }

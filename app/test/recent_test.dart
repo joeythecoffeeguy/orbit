@@ -2,16 +2,15 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart' show SemanticsFlag;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit/core_models/models.dart';
 import 'package:orbit/db/database.dart';
+import 'package:orbit/ui/clean_surfaces.dart';
 import 'package:orbit/library/recent_screen.dart';
 import 'package:orbit/main.dart';
 import 'package:orbit/sharing/share_service.dart';
-import 'package:orbit/ui/components.dart';
 import 'package:orbit/ui/format.dart';
 import 'package:orbit/ui/orbit_icons.dart';
 import 'package:path/path.dart' as p;
@@ -106,7 +105,7 @@ void main() {
     ]);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('tab-recent')));
+    await openRecentTab(tester);
     await tester.pumpAndSettle();
 
     String labelFor(DateTime day) =>
@@ -162,18 +161,12 @@ void main() {
   testWidgets('recent empty state browses back to the library', (tester) async {
     await startUi(tester);
 
-    await tester.tap(find.byKey(const ValueKey('tab-recent')));
+    await openRecentTab(tester);
     await tester.pumpAndSettle();
     expect(find.text('No recent files'), findsOneWidget);
 
     await tester.tap(find.text('Browse Library'));
     await tester.pumpAndSettle();
-    final semantics = tester.ensureSemantics();
-    final node = tester.getSemantics(
-      find.byKey(const ValueKey('tab-library')),
-    );
-    expect(node.hasFlag(SemanticsFlag.isSelected), isTrue);
-    semantics.dispose();
     expect(find.byKey(const ValueKey('category-images')), findsOneWidget);
 
     await stopUi(tester);
@@ -197,12 +190,22 @@ void main() {
       ),
     ]);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('tab-recent')));
+    await openRecentTab(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('recent-view-toggle')));
     await tester.pumpAndSettle();
 
-    expect(find.byType(OrbitCard), findsNWidgets(2));
+    expect(find.byType(CleanSliverCard), findsNWidgets(2));
+    expect(
+      find.descendant(
+        of: find.byType(CleanSliverCard),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Material && widget.type == MaterialType.transparency,
+        ),
+      ),
+      findsWidgets,
+    );
     expect(find.textContaining('5 B · '), findsOneWidget);
     expect(find.byKey(ValueKey('recent-menu-$id')), findsOneWidget);
     expect(
@@ -225,7 +228,7 @@ void main() {
       utf8.encode('hello'),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('tab-recent')));
+    await openRecentTab(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('recent-view-toggle')));
     await tester.pumpAndSettle();
@@ -245,6 +248,14 @@ void main() {
 
     await tester.tap(find.byKey(ValueKey('recent-menu-$id')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('node-action-history')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('history-screen')), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(ValueKey('recent-menu-$id')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('node-action-favorite')));
     await _settle(tester);
     expect(find.text('Added to favorites.'), findsOneWidget);
@@ -254,7 +265,7 @@ void main() {
 
     await tester.tap(find.byKey(ValueKey('recent-menu-$id')));
     await tester.pumpAndSettle();
-    expect(find.text('Remove favorite'), findsOneWidget);
+    expect(find.text('Remove from favorites'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('node-action-hide')));
     await _settle(tester);
     expect(find.byKey(ValueKey('recent-file-$id')), findsNothing);
@@ -279,7 +290,7 @@ void main() {
       utf8.encode('b'),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('tab-recent')));
+    await openRecentTab(tester);
     await tester.pumpAndSettle();
 
     await tester.longPress(find.byKey(ValueKey('recent-file-$a')));
@@ -290,6 +301,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('selection-select-all')));
     await tester.pumpAndSettle();
     expect(find.text('2 selected'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('selection-more')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('recent-batch-favorite')));
     await _settle(tester);
     expect(find.text('Added to favorites.'), findsOneWidget);
@@ -308,7 +321,7 @@ void main() {
     expect(find.text('Move to Trash?'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('delete-confirm')));
     await _settle(tester);
-    expect(find.text('Moved to Trash.'), findsOneWidget);
+    expect(find.text('Moved 2 items to Trash.'), findsOneWidget);
     expect(find.byKey(ValueKey('recent-file-$a')), findsNothing);
     expect(find.byKey(ValueKey('recent-file-$b')), findsNothing);
     await tester.tap(find.text('Undo'));
@@ -320,6 +333,8 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.longPress(find.byKey(ValueKey('recent-file-$a')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('selection-more')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('recent-batch-hide')));
     await _settle(tester);
@@ -350,7 +365,7 @@ void main() {
       utf8.encode('hello'),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('tab-recent')));
+    await openRecentTab(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('recent-view-toggle')));
     await tester.pumpAndSettle();
@@ -392,8 +407,7 @@ void main() {
     await stopUi(tester);
   });
 
-  testWidgets('recent label tab pushes the category page and back returns',
-      (tester) async {
+  testWidgets('recent has no filter tabs', (tester) async {
     final app = await startUi(tester);
     final photo = await app.service.importFile(
       null,
@@ -402,19 +416,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('tab-recent')));
+    await openRecentTab(tester);
     await tester.pumpAndSettle();
     expect(find.byKey(ValueKey('recent-file-$photo')), findsOneWidget);
-
-    await tester.tap(find.byKey(const ValueKey('timeline-tab-images')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('category-page')), findsOneWidget);
-    expect(find.byKey(ValueKey('category-item-$photo')), findsOneWidget);
-
-    await tester.pageBack();
-    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('timeline-tab-images')), findsNothing);
     expect(find.byKey(const ValueKey('category-page')), findsNothing);
-    expect(find.byKey(ValueKey('recent-file-$photo')), findsOneWidget);
 
     await stopUi(tester);
   });

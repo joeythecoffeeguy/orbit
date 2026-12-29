@@ -336,11 +336,15 @@ class VaultEnvironment {
     final storedCandidate = stored == null || stored.isEmpty ? null : stored;
     if (storedCandidate != null) {
       final metadata = bundle.buildMetadata(storedCandidate);
+      // A populated local SQLCipher index opens without a remote probe so a
+      // rate-limited or unreadable channel history never bricks the vault.
+      if (intent == VaultOpenIntent.reopen && await db.hasAnyNodes()) {
+        return (chatId: storedCandidate, metadata: metadata);
+      }
       final probe = await _probeCandidate(metadata, session);
       if (probe == _CandidateProbe.matchesWithContent ||
           (intent == VaultOpenIntent.reopen &&
-              probe == _CandidateProbe.authenticatesEmpty &&
-              !await db.hasAnyNodes())) {
+              probe == _CandidateProbe.authenticatesEmpty)) {
         return (chatId: storedCandidate, metadata: metadata);
       }
     }

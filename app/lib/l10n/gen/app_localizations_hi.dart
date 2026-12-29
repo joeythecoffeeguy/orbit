@@ -1033,6 +1033,18 @@ class AppLocalizationsHi extends AppLocalizations {
   String get searchRecent => 'हालिया खोजें';
 
   @override
+  String get searchSuggestionsTitle => 'आप शायद यह ढूंढ रहे हों';
+
+  @override
+  String get searchFiltersTitle => 'फ़िल्टर';
+
+  @override
+  String get searchByNameOnly => 'केवल नाम से खोजें';
+
+  @override
+  String get utilitiesTitle => 'उपयोगिताएँ';
+
+  @override
   String get searchFailedTitle => 'खोज नहीं हो सकी।';
 
   @override
@@ -1533,7 +1545,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get actionFavorite => 'पसंदीदा';
 
   @override
-  String get actionHide => 'छिपाएँ';
+  String get actionHide => 'आर्काइव करें';
 
   @override
   String get actionCompress => 'कंप्रेस करें';
@@ -1587,7 +1599,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get sidebarCategories => 'श्रेणियाँ';
 
   @override
-  String get hiddenItemsTitle => 'छिपे आइटम';
+  String get hiddenItemsTitle => 'आर्काइव';
 
   @override
   String get storageTitle => 'स्टोरेज';
@@ -1597,17 +1609,17 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String hiddenItemShown(String name) {
-    return '$name अब लाइब्रेरी में फिर से दिख रहा है।';
+    return '$name अब वापस लाइब्रेरी में है।';
   }
 
   @override
-  String get hiddenUnhideFailed => 'उस आइटम को दिखाया नहीं जा सका।';
+  String get hiddenUnhideFailed => 'उस आइटम को आर्काइव से वापस नहीं लाया जा सका।';
 
   @override
-  String get hiddenEmptyTitle => 'कोई छिपा आइटम नहीं';
+  String get hiddenEmptyTitle => 'आर्काइव खाली है';
 
   @override
-  String get hiddenEmptyBody => 'लाइब्रेरी से छिपाए गए आइटम यहाँ दिखते हैं।';
+  String get hiddenEmptyBody => 'लाइब्रेरी से आर्काइव किए गए आइटम यहाँ दिखते हैं।';
 
   @override
   String get favoritesEmptyTitle => 'अभी कोई पसंदीदा नहीं';
@@ -1616,13 +1628,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get favoritesEmptyBody => 'फ़ाइलों और फ़ोल्डरों को स्टार करें ताकि वे यहाँ दिखें।';
 
   @override
-  String get hiddenUnhideButton => 'दिखाएँ';
+  String get hiddenUnhideButton => 'वापस लाएँ';
 
   @override
-  String get hiddenItemSubtitle => 'लाइब्रेरी से छिपा हुआ';
+  String get hiddenItemSubtitle => 'आर्काइव किया गया';
 
   @override
-  String get libraryHideFromLibrary => 'लाइब्रेरी से छिपाएँ';
+  String get libraryHideFromLibrary => 'आर्काइव में ले जाएँ';
 
   @override
   String get historyOpFolderCreated => 'फ़ोल्डर बनाया गया';
@@ -1733,15 +1745,15 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get hiddenFromLibrary => 'लाइब्रेरी से छिपाया गया।';
+  String get hiddenFromLibrary => 'आर्काइव में ले जाया गया।';
 
   @override
   String hiddenCountItems(int count) {
-    return '$count आइटम लाइब्रेरी से छिपाए गए।';
+    return '$count आइटम आर्काइव में ले जाए गए।';
   }
 
   @override
-  String get libraryHideFailed => 'उस आइटम को छिपाया नहीं जा सका।';
+  String get libraryHideFailed => 'उस आइटम को आर्काइव में नहीं ले जाया जा सका।';
 
   @override
   String get favoriteAdded => 'पसंदीदा में जोड़ा गया।';
@@ -2458,6 +2470,47 @@ class AppLocalizationsHi extends AppLocalizations {
   String get settingsLockFiveMinutes => '5 मिनट';
 
   @override
+  String get settingsDataPrivacySection => 'डेटा और गोपनीयता';
+
+  @override
+  String get settingsColorSchemeLabel => 'रंग योजना';
+
+  @override
+  String get settingsAccentLabel => 'एक्सेंट';
+
+  @override
+  String get settingsAccentOrbitBlue => 'Orbit नीला';
+
+  @override
+  String get settingsAccentDynamic => 'डायनामिक';
+
+  @override
+  String get settingsOpenSourceSection => 'ओपन सोर्स और कानूनी';
+
+  @override
+  String get settingsSecurityLockOn => 'चालू';
+
+  @override
+  String get settingsSecurityLockOff => 'बंद';
+
+  @override
+  String get settingsBackupStatusConnected => 'Telegram';
+
+  @override
+  String get settingsBackupStatusWifi => 'Wi-Fi';
+
+  @override
+  String get settingsBackupStatusLocal => 'लोकल';
+
+  @override
+  String get settingsOcrShortSubtitle => 'इस फ़ोन पर फ़ोटो और PDF में टेक्स्ट पहचानें। कुछ भी आपके डिवाइस से बाहर नहीं जाता।';
+
+  @override
+  String settingsVersionLabel(String version) {
+    return 'संस्करण $version';
+  }
+
+  @override
   String get librarySortTooltip => 'क्रमबद्ध करें';
 
   @override
@@ -2493,6 +2546,52 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String trashDeletedOn(String date) {
     return 'हटाया गया $date';
+  }
+
+  @override
+  String get homeFoldersTitle => 'फ़ोल्डर';
+
+  @override
+  String get welcomeSlide2Title => 'आपका क्लाउड। बिना किसी बिचौलिए के।';
+
+  @override
+  String get welcomeSlide2Body => 'फ़ाइलें आपके अपने निजी Telegram चैनल में रहती हैं और फ़ोन से निकलने से पहले ही एन्क्रिप्ट हो जाती हैं।';
+
+  @override
+  String get welcomeSlide3Title => 'चाबी केवल आपके पास है';
+
+  @override
+  String get welcomeSlide3Body => 'किसी भी फ़ोन पर अपना वॉल्ट खोलने के लिए 24 शब्द एक बार सहेज लें। कोई और उन्हें रीसेट नहीं कर सकता।';
+
+  @override
+  String welcomeSlideIndicator(int current, int total) {
+    return 'स्लाइड $current / $total';
+  }
+
+  @override
+  String transfersSummaryLive(int active, int total) {
+    return '$active/$total चालू';
+  }
+
+  @override
+  String transfersSummaryQueued(int count) {
+    return '$count कतार में';
+  }
+
+  @override
+  String transfersSummaryIssue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count समस्याएँ',
+      one: '1 समस्या',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String transfersSummaryDone(int count) {
+    return '$count पूरे';
   }
 
   @override

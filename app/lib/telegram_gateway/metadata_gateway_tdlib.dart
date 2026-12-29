@@ -27,11 +27,11 @@ class TdlibMetadataGateway implements MetadataGateway, MutableMetadataGateway {
     Duration uploadTimeout = const Duration(seconds: 60),
     Duration downloadTimeout = const Duration(seconds: 60),
     Duration pollInterval = const Duration(milliseconds: 100),
-    int maxDocumentCount = 500,
+    int maxDocumentCount = 2000,
     int maxDocumentBytes = 8 * 1024 * 1024,
-    int maxTotalBytes = 32 * 1024 * 1024,
-    int historyMaxPages = 50,
-    int historyMaxMessages = 2000,
+    int maxTotalBytes = 128 * 1024 * 1024,
+    int historyMaxPages = 100,
+    int historyMaxMessages = 5000,
   })  : _router = router,
         _vaultChatId = vaultChatId,
         _tempDirectory = tempDirectory,
@@ -156,8 +156,13 @@ class TdlibMetadataGateway implements MetadataGateway, MutableMetadataGateway {
   }
 
   bool _isMetadataDocument(Map<String, dynamic> message) {
+    // Ignore messages still being sent or failed so a stale attempt cannot
+    // break restore or compaction.
+    if (message['sending_state'] != null) return false;
     final document = tdlibMessageDocument(message);
     if (document == null) return false;
+    final remoteId = tdlibAsString(tdlibAsMap(document['remote'])?['id']);
+    if (remoteId.isEmpty) return false;
     final caption = tdlibMessageCaption(message);
     if (caption.startsWith(partHeaderMarker)) return false;
     if (caption == orbitMetadataCaption) return true;

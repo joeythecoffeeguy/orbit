@@ -11,6 +11,7 @@ import '../main.dart';
 import '../ocr/mlkit_ocr_service.dart' show maxOcrPdfBytes;
 import '../ocr/ocr_service.dart';
 import '../ocr/tagging.dart';
+import '../ui/clean_surfaces.dart';
 import '../ui/orbit_feedback.dart';
 import '../ui/orbit_icons.dart';
 import '../ui/tokens.dart';
@@ -291,7 +292,7 @@ class _OcrSheetState extends ConsumerState<OcrSheet> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
               OrbitSpacing.four,
-              OrbitSpacing.three,
+              OrbitSpacing.one,
               OrbitSpacing.four,
               OrbitSpacing.four,
             ),
@@ -300,8 +301,8 @@ class _OcrSheetState extends ConsumerState<OcrSheet> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _header(context, l10n, theme),
-                const SizedBox(height: OrbitSpacing.two),
+                _header(context, l10n),
+                const SizedBox(height: OrbitSpacing.three),
                 _notice(l10n, theme),
                 if (_loading) ...[
                   const SizedBox(height: OrbitSpacing.four),
@@ -324,45 +325,54 @@ class _OcrSheetState extends ConsumerState<OcrSheet> {
   Widget _header(
     BuildContext context,
     AppLocalizations l10n,
-    ThemeData theme,
   ) {
     return Row(
       children: [
-        OrbitIcon(OrbitGlyph.scan, color: OrbitColors.accent),
-        const SizedBox(width: OrbitSpacing.two),
+        OrbitIcon(OrbitGlyph.scan, color: OrbitColors.textPrimary),
+        const SizedBox(width: OrbitSpacing.three),
         Expanded(
-          child: Text(l10n.ocrSheetTitle, style: theme.textTheme.titleLarge),
+          child: Text(l10n.ocrSheetTitle, style: cleanTitleStyle(context)),
         ),
-        IconButton(
+        CleanCircleButton(
           key: const ValueKey('ocr-close'),
+          glyph: OrbitGlyph.close,
           tooltip: l10n.actionClose,
           onPressed: () => Navigator.of(context).pop(),
-          icon: const OrbitIcon(OrbitGlyph.close),
         ),
       ],
     );
   }
 
   Widget _notice(AppLocalizations l10n, ThemeData theme) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: OrbitSpacing.three,
-        vertical: OrbitSpacing.two,
-      ),
-      decoration: BoxDecoration(
-        color: OrbitColors.accentSoft,
-        borderRadius: BorderRadius.circular(OrbitRadii.small),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          OrbitIcon(OrbitGlyph.lock, size: 16, color: OrbitColors.accent),
-          const SizedBox(width: OrbitSpacing.two),
-          Expanded(
-            child: Text(l10n.ocrNotice, style: theme.textTheme.bodySmall),
+    return CleanGroupCard(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: CleanMetrics.rowHorizontalPadding,
+            vertical: 14,
           ),
-        ],
-      ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              OrbitIcon(
+                OrbitGlyph.lock,
+                size: 18,
+                color: OrbitColors.textSecondary,
+              ),
+              const SizedBox(width: OrbitSpacing.three),
+              Expanded(
+                child: Text(
+                  l10n.ocrNotice,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: OrbitColors.textSecondary,
+                    height: 1.4,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -466,23 +476,23 @@ class _OcrSheetState extends ConsumerState<OcrSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(l10n.ocrRecognizedText, style: theme.textTheme.titleSmall),
-        const SizedBox(height: OrbitSpacing.two),
-        Container(
-          constraints: const BoxConstraints(maxHeight: 220),
-          decoration: BoxDecoration(
-            color: OrbitColors.surface,
-            borderRadius: BorderRadius.circular(OrbitRadii.small),
-            border: Border.all(color: OrbitColors.hairline),
-          ),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(OrbitSpacing.three),
-            child: SelectableText(
-              _excerpt(_text),
-              key: const ValueKey('ocr-text'),
-              style: theme.textTheme.bodyMedium,
+        CleanSectionLabel(l10n.ocrRecognizedText),
+        CleanGroupCard(
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 220),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(OrbitSpacing.four),
+                child: SelectableText(
+                  _excerpt(_text),
+                  key: const ValueKey('ocr-text'),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: OrbitColors.textPrimary,
+                  ),
+                ),
+              ),
             ),
-          ),
+          ],
         ),
       ],
     );
@@ -492,90 +502,117 @@ class _OcrSheetState extends ConsumerState<OcrSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(l10n.ocrTagsLabel, style: theme.textTheme.titleSmall),
-        if (_tags.isNotEmpty) ...[
-          const SizedBox(height: OrbitSpacing.two),
-          Wrap(
-            spacing: OrbitSpacing.two,
-            runSpacing: OrbitSpacing.two,
-            children: [
-              for (final entry in _tags)
-                InputChip(
-                  key: ValueKey('ocr-tag-${entry.tag}'),
-                  label: Text(
-                    entry.tag,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  deleteIcon: const OrbitIcon(OrbitGlyph.close, size: 18),
-                  deleteButtonTooltipMessage:
-                      l10n.ocrRemoveTagSemantics(entry.tag),
-                  onDeleted:
-                      _saving ? null : () => unawaited(_removeTag(entry.tag)),
-                ),
-            ],
-          ),
-        ],
-        const SizedBox(height: OrbitSpacing.three),
-        Row(
+        CleanSectionLabel(l10n.ocrTagsLabel),
+        CleanGroupCard(
           children: [
-            Expanded(
-              child: TextField(
-                key: const ValueKey('ocr-tag-field'),
-                controller: _tagController,
-                enabled: !_saving,
-                maxLength: maxTagLength,
-                textInputAction: TextInputAction.done,
-                decoration: InputDecoration(
-                  hintText: l10n.ocrTagFieldHint,
-                  counterText: '',
-                  isDense: true,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(OrbitRadii.small),
+            Padding(
+              padding: const EdgeInsets.all(OrbitSpacing.four),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_tags.isNotEmpty) ...[
+                    Wrap(
+                      spacing: OrbitSpacing.two,
+                      runSpacing: OrbitSpacing.two,
+                      children: [
+                        for (final entry in _tags)
+                          InputChip(
+                            key: ValueKey('ocr-tag-${entry.tag}'),
+                            label: Text(
+                              entry.tag,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            deleteIcon: const OrbitIcon(
+                              OrbitGlyph.close,
+                              size: 18,
+                            ),
+                            deleteButtonTooltipMessage:
+                                l10n.ocrRemoveTagSemantics(entry.tag),
+                            onDeleted: _saving
+                                ? null
+                                : () => unawaited(_removeTag(entry.tag)),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: OrbitSpacing.three),
+                  ],
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          key: const ValueKey('ocr-tag-field'),
+                          controller: _tagController,
+                          enabled: !_saving,
+                          maxLength: maxTagLength,
+                          textInputAction: TextInputAction.done,
+                          decoration: InputDecoration(
+                            hintText: l10n.ocrTagFieldHint,
+                            counterText: '',
+                            isDense: true,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(
+                                OrbitRadii.small,
+                              ),
+                            ),
+                          ),
+                          onSubmitted: (_) => unawaited(_addTag()),
+                        ),
+                      ),
+                      const SizedBox(width: OrbitSpacing.two),
+                      IconButton.filled(
+                        key: const ValueKey('ocr-tag-add'),
+                        tooltip: l10n.ocrTagAddTooltip,
+                        onPressed: _saving ? null : () => unawaited(_addTag()),
+                        icon: _saving
+                            ? SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: OrbitColors.onAccent,
+                                ),
+                              )
+                            : const OrbitIcon(OrbitGlyph.add),
+                      ),
+                    ],
                   ),
-                ),
-                onSubmitted: (_) => unawaited(_addTag()),
+                ],
               ),
             ),
-            const SizedBox(width: OrbitSpacing.two),
-            IconButton.filled(
-              key: const ValueKey('ocr-tag-add'),
-              tooltip: l10n.ocrTagAddTooltip,
-              onPressed: _saving ? null : () => unawaited(_addTag()),
-              icon: _saving
-                  ? SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: OrbitColors.onAccent,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                OrbitSpacing.four,
+                14,
+                OrbitSpacing.four,
+                OrbitSpacing.four,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  OrbitBusyButton(
+                    key: const ValueKey('ocr-save'),
+                    busy: _saving,
+                    expanded: true,
+                    onPressed: () => unawaited(_save()),
+                    child: Text(l10n.ocrSave),
+                  ),
+                  if (_saved) ...[
+                    const SizedBox(height: OrbitSpacing.two),
+                    Text(
+                      l10n.ocrSaved,
+                      key: const ValueKey('ocr-saved'),
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: OrbitColors.success,
                       ),
-                    )
-                  : const OrbitIcon(OrbitGlyph.add),
+                    ),
+                  ],
+                ],
+              ),
             ),
           ],
         ),
-        const SizedBox(height: OrbitSpacing.three),
-        SizedBox(
-          width: double.infinity,
-          child: OrbitBusyButton(
-            key: const ValueKey('ocr-save'),
-            busy: _saving,
-            expanded: true,
-            onPressed: () => unawaited(_save()),
-            child: Text(l10n.ocrSave),
-          ),
-        ),
-        if (_saved) ...[
-          const SizedBox(height: OrbitSpacing.two),
-          Text(
-            l10n.ocrSaved,
-            key: const ValueKey('ocr-saved'),
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: OrbitColors.success,
-            ),
-          ),
-        ],
       ],
     );
   }

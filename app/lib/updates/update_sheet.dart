@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/l10n.dart';
+import '../ui/clean_surfaces.dart';
 import '../ui/format.dart';
 import '../ui/orbit_feedback.dart';
 import '../ui/orbit_icons.dart';
+import '../ui/theme.dart';
 import '../ui/tokens.dart';
 import 'update_controller.dart';
 import 'update_service.dart';
@@ -31,6 +33,13 @@ Future<void> showUpdateSheet(BuildContext context) {
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    backgroundColor: OrbitColors.settingsBackground,
+    shape: RoundedRectangleBorder(
+      borderRadius: const BorderRadius.vertical(
+        top: Radius.circular(OrbitRadii.sheet),
+      ),
+      side: BorderSide(color: OrbitColors.settingsCardBorder),
+    ),
     builder: (_) => const UpdateSheet(),
   );
 }
@@ -189,17 +198,42 @@ String _cleanReleaseLine(String raw) {
   return isBullet ? '• $line' : line;
 }
 
-class UpdateSheet extends ConsumerWidget {
+class UpdateSheet extends ConsumerStatefulWidget {
   const UpdateSheet({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(updateControllerProvider);
+  ConsumerState<UpdateSheet> createState() => _UpdateSheetState();
+}
+
+class _UpdateSheetState extends ConsumerState<UpdateSheet> {
+  String? _lastReleaseBody;
+  String _lastNotes = '';
+
+  String _notesFor(String body) {
+    if (_lastReleaseBody == body) return _lastNotes;
+    _lastReleaseBody = body;
+    _lastNotes = friendlyReleaseNotes(body);
+    return _lastNotes;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context);
+    final view = ref.watch(
+      updateControllerProvider.select(
+        (s) => (
+          phase: s.phase,
+          currentVersion: s.currentVersion,
+          release: s.release,
+          error: s.error,
+        ),
+      ),
+    );
     final controller = ref.read(updateControllerProvider.notifier);
-    final release = state.release;
+    final release = view.release;
     final theme = Theme.of(context);
     final l10n = context.l10n;
-    final notes = release == null ? '' : friendlyReleaseNotes(release.body);
+    final notes = release == null ? '' : _notesFor(release.body);
     final notesText = notes.isNotEmpty
         ? notes
         : (release != null && release.body.trim().isNotEmpty
@@ -215,9 +249,9 @@ class UpdateSheet extends ConsumerWidget {
           top: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
-              OrbitSpacing.four,
-              0,
-              OrbitSpacing.four,
+              OrbitSpacing.page,
+              OrbitSpacing.one,
+              OrbitSpacing.page,
               OrbitSpacing.four,
             ),
             child: Column(
@@ -230,54 +264,86 @@ class UpdateSheet extends ConsumerWidget {
                     Expanded(
                       child: Text(
                         l10n.updateSheetTitle,
-                        style: theme.textTheme.titleLarge,
+                        style: cleanTitleStyle(context),
                       ),
                     ),
-                    IconButton(
+                    const SizedBox(width: OrbitSpacing.two),
+                    CleanCircleButton(
                       key: const ValueKey('update-sheet-close'),
+                      glyph: OrbitGlyph.close,
                       tooltip: l10n.actionClose,
+                      size: 38,
+                      iconSize: 18,
                       onPressed: () => Navigator.of(context).pop(),
-                      icon: const OrbitIcon(OrbitGlyph.close, size: 21),
                     ),
                   ],
                 ),
-                const SizedBox(height: OrbitSpacing.two),
-                if (release == null)
-                  _NoReleaseBody(state: state, controller: controller)
-                else ...[
-                  Flexible(
-                    child: SingleChildScrollView(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            _versionLine(state, release, l10n),
-                            key: const ValueKey('update-versions'),
-                            style: theme.textTheme.titleSmall,
-                          ),
-                          const SizedBox(height: OrbitSpacing.four),
-                          if (notesText.isNotEmpty) ...[
-                            Text(
-                              l10n.updateWhatsNew,
-                              style: theme.textTheme.labelLarge,
-                            ),
-                            const SizedBox(height: OrbitSpacing.two),
-                            Text(
-                              notesText,
-                              key: const ValueKey('update-notes'),
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                height: 1.48,
+                const SizedBox(height: OrbitSpacing.three),
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: release == null
+                        ? _NoReleaseBody(
+                            phase: view.phase,
+                            error: view.error,
+                            controller: controller,
+                          )
+                        : Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              CleanGroupCard(
+                                dividers: false,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: CleanMetrics.rowHorizontalPadding,
+                                  vertical: 14,
+                                ),
+                                children: [
+                                  Text(
+                                    _versionLine(
+                                      view.currentVersion,
+                                      release,
+                                      l10n,
+                                    ),
+                                    key: const ValueKey('update-versions'),
+                                    style: orbitTabularStyle(
+                                      theme.textTheme.titleSmall?.copyWith(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w600,
+                                        color: OrbitColors.textPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ),
-                            const SizedBox(height: OrbitSpacing.four),
-                          ],
-                        ],
-                      ),
-                    ),
+                              if (notesText.isNotEmpty) ...[
+                                const SizedBox(height: OrbitSpacing.four),
+                                CleanSectionLabel(l10n.updateWhatsNew),
+                                CleanGroupCard(
+                                  dividers: false,
+                                  padding: const EdgeInsets.all(18),
+                                  children: [
+                                    Text(
+                                      notesText,
+                                      key: const ValueKey('update-notes'),
+                                      style:
+                                          theme.textTheme.bodyMedium?.copyWith(
+                                        color: OrbitColors.textSecondary,
+                                        height: 1.5,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                              const SizedBox(height: OrbitSpacing.three),
+                              _UpdateActions(
+                                phase: view.phase,
+                                error: view.error,
+                                controller: controller,
+                              ),
+                            ],
+                          ),
                   ),
-                  const SizedBox(height: OrbitSpacing.four),
-                  _UpdateActions(state: state, controller: controller),
-                ],
+                ),
               ],
             ),
           ),
@@ -287,11 +353,10 @@ class UpdateSheet extends ConsumerWidget {
   }
 
   String _versionLine(
-    UpdateState state,
+    String? current,
     UpdateRelease release,
     AppLocalizations l10n,
   ) {
-    final current = state.currentVersion;
     if (current == null) return l10n.updateVersionOnly(release.version);
     return l10n.updateVersionFrom(
       displayOrbitVersion(current),
@@ -300,95 +365,180 @@ class UpdateSheet extends ConsumerWidget {
   }
 }
 
-class _NoReleaseBody extends StatelessWidget {
-  const _NoReleaseBody({required this.state, required this.controller});
+ButtonStyle _updatePrimaryStyle() => FilledButton.styleFrom(
+      backgroundColor: OrbitColors.settingsCta,
+      foregroundColor: OrbitColors.settingsCtaForeground,
+      disabledBackgroundColor: OrbitColors.settingsSubtleButton,
+      disabledForegroundColor: OrbitColors.textSecondary,
+      shape: const StadiumBorder(),
+      minimumSize: const Size.fromHeight(48),
+      padding: const EdgeInsets.symmetric(
+        horizontal: OrbitSpacing.four,
+        vertical: OrbitSpacing.three,
+      ),
+    );
 
-  final UpdateState state;
+ButtonStyle _updateOutlinedStyle() => OutlinedButton.styleFrom(
+      backgroundColor: OrbitColors.settingsSubtleButton,
+      foregroundColor: OrbitColors.textPrimary,
+      disabledForegroundColor: OrbitColors.textSecondary,
+      side: BorderSide(color: OrbitColors.settingsCardBorder),
+      shape: const StadiumBorder(),
+      minimumSize: const Size.fromHeight(48),
+      padding: const EdgeInsets.symmetric(
+        horizontal: OrbitSpacing.four,
+        vertical: OrbitSpacing.three,
+      ),
+    );
+
+class _UpdatePrimaryButton extends StatelessWidget {
+  const _UpdatePrimaryButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.busy = false,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context);
+    return OrbitBusyButton(
+      busy: busy,
+      expanded: true,
+      style: _updatePrimaryStyle(),
+      onPressed: onPressed,
+      child: Text(
+        label,
+        textAlign: TextAlign.center,
+      ),
+    );
+  }
+}
+
+class _NoReleaseBody extends StatelessWidget {
+  const _NoReleaseBody({
+    required this.phase,
+    required this.error,
+    required this.controller,
+  });
+
+  final UpdatePhase phase;
+  final String? error;
   final UpdateController controller;
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     final theme = Theme.of(context);
     final l10n = context.l10n;
-    final message = switch (state.phase) {
+    final message = switch (phase) {
       UpdatePhase.checking => l10n.updateChecking,
       UpdatePhase.upToDate => l10n.updateUpToDate,
-      UpdatePhase.error => state.error ?? l10n.updateCheckFailed,
+      UpdatePhase.error => error ?? l10n.updateCheckFailed,
       _ => l10n.updateCheckPrompt,
     };
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (state.phase == UpdatePhase.checking)
-          OrbitLoadingBlock(
-            label: message,
-            padding: const EdgeInsets.symmetric(vertical: OrbitSpacing.three),
-          )
-        else
-          Text(message, style: theme.textTheme.bodyMedium),
-        const SizedBox(height: OrbitSpacing.four),
-        if (state.phase == UpdatePhase.error)
-          OrbitBusyButton(
-            key: const ValueKey('update-retry'),
-            busy: false,
-            onPressed: () => controller.retry(),
-            child: Text(l10n.actionRetry),
-          )
-        else if (state.phase != UpdatePhase.checking)
-          OrbitBusyButton(
-            key: const ValueKey('update-check'),
-            busy: false,
-            onPressed: () => controller.checkForUpdate(),
-            child: Text(l10n.updateStatusCheck),
-          ),
+        CleanGroupCard(
+          dividers: false,
+          padding: const EdgeInsets.all(18),
+          children: [
+            if (phase == UpdatePhase.checking)
+              OrbitLoadingBlock(
+                label: message,
+                padding: const EdgeInsets.symmetric(vertical: OrbitSpacing.two),
+              )
+            else
+              Text(
+                message,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: phase == UpdatePhase.error
+                      ? OrbitColors.danger
+                      : OrbitColors.textSecondary,
+                  height: 1.45,
+                ),
+              ),
+          ],
+        ),
+        if (phase != UpdatePhase.checking) ...[
+          const SizedBox(height: OrbitSpacing.three),
+          if (phase == UpdatePhase.error)
+            _UpdatePrimaryButton(
+              key: const ValueKey('update-retry'),
+              label: l10n.actionRetry,
+              onPressed: () => controller.retry(),
+            )
+          else
+            _UpdatePrimaryButton(
+              key: const ValueKey('update-check'),
+              label: l10n.updateStatusCheck,
+              onPressed: () => controller.checkForUpdate(),
+            ),
+        ],
       ],
     );
   }
 }
 
 class _UpdateActions extends StatelessWidget {
-  const _UpdateActions({required this.state, required this.controller});
+  const _UpdateActions({
+    required this.phase,
+    required this.error,
+    required this.controller,
+  });
 
-  final UpdateState state;
+  final UpdatePhase phase;
+  final String? error;
   final UpdateController controller;
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     final theme = Theme.of(context);
     final l10n = context.l10n;
-    switch (state.phase) {
+    switch (phase) {
       case UpdatePhase.idle:
       case UpdatePhase.checking:
       case UpdatePhase.upToDate:
-        return OrbitBusyButton(
+        return _UpdatePrimaryButton(
           key: const ValueKey('update-check'),
-          busy: state.phase == UpdatePhase.checking,
+          busy: phase == UpdatePhase.checking,
+          label: phase == UpdatePhase.checking
+              ? l10n.updateStatusChecking
+              : l10n.updateStatusCheck,
           onPressed: () => controller.checkForUpdate(),
-          child: Text(
-            state.phase == UpdatePhase.checking
-                ? l10n.updateStatusChecking
-                : l10n.updateStatusCheck,
-          ),
         );
       case UpdatePhase.available:
         return _AvailableActions(controller: controller);
       case UpdatePhase.downloading:
-        return _DownloadProgress(state: state);
+        return const _DownloadProgress();
       case UpdatePhase.readyToInstall:
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              l10n.updateReadyToInstall,
-              style: theme.textTheme.bodyMedium,
+            CleanGroupCard(
+              dividers: false,
+              padding: const EdgeInsets.all(16),
+              children: [
+                Text(
+                  l10n.updateReadyToInstall,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: OrbitColors.textSecondary,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: OrbitSpacing.three),
-            OrbitBusyButton(
+            _UpdatePrimaryButton(
               key: const ValueKey('update-install'),
-              busy: false,
+              label: l10n.updateInstall,
               onPressed: () => controller.installDownloaded(),
-              child: Text(l10n.updateInstall),
             ),
           ],
         );
@@ -396,34 +546,53 @@ class _UpdateActions extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              l10n.updatePermissionMessage,
-              key: const ValueKey('update-permission-message'),
-              style: theme.textTheme.bodyMedium,
+            CleanGroupCard(
+              dividers: false,
+              padding: const EdgeInsets.all(16),
+              children: [
+                Text(
+                  l10n.updatePermissionMessage,
+                  key: const ValueKey('update-permission-message'),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: OrbitColors.textSecondary,
+                    height: 1.45,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: OrbitSpacing.three),
             OutlinedButton(
               key: const ValueKey('update-permission-settings'),
+              style: _updateOutlinedStyle(),
               onPressed: () => controller.openPermissionSettings(),
               child: Text(l10n.updatePermissionSettings),
             ),
           ],
         );
       case UpdatePhase.installing:
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        return CleanGroupCard(
+          dividers: false,
+          padding: const EdgeInsets.all(16),
           children: [
-            OrbitIcon(
-              OrbitGlyph.download,
-              color: OrbitColors.accent,
-            ),
-            const SizedBox(width: OrbitSpacing.three),
-            Expanded(
-              child: Text(
-                l10n.updateInstalling,
-                key: const ValueKey('update-installing-message'),
-                style: theme.textTheme.bodyMedium,
-              ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                OrbitIcon(
+                  OrbitGlyph.download,
+                  size: CleanMetrics.glyphSize,
+                  color: OrbitColors.textSecondary,
+                ),
+                const SizedBox(width: OrbitSpacing.three),
+                Expanded(
+                  child: Text(
+                    l10n.updateInstalling,
+                    key: const ValueKey('update-installing-message'),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: OrbitColors.textPrimary,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         );
@@ -431,18 +600,24 @@ class _UpdateActions extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              state.error ?? l10n.updateErrorFallback,
-              key: const ValueKey('update-error'),
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(color: OrbitColors.danger),
+            CleanGroupCard(
+              dividers: false,
+              padding: const EdgeInsets.all(16),
+              children: [
+                Text(
+                  error ?? l10n.updateErrorFallback,
+                  key: const ValueKey('update-error'),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: OrbitColors.danger,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: OrbitSpacing.three),
-            OrbitBusyButton(
+            _UpdatePrimaryButton(
               key: const ValueKey('update-retry'),
-              busy: false,
+              label: l10n.actionRetry,
               onPressed: () => controller.retry(),
-              child: Text(l10n.actionRetry),
             ),
           ],
         );
@@ -457,26 +632,33 @@ class _AvailableActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return OrbitBusyButton(
+    return _UpdatePrimaryButton(
       key: const ValueKey('update-download'),
-      busy: false,
+      label: context.l10n.actionUpdate,
       onPressed: () => controller.startUpdate(),
-      child: Text(context.l10n.actionUpdate),
     );
   }
 }
 
-class _DownloadProgress extends StatelessWidget {
-  const _DownloadProgress({required this.state});
-
-  final UpdateState state;
+class _DownloadProgress extends ConsumerWidget {
+  const _DownloadProgress();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    Theme.of(context);
+    final download = ref.watch(
+      updateControllerProvider.select(
+        (s) => (
+          downloadedBytes: s.downloadedBytes,
+          totalBytes: s.totalBytes,
+          progress: s.progress,
+        ),
+      ),
+    );
     final l10n = context.l10n;
-    final total = state.totalBytes;
-    final received = state.downloadedBytes;
-    final progress = state.progress;
+    final total = download.totalBytes;
+    final received = download.downloadedBytes;
+    final progress = download.progress;
     final String label;
     if (progress == null || total == null) {
       label = l10n.updateDownloading(formatBytes(received));
@@ -488,8 +670,9 @@ class _DownloadProgress extends StatelessWidget {
         formatBytes(total),
       );
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return CleanGroupCard(
+      dividers: false,
+      padding: const EdgeInsets.all(18),
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(OrbitRadii.full),
@@ -497,13 +680,19 @@ class _DownloadProgress extends StatelessWidget {
             key: const ValueKey('update-progress'),
             value: progress ?? 0,
             minHeight: 5,
+            backgroundColor: OrbitColors.settingsDivider,
+            color: OrbitColors.settingsCta,
           ),
         ),
         const SizedBox(height: OrbitSpacing.two),
         Text(
           label,
           key: const ValueKey('update-progress-label'),
-          style: Theme.of(context).textTheme.bodySmall,
+          style: orbitTabularStyle(
+            Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: OrbitColors.textSecondary,
+                ),
+          ),
         ),
       ],
     );

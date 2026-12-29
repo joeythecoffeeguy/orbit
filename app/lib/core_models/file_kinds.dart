@@ -121,3 +121,9 @@ FileCategory categoryForExtension(String extension) {
 /// with the leading dot for files.
 String indexedExtensionFor(String name, int kindIndex) =>
     kindIndex == 0 ? '' : lowerExtensionOf(name);
+
+/// Indexed category value for a node row: `-1` for folders, or
+/// [FileCategory.index] (0=images, 1=videos, 2=audio, 3=documents, 4=other)
+/// for files.
+int categoryIndexForNode(String ext, int kindIndex) =>
+    kindIndex == 0 ? -1 : categoryForExtension(ext).index;

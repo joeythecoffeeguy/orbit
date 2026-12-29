@@ -180,9 +180,18 @@ void main() {
       final source = _read(
         'android/app/src/main/kotlin/com/sachind6/orbit/DocumentPickerBridge.kt',
       );
+      expect(source, contains('companion object'));
       expect(source, contains('Executors.newFixedThreadPool(MAX_WORKERS)'));
       expect(source, contains('MAX_WORKERS = 3'));
-      expect(source, contains('workerExecutor.shutdown()'));
+      expect(source, contains('isDaemon = true'));
+      final disposeStart = source.indexOf('fun dispose()');
+      final disposeEnd = source.indexOf('fun onActivityResult', disposeStart);
+      expect(disposeStart, greaterThanOrEqualTo(0));
+      expect(disposeEnd, greaterThan(disposeStart));
+      expect(
+        source.substring(disposeStart, disposeEnd),
+        isNot(contains('workerExecutor.shutdown')),
+      );
       expect(source, contains('ContentResolver.SCHEME_CONTENT'));
       expect(source, contains('RejectedExecutionException'));
     });

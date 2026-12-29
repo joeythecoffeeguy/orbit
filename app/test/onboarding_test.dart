@@ -15,6 +15,7 @@ import 'ui_harness.dart';
 Future<void> _openRestore(WidgetTester tester) async {
   final restore = find.byKey(const ValueKey('restore-instead'));
   await tester.ensureVisible(restore);
+  await tester.pumpAndSettle();
   await tester.tap(restore);
   await tester.pumpAndSettle();
   expect(
@@ -30,6 +31,7 @@ Future<void> _enterRestorePhrase(WidgetTester tester, String phrase) async {
 Future<void> _submitRestore(WidgetTester tester) async {
   final submit = find.byKey(const ValueKey('restore-vault-submit'));
   await tester.ensureVisible(submit);
+  await tester.pumpAndSettle();
   await tester.tap(submit);
   await tester.pumpAndSettle();
 }
@@ -411,6 +413,7 @@ void main() {
 
     final signIn = find.byKey(const ValueKey('telegram-sign-in'));
     await tester.ensureVisible(signIn);
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
     await _openRestore(tester);
@@ -419,6 +422,7 @@ void main() {
 
     final back = find.byKey(const ValueKey('restore-back'));
     await tester.ensureVisible(back);
+    await tester.pumpAndSettle();
     await tester.tap(back);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('telegram-sign-in')), findsOneWidget);
@@ -451,7 +455,9 @@ void main() {
     final phrase = encodePhrase(key);
     key.fillRange(0, key.length, 0);
 
-    await tester.tap(find.byKey(const ValueKey('tab-settings')));
+    await openSettingsTab(tester);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('settings-security-nav')));
     await tester.pumpAndSettle();
     final tile = find.byKey(const ValueKey('settings-recovery-phrase'));
     expect(tile, findsOneWidget);

@@ -38,7 +38,7 @@
 </p>
 
 > [!NOTE]
-> **What's new in Orbit 0.31.1:** OpenSSL 3.5.10 LTS in Telegram transport, stronger App Lock & recovery phrase privacy, verified parity repair, safer archive/document previews, background SQLCipher with WAL on Android, and TDLib/compaction reliability fixes. See the [0.31.1 release notes](docs/RELEASE_NOTES_0.31.1.md).
+> **What's new in Orbit 0.33.4:** Reopens Telegram-backed vaults from the encrypted local library without waiting on the primary remote channel check, so a slow or offline network, rate limit, or unreadable channel history no longer blocks launch. Pending migration restoration still needs the network. Keeps bundled Telegram sign-in, the stable 0.32.0 interface, and 0.33.2 vault compatibility. See the [0.33.4 release notes](docs/RELEASE_NOTES_0.33.4.md).
 
 ## Why Orbit
 
@@ -51,7 +51,7 @@
 
 | Area | What Orbit does |
 | --- | --- |
-| **Home** | Search, recent photo cards, six category cards with real counts and sizes, Favorites, and root folders. |
+| **Home** | Plain top row with slide-in menu drawer, Recent carousel, monochrome category cards with sizes, Collections (Folders, Favorites, Safe folder), and Utilities (Trash, Storage). |
 | **Gallery** | Natural-shape masonry grid, pinned date sections, select-all per day, grouped list rows with thumbnails and size and time, and a draggable month scrubber. |
 | **Viewer** | Swipe and zoom photos, drag down to dismiss, jump through a thumbnail filmstrip, favorite, rotate, rename, share, or delete from the bottom pill. Overflow actions open in a compact anchored menu. |
 | **Details and settings** | A bottom sheet shows the preview, date, format, size, dimensions, and history actions. Viewer settings live in a bottom sheet for thumbnail strip, video autoplay, and video looping. |
@@ -62,15 +62,15 @@
 
 ## Screens
 
-| Welcome | Home | Storage Dial |
+| Welcome | Home | Folders |
 | --- | --- | --- |
-| <img src="docs/img/welcome.png" width="220" alt="Orbit welcome screen with concentric expressive halo rings"> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/library-dark.png"><img src="docs/img/library.png" width="220" alt="Orbit home screen with 260-degree dial and jewel-tonal categories"></picture> | <img src="docs/img/storage.png" width="220" alt="Orbit storage screen with 108dp radial dial"> |
-| **Dynamic Color** | **Recent Masonry** | **Grouped List** |
-| <img src="docs/img/library-dynamic.png" width="220" alt="Orbit home screen with emerald dynamic wallpaper color"> | <img src="docs/img/recent.png" width="220" alt="Orbit recent masonry grid with expressive filter pills"> | <img src="docs/img/list.png" width="220" alt="Orbit grouped file list and Sort Filter View capsule"> |
-| **Viewer** | **Settings** | **Confirm Dialog** |
-| <img src="docs/img/viewer.png" width="220" alt="Orbit image viewer with single-rim glass chrome"> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/settings-dark.png"><img src="docs/img/settings.png" width="220" alt="Orbit settings screen with Vault status hero and dynamic color toggle"></picture> | <img src="docs/img/confirm-dialog.png" width="220" alt="Orbit bottom-anchored confirmation dialog"> |
+| <img src="docs/img/welcome.png" width="220" alt="Orbit welcome screen with glowing 3D vault emblem and three-slide carousel"> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/library-dark.png"><img src="docs/img/library.png" width="220" alt="Orbit OLED home screen with Recent carousel, monochrome categories, and Collections"></picture> | <img src="docs/img/list.png" width="220" alt="Orbit Folders view with pinned header and Sort Filter View capsule"> |
+| **Storage** | **Recent** | **Viewer** |
+| <img src="docs/img/storage.png" width="220" alt="Orbit storage overview with category and folder breakdown"> | <img src="docs/img/recent.png" width="220" alt="Orbit recent files grid with date headers"> | <img src="docs/img/viewer.png" width="220" alt="Orbit image viewer with floating controls, filmstrip, and bottom action pill"> |
+| **File Details** | **Settings** | **Confirm Dialog** |
+| <img src="docs/img/details.png" width="220" alt="Orbit file details bottom sheet with preview, format, size, and rename"> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/settings-dark.png"><img src="docs/img/settings.png" width="220" alt="Orbit settings screen with grouped OLED cards"></picture> | <img src="docs/img/confirm-dialog.png" width="220" alt="Orbit bottom-anchored confirmation dialog"> |
 
-Screens are captured from the current Android build. The latest tagged release may lag behind main.
+Screens are captured from Orbit 0.32.0 (unchanged interface in 0.33.4; video player from the unchanged Media3 Android emulator build).
 
 ## Install
 
@@ -79,7 +79,7 @@ Screens are captured from the current Android build. The latest tagged release m
 3. If Android asks, allow installs from your browser or file manager. If Play Protect warns about an unknown app, choose **More details**, then **Install anyway**.
 4. Open Orbit, tap **Sign in with Telegram**, and enter your phone number and code. Then create a new vault or restore an existing one with your 24-word recovery phrase.
 
-**Requirements:** Android 8.0 or newer, a 64-bit phone, and free space for the app and your encrypted cache. Orbit 0.31.1 is 57.9 MB. Keep extra copies of anything you cannot afford to lose.
+**Requirements:** Android 8.0 or newer, a 64-bit phone, and free space for the app and your encrypted cache. Orbit 0.33.4 is ~58 MB. Keep extra copies of anything you cannot afford to lose.
 
 ## Before you rely on it
 
@@ -109,18 +109,38 @@ Read [docs/DATA_FORMAT.md](docs/DATA_FORMAT.md), [THREAT_MODEL.md](THREAT_MODEL.
 
 ## For developers
 
+Want to run Orbit locally or contribute? Follow the step-by-step
+**[Local development setup guide](docs/LOCAL_SETUP.md)** (exact tool versions,
+host libsodium/SQLCipher setup, local-vault dev mode without Telegram keys,
+optional TDLib build, and troubleshooting).
+
+Quick start:
+
 ```bash
 cd app
 flutter pub get
+flutter run --dart-define=ORBIT_E2E=1   # Local-vault dev mode (no Telegram keys needed)
+```
+
+Before opening a pull request:
+
+```bash
+cd app
+find lib test -name '*.dart' -not -path 'lib/l10n/gen/*' -print0 \
+  | xargs -0 dart format --output=none --set-exit-if-changed
 flutter analyze
 flutter test --concurrency=1
 flutter build apk --debug
 ```
 
-Requires Flutter 3.24.5, Android SDK (NDK 27), Java 17, and host libsodium/SQLCipher for full tests. Release builds require the maintainer keystore in `app/android/key.properties` (see [docs/RELEASE.md](docs/RELEASE.md)).
+Requires Flutter **3.24.5** (Dart **3.5.4**), Java **17**, Android SDK (API 35,
+NDK **27.1.12297006**, CMake **3.22.1**), and host `libsodium`/SQLCipher for
+full tests. Release builds require the maintainer keystore in
+`app/android/key.properties` (see [docs/RELEASE.md](docs/RELEASE.md)).
 
 | Guide | What is inside |
 | --- | --- |
+| [docs/LOCAL_SETUP.md](docs/LOCAL_SETUP.md) | Step-by-step local setup, dev modes, tests, and troubleshooting |
 | [AGENTS.md](AGENTS.md) | Always-on rules, commands, and task map for coding agents |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Setup, verification gates, invariants, and how changes ship |
 | [docs/AGENT_GUIDE.md](docs/AGENT_GUIDE.md) | Architecture, data flows, task recipes, debugging, test map |

@@ -118,13 +118,15 @@ void main() {
     raw.execute('DROP INDEX IF EXISTS file_versions_node_created');
     raw.execute('DROP INDEX IF EXISTS parts_version_number');
     raw.execute('DROP INDEX IF EXISTS nodes_live_kind_ext');
+    raw.execute('DROP INDEX IF EXISTS nodes_live_kind_ext_updated');
+    raw.execute('DROP INDEX IF EXISTS file_versions_node_created_size');
     raw.execute('DROP INDEX IF EXISTS nodes_trashed');
     raw.execute('ALTER TABLE nodes DROP COLUMN ext');
     raw.execute('PRAGMA user_version = 1');
     raw.dispose();
 
     final migrated = OrbitDatabase(NativeDatabase(file));
-    expect(migrated.schemaVersion, 6);
+    expect(migrated.schemaVersion, 7);
     expect(
       (await migrated.childrenOf(null)).map((row) => row.name),
       ['kept.txt'],
@@ -148,6 +150,6 @@ void main() {
     final userVersion =
         check.select('PRAGMA user_version').single.values.first as int;
     check.dispose();
-    expect(userVersion, 6);
+    expect(userVersion, 7);
   });
 }

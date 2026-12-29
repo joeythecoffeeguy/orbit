@@ -554,4 +554,104 @@ void main() {
     expect(parity.createCalls, 0);
     expect(await store.readParityChatId(), '999');
   }, skip: hostSqlCipherSkipReason);
+
+  test(
+      'reopening a telegram vault with local nodes skips a failing remote probe',
+      () async {
+    final support = await tempSupport();
+    final vaultSession = session();
+    final root = Directory(p.join(support.path, 'orbit', vaultSession.vaultId))
+      ..createSync(recursive: true);
+    final db = OrbitDatabase.at(
+      File(p.join(root.path, 'orbit.sqlite')),
+      databaseKeyHex: databaseKeyFor(vaultSession.masterKey),
+    );
+    const clock = HybridClock(
+      physicalMillis: 1700000000000,
+      counter: 1,
+      deviceId: 'env-test',
+    );
+    await db.saveNodeAndVersion(
+      OrbitNode(
+        id: 'local-node',
+        parentId: null,
+        name: 'clip.mp4',
+        kind: NodeKind.fileNode,
+        createdClock: clock,
+        updatedClock: clock,
+      ),
+      FileVersion(
+        id: 'version-local',
+        nodeId: 'local-node',
+        size: 128,
+        blockSize: 262144,
+        partBlockCount: 128,
+        totalBlocks: 1,
+        wrappedFileKey: Uint8List(32),
+        dedupHash: 'dedup',
+        createdClock: clock,
+      ),
+      const [
+        PartRef(
+          versionId: 'version-local',
+          partNumber: 1,
+          chatId: '777',
+          messageId: 50,
+          remoteFileId: 'remote-clip',
+          remoteUniqueId: 'unique-clip',
+          offset: 0,
+          size: 156,
+          blockCount: 1,
+        ),
+      ],
+    );
+    expect(await db.hasAnyNodes(), isTrue);
+    await db.close();
+
+    final store = InMemoryTelegramCredentialStore();
+    await store.saveCredentials(
+      apiId: 4242,
+      apiHash: 'hash',
+      chatId: '777',
+      backend: vaultBackendTelegram,
+    );
+    final gateway = _FakeTelegramGateway();
+    final failingMetadata = _FailingMetadataGateway();
+
+    final env = await VaultEnvironment.open(
+      support: support,
+      session: vaultSession,
+      credentialStore: store,
+      intent: VaultOpenIntent.reopen,
+      telegramEnvironmentOpener: ({
+        required support,
+        required session,
+        required root,
+        required credentials,
+        required chatId,
+      }) async =>
+          TelegramGatewayBundle(
+        gateway: gateway,
+        buildMetadata: (_) => failingMetadata,
+      ),
+    );
+    addTearDown(env.close);
+
+    expect(env.gateway, same(gateway));
+    expect(gateway.createCalls, 0);
+    expect(failingMetadata.loadCalls, 0);
+  }, skip: hostSqlCipherSkipReason);
+}
+
+class _FailingMetadataGateway implements MetadataGateway {
+  var loadCalls = 0;
+
+  @override
+  Future<void> postMessage(List<int> bytes) async {}
+
+  @override
+  Future<List<Uint8List>> loadMessages() async {
+    loadCalls++;
+    throw const GatewayFailure('metadata unavailable');
+  }
 }

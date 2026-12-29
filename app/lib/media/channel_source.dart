@@ -431,6 +431,10 @@ class _ChannelFileSource implements BlockSource {
   @override
   final int plainSize;
 
+  // TDLib reads ahead by itself while a file is streamed.
+  @override
+  Future<void> prefetchRange(int start, int length) async {}
+
   @override
   Future<Uint8List> readPlaintextRange(int start, int length) {
     final count = math.min(length, plainSize - start);

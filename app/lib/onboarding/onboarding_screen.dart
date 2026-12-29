@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -220,9 +221,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     final reduceMotion = MediaQuery.of(context).disableAnimations;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: orbitOverlayStyle(dark: OrbitColors.isDark),
+      value: orbitOverlayStyle(dark: OrbitColors.isDark).copyWith(
+        systemNavigationBarColor: OrbitColors.settingsBackground,
+      ),
       child: Theme(
         data: orbitOnboardingTheme(),
         child: PopScope<Object?>(
@@ -231,56 +235,67 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             if (!didPop) _back();
           },
           child: Scaffold(
-            backgroundColor: OrbitColors.background,
+            backgroundColor: OrbitColors.settingsBackground,
             body: SafeArea(
               child: LayoutBuilder(
-                builder: (context, constraints) => SingleChildScrollView(
+                builder: (context, constraints) => CustomScrollView(
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: OrbitSpacing.five,
-                    vertical: OrbitSpacing.five,
-                  ),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: constraints.maxHeight - OrbitSpacing.five * 2,
-                      maxWidth: 520,
-                    ),
-                    child: IntrinsicHeight(
-                      child: AnimatedSwitcher(
-                        duration: OrbitMotion.duration(
-                          context,
-                          OrbitMotion.medium,
-                        ),
-                        switchInCurve: OrbitMotion.emphasizedDecelerate,
-                        switchOutCurve: OrbitMotion.emphasizedAccelerate,
-                        layoutBuilder: (current, previous) => Stack(
+                  slivers: [
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: OrbitSpacing.five,
+                        vertical: OrbitSpacing.five,
+                      ),
+                      sliver: SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: Align(
                           alignment: Alignment.topCenter,
-                          children: [
-                            ...previous,
-                            if (current != null) current,
-                          ],
-                        ),
-                        transitionBuilder: (child, animation) {
-                          if (reduceMotion) return child;
-                          return FadeTransition(
-                            opacity: animation,
-                            child: SlideTransition(
-                              position: Tween<Offset>(
-                                begin: const Offset(0, 0.025),
-                                end: Offset.zero,
-                              ).animate(animation),
-                              child: child,
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              minHeight: math.max(
+                                0.0,
+                                constraints.maxHeight - OrbitSpacing.five * 2,
+                              ),
+                              maxWidth: 520,
                             ),
-                          );
-                        },
-                        child: KeyedSubtree(
-                          key: ValueKey(_step),
-                          child: _buildStep(),
+                            child: AnimatedSwitcher(
+                              duration: OrbitMotion.duration(
+                                context,
+                                OrbitMotion.medium,
+                              ),
+                              switchInCurve: OrbitMotion.emphasizedDecelerate,
+                              switchOutCurve: OrbitMotion.emphasizedAccelerate,
+                              layoutBuilder: (current, previous) => Stack(
+                                alignment: Alignment.topCenter,
+                                children: [
+                                  ...previous,
+                                  if (current != null) current,
+                                ],
+                              ),
+                              transitionBuilder: (child, animation) {
+                                if (reduceMotion) return child;
+                                return FadeTransition(
+                                  opacity: animation,
+                                  child: SlideTransition(
+                                    position: Tween<Offset>(
+                                      begin: const Offset(0, 0.025),
+                                      end: Offset.zero,
+                                    ).animate(animation),
+                                    child: child,
+                                  ),
+                                );
+                              },
+                              child: KeyedSubtree(
+                                key: ValueKey(_step),
+                                child: _buildStep(),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
               ),
             ),

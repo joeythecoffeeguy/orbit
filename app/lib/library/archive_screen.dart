@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/l10n.dart';
 import '../main.dart';
+import '../ui/clean_surfaces.dart';
 import '../ui/components.dart';
 import '../ui/format.dart';
 import '../ui/orbit_feedback.dart';
 import '../ui/orbit_icons.dart';
+import '../ui/theme.dart';
 import '../ui/tokens.dart';
 import '../vault/vault_service.dart';
 import 'archive_service.dart';
@@ -40,6 +42,9 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
   var _extracting = false;
   var _done = 0;
   var _total = 0;
+  var _fileCount = 0;
+  var _folderCount = 0;
+  var _totalBytes = 0;
   ArchiveExtractResult? _result;
 
   @override
@@ -53,107 +58,9 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
     _entriesFuture = _loadEntries();
   }
 
-  Future<List<ArchiveEntryInfo>> _loadEntries() =>
-      _archive.listEntries(widget.nodeId, name: widget.name);
-
-  void _retry() {
-    setState(() {
-      _result = null;
-      _entriesFuture = _loadEntries();
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return Scaffold(
-      key: const ValueKey('archive-screen'),
-      backgroundColor: OrbitColors.background,
-      appBar: AppBar(
-        leading: IconButton(
-          key: const ValueKey('archive-back'),
-          tooltip: l10n.actionBack,
-          icon: const OrbitIcon(OrbitGlyph.back),
-          onPressed: () => Navigator.of(context).maybePop(),
-        ),
-        title: Text(
-          widget.name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-      ),
-      body: SafeArea(
-        top: false,
-        child: FutureBuilder<List<ArchiveEntryInfo>>(
-          future: _entriesFuture,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: OrbitLoadingBlock());
-            }
-            if (snapshot.hasError) {
-              return _errorView(snapshot.error!);
-            }
-            final entries = snapshot.data ?? const <ArchiveEntryInfo>[];
-            return Column(
-              children: [
-                Expanded(child: _content(context, entries)),
-                _extractBar(context, entries),
-              ],
-            );
-          },
-        ),
-      ),
-    );
-  }
-
-  Widget _content(BuildContext context, List<ArchiveEntryInfo> entries) {
-    final l10n = context.l10n;
-    return CustomScrollView(
-      slivers: [
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(
-            OrbitSpacing.four,
-            OrbitSpacing.three,
-            OrbitSpacing.four,
-            OrbitSpacing.two,
-          ),
-          sliver: SliverToBoxAdapter(child: _summaryCard(context, entries)),
-        ),
-        if (_result != null)
-          SliverToBoxAdapter(child: _resultCard(context, _result!)),
-        if (entries.isEmpty)
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: OrbitEmptyState(
-              key: const ValueKey('archive-empty'),
-              glyph: OrbitGlyph.archive,
-              title: l10n.archiveEmptyTitle,
-              body: l10n.archiveEmptyBody,
-            ),
-          )
-        else
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(
-              OrbitSpacing.four,
-              OrbitSpacing.two,
-              OrbitSpacing.four,
-              OrbitSpacing.six,
-            ),
-            sliver: SliverList.builder(
-              itemCount: entries.length,
-              itemBuilder: (context, index) => Padding(
-                padding: const EdgeInsets.only(bottom: OrbitSpacing.two),
-                child: _entryRow(context, entries[index], index),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _summaryCard(BuildContext context, List<ArchiveEntryInfo> entries) {
-    final theme = Theme.of(context);
-    final l10n = context.l10n;
+  Future<List<ArchiveEntryInfo>> _loadEntries() async {
+    final entries =
+        await _archive.listEntries(widget.nodeId, name: widget.name);
     var files = 0;
     var folders = 0;
     var totalSize = 0;
@@ -165,43 +72,133 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
         totalSize += entry.size;
       }
     }
-    return OrbitCard(
-      child: Padding(
-        padding: const EdgeInsets.all(OrbitSpacing.four),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    _fileCount = files;
+    _folderCount = folders;
+    _totalBytes = totalSize;
+    return entries;
+  }
+
+  void _retry() {
+    setState(() {
+      _result = null;
+      _entriesFuture = _loadEntries();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context);
+    return CleanPageScaffold(
+      key: const ValueKey('archive-screen'),
+      title: widget.name,
+      backKey: const ValueKey('archive-back'),
+      body: FutureBuilder<List<ArchiveEntryInfo>>(
+        future: _entriesFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: OrbitLoadingBlock());
+          }
+          if (snapshot.hasError) {
+            return _errorView(snapshot.error!);
+          }
+          final entries = snapshot.data ?? const <ArchiveEntryInfo>[];
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              final inset = cleanContentInset(constraints.maxWidth);
+              return Column(
+                children: [
+                  Expanded(child: _content(context, entries, inset)),
+                  _extractBar(context, entries, inset),
+                ],
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _content(
+    BuildContext context,
+    List<ArchiveEntryInfo> entries,
+    double inset,
+  ) {
+    final l10n = context.l10n;
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(
+            OrbitSpacing.page + inset,
+            4,
+            OrbitSpacing.page + inset,
+            12,
+          ),
+          sliver: SliverToBoxAdapter(child: _summaryCard(context)),
+        ),
+        if (_result != null)
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              OrbitSpacing.page + inset,
+              0,
+              OrbitSpacing.page + inset,
+              12,
+            ),
+            sliver: SliverToBoxAdapter(child: _resultCard(context, _result!)),
+          ),
+        if (entries.isEmpty)
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: CleanEmptyCard(
+              key: const ValueKey('archive-empty'),
+              glyph: OrbitGlyph.archive,
+              title: l10n.archiveEmptyTitle,
+              body: l10n.archiveEmptyBody,
+            ),
+          )
+        else
+          CleanSliverList(
+            padding: EdgeInsets.fromLTRB(
+              OrbitSpacing.page + inset,
+              2,
+              OrbitSpacing.page + inset,
+              24,
+            ),
+            dividerIndent: 74,
+            itemCount: entries.length,
+            itemBuilder: (context, index) => _entryRow(context, entries[index]),
+          ),
+      ],
+    );
+  }
+
+  Widget _summaryCard(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = context.l10n;
+    return CleanGroupCard(
+      dividers: false,
+      padding: const EdgeInsets.all(18),
+      children: [
+        Text(
+          widget.name,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontSize: 15.5,
+            fontWeight: FontWeight.w600,
+            color: OrbitColors.textPrimary,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: OrbitSpacing.three,
+          runSpacing: OrbitSpacing.one,
           children: [
-            Text(
-              widget.name,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleMedium,
-            ),
-            const SizedBox(height: OrbitSpacing.two),
-            Wrap(
-              spacing: OrbitSpacing.three,
-              runSpacing: OrbitSpacing.one,
-              children: [
-                _stat(
-                  context,
-                  OrbitGlyph.file,
-                  l10n.filesCount(files),
-                ),
-                _stat(
-                  context,
-                  OrbitGlyph.folder,
-                  l10n.foldersCount(folders),
-                ),
-                _stat(
-                  context,
-                  OrbitGlyph.storage,
-                  formatBytes(totalSize),
-                ),
-              ],
-            ),
+            _stat(context, OrbitGlyph.file, l10n.filesCount(_fileCount)),
+            _stat(context, OrbitGlyph.folder, l10n.foldersCount(_folderCount)),
+            _stat(context, OrbitGlyph.storage, formatBytes(_totalBytes)),
           ],
         ),
-      ),
+      ],
     );
   }
 
@@ -211,12 +208,14 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
       mainAxisSize: MainAxisSize.min,
       children: [
         OrbitIcon(glyph, size: 16, color: OrbitColors.textSecondary),
-        const SizedBox(width: OrbitSpacing.one),
+        const SizedBox(width: 5),
         Text(
           label,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: OrbitColors.textSecondary,
-            fontWeight: FontWeight.w600,
+          style: orbitTabularStyle(
+            theme.textTheme.bodySmall?.copyWith(
+              color: OrbitColors.textSecondary,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ),
       ],
@@ -226,55 +225,55 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
   Widget _entryRow(
     BuildContext context,
     ArchiveEntryInfo entry,
-    int index,
   ) {
     final theme = Theme.of(context);
     final l10n = context.l10n;
     final segments =
         entry.path.split('/').where((segment) => segment.isNotEmpty).toList();
     final leaf = segments.isEmpty ? entry.path : segments.last;
-    return Material(
-      key: ValueKey('archive-entry-$index'),
-      color: OrbitColors.surfaceRaised,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(OrbitRadii.large),
-        side: BorderSide(color: OrbitColors.hairline.withOpacity(0.7)),
+    return Padding(
+      key: ValueKey('archive-entry-${entry.path}'),
+      padding: const EdgeInsets.symmetric(
+        horizontal: CleanMetrics.rowHorizontalPadding - 2,
+        vertical: 11,
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(OrbitSpacing.three),
-        child: Row(
-          children: [
-            TypeTile(
-              name: leaf,
-              folder: entry.isDirectory,
-              size: 44,
-            ),
-            const SizedBox(width: OrbitSpacing.three),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    entry.path,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.w600,
+      child: Row(
+        children: [
+          TypeTile(
+            name: leaf,
+            folder: entry.isDirectory,
+            size: 44,
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  entry.path,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                    color: OrbitColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  entry.isDirectory
+                      ? l10n.commonFolder
+                      : formatBytes(entry.size),
+                  style: orbitTabularStyle(
+                    theme.textTheme.bodySmall?.copyWith(
+                      color: OrbitColors.textSecondary,
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    entry.isDirectory
-                        ? l10n.commonFolder
-                        : formatBytes(entry.size),
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -283,122 +282,99 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
     final theme = Theme.of(context);
     final l10n = context.l10n;
     final shownErrors = result.errors.take(5).toList();
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        OrbitSpacing.four,
-        0,
-        OrbitSpacing.four,
-        OrbitSpacing.two,
-      ),
-      child: OrbitCard(
-        child: Padding(
-          key: const ValueKey('archive-result'),
-          padding: const EdgeInsets.all(OrbitSpacing.four),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  OrbitIcon(
-                    OrbitGlyph.checkCircle,
-                    color: OrbitColors.success,
-                    size: 22,
-                  ),
-                  const SizedBox(width: OrbitSpacing.two),
-                  Expanded(
-                    child: Text(
-                      l10n.archiveExtractionComplete,
-                      style: theme.textTheme.titleSmall,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: OrbitSpacing.two),
-              Text(
-                _extractSummary(result, l10n),
-                style: theme.textTheme.bodyMedium,
-              ),
-              for (final error in shownErrors)
-                Padding(
-                  padding: const EdgeInsets.only(top: OrbitSpacing.one),
-                  child: Text(
-                    error,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: OrbitColors.danger,
-                    ),
-                  ),
-                ),
-              if (result.errors.length > shownErrors.length)
-                Padding(
-                  padding: const EdgeInsets.only(top: OrbitSpacing.one),
-                  child: Text(
-                    l10n.archiveMoreErrors(
-                      result.errors.length - shownErrors.length,
-                    ),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: OrbitColors.textSecondary,
-                    ),
-                  ),
-                ),
-              const SizedBox(height: OrbitSpacing.three),
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: OutlinedButton(
-                  key: const ValueKey('archive-open-library'),
-                  onPressed: () => Navigator.of(context).maybePop(result),
-                  child: Text(l10n.archiveOpenLibrary),
+    return CleanGroupCard(
+      key: const ValueKey('archive-result'),
+      dividers: false,
+      padding: const EdgeInsets.all(18),
+      children: [
+        Row(
+          children: [
+            OrbitIcon(
+              OrbitGlyph.checkCircle,
+              color: OrbitColors.success,
+              size: CleanMetrics.glyphSize,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                l10n.archiveExtractionComplete,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w600,
+                  color: OrbitColors.textPrimary,
                 ),
               ),
-            ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          _extractSummary(result, l10n),
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: OrbitColors.textSecondary,
           ),
         ),
-      ),
+        for (final error in shownErrors)
+          Padding(
+            padding: const EdgeInsets.only(top: OrbitSpacing.one),
+            child: Text(
+              error,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: OrbitColors.danger,
+              ),
+            ),
+          ),
+        if (result.errors.length > shownErrors.length)
+          Padding(
+            padding: const EdgeInsets.only(top: OrbitSpacing.one),
+            child: Text(
+              l10n.archiveMoreErrors(
+                result.errors.length - shownErrors.length,
+              ),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: OrbitColors.textSecondary,
+              ),
+            ),
+          ),
+        const SizedBox(height: 12),
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: OutlinedButton(
+            key: const ValueKey('archive-open-library'),
+            style: OutlinedButton.styleFrom(
+              backgroundColor: OrbitColors.settingsSubtleButton,
+              foregroundColor: OrbitColors.textPrimary,
+              disabledForegroundColor: OrbitColors.textSecondary,
+              side: BorderSide(color: OrbitColors.settingsCardBorder),
+              shape: const StadiumBorder(),
+            ),
+            onPressed: () => Navigator.of(context).maybePop(result),
+            child: Text(l10n.archiveOpenLibrary),
+          ),
+        ),
+      ],
     );
   }
 
   Widget _errorView(Object error) {
-    final theme = Theme.of(context);
     final l10n = context.l10n;
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(OrbitSpacing.six),
-        child: Column(
-          key: const ValueKey('archive-error'),
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            OrbitIcon(
-              OrbitGlyph.alert,
-              size: 48,
-              color: OrbitColors.danger,
-            ),
-            const SizedBox(height: OrbitSpacing.four),
-            Text(
-              l10n.archiveOpenFailedTitle,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium,
-            ),
-            const SizedBox(height: OrbitSpacing.two),
-            Text(
-              _describeError(error, l10n),
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: OrbitColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: OrbitSpacing.six),
-            FilledButton.icon(
-              key: const ValueKey('archive-retry'),
-              onPressed: _retry,
-              icon: const OrbitIcon(OrbitGlyph.rotate),
-              label: Text(l10n.actionRetry),
-            ),
-          ],
-        ),
-      ),
+    return CleanEmptyCard(
+      key: const ValueKey('archive-error'),
+      glyph: OrbitGlyph.alert,
+      iconColor: OrbitColors.danger,
+      title: l10n.archiveOpenFailedTitle,
+      body: _describeError(error, l10n),
+      primaryKey: const ValueKey('archive-retry'),
+      primaryLabel: l10n.actionRetry,
+      onPrimary: _retry,
     );
   }
 
-  Widget _extractBar(BuildContext context, List<ArchiveEntryInfo> entries) {
+  Widget _extractBar(
+    BuildContext context,
+    List<ArchiveEntryInfo> entries,
+    double inset,
+  ) {
     final l10n = context.l10n;
     final enabled = entries.isNotEmpty && !_extracting;
     final label = _extracting
@@ -408,16 +384,16 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
         : l10n.archiveExtractAll;
     return Container(
       decoration: BoxDecoration(
-        color: OrbitColors.background,
-        border: Border(top: BorderSide(color: OrbitColors.hairline)),
+        color: OrbitColors.settingsBackground,
+        border: Border(top: BorderSide(color: OrbitColors.settingsDivider)),
       ),
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            OrbitSpacing.four,
+          padding: EdgeInsets.fromLTRB(
+            OrbitSpacing.page + inset,
             OrbitSpacing.three,
-            OrbitSpacing.four,
+            OrbitSpacing.page + inset,
             OrbitSpacing.three,
           ),
           child: SizedBox(
@@ -426,6 +402,11 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
               key: const ValueKey('archive-extract-all'),
               onPressed: enabled ? _extractAll : null,
               style: FilledButton.styleFrom(
+                backgroundColor: OrbitColors.settingsCta,
+                foregroundColor: OrbitColors.settingsCtaForeground,
+                disabledBackgroundColor: OrbitColors.settingsSubtleButton,
+                disabledForegroundColor: OrbitColors.textSecondary,
+                shape: const StadiumBorder(),
                 minimumSize: const Size.fromHeight(48),
                 padding: const EdgeInsets.symmetric(
                   horizontal: OrbitSpacing.four,
@@ -441,11 +422,11 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
                       height: 18,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: OrbitColors.onAccent,
+                        color: OrbitColors.textSecondary,
                       ),
                     )
                   else
-                    const OrbitIcon(OrbitGlyph.unarchive),
+                    const OrbitIcon(OrbitGlyph.unarchive, size: 19),
                   const SizedBox(width: OrbitSpacing.two),
                   Flexible(
                     child: Text(

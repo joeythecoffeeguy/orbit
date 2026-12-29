@@ -2005,6 +2005,30 @@ abstract class AppLocalizations {
   /// **'Recent searches'**
   String get searchRecent;
 
+  /// No description provided for @searchSuggestionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You might be looking for'**
+  String get searchSuggestionsTitle;
+
+  /// No description provided for @searchFiltersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters'**
+  String get searchFiltersTitle;
+
+  /// No description provided for @searchByNameOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name only'**
+  String get searchByNameOnly;
+
+  /// No description provided for @utilitiesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Utilities'**
+  String get utilitiesTitle;
+
   /// No description provided for @searchFailedTitle.
   ///
   /// In en, this message translates to:
@@ -2884,7 +2908,7 @@ abstract class AppLocalizations {
   /// No description provided for @actionHide.
   ///
   /// In en, this message translates to:
-  /// **'Hide'**
+  /// **'Archive'**
   String get actionHide;
 
   /// No description provided for @actionCompress.
@@ -2980,7 +3004,7 @@ abstract class AppLocalizations {
   /// No description provided for @hiddenItemsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Hidden items'**
+  /// **'Archive'**
   String get hiddenItemsTitle;
 
   /// No description provided for @storageTitle.
@@ -2998,25 +3022,25 @@ abstract class AppLocalizations {
   /// No description provided for @hiddenItemShown.
   ///
   /// In en, this message translates to:
-  /// **'{name} is shown in the library again.'**
+  /// **'{name} is back in the library.'**
   String hiddenItemShown(String name);
 
   /// No description provided for @hiddenUnhideFailed.
   ///
   /// In en, this message translates to:
-  /// **'Could not unhide that item.'**
+  /// **'Could not restore that item from Archive.'**
   String get hiddenUnhideFailed;
 
   /// No description provided for @hiddenEmptyTitle.
   ///
   /// In en, this message translates to:
-  /// **'No hidden items'**
+  /// **'Archive is empty'**
   String get hiddenEmptyTitle;
 
   /// No description provided for @hiddenEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'Items you hide from the library are listed here.'**
+  /// **'Items you move to Archive from the library are listed here.'**
   String get hiddenEmptyBody;
 
   /// No description provided for @favoritesEmptyTitle.
@@ -3034,19 +3058,19 @@ abstract class AppLocalizations {
   /// No description provided for @hiddenUnhideButton.
   ///
   /// In en, this message translates to:
-  /// **'Unhide'**
+  /// **'Unarchive'**
   String get hiddenUnhideButton;
 
   /// No description provided for @hiddenItemSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Hidden from library'**
+  /// **'Archived'**
   String get hiddenItemSubtitle;
 
   /// No description provided for @libraryHideFromLibrary.
   ///
   /// In en, this message translates to:
-  /// **'Hide from library'**
+  /// **'Move to Archive'**
   String get libraryHideFromLibrary;
 
   /// No description provided for @historyOpFolderCreated.
@@ -3244,19 +3268,19 @@ abstract class AppLocalizations {
   /// No description provided for @hiddenFromLibrary.
   ///
   /// In en, this message translates to:
-  /// **'Hidden from library.'**
+  /// **'Moved to Archive.'**
   String get hiddenFromLibrary;
 
   /// No description provided for @hiddenCountItems.
   ///
   /// In en, this message translates to:
-  /// **'Hidden {count} items from library.'**
+  /// **'Moved {count} items to Archive.'**
   String hiddenCountItems(int count);
 
   /// No description provided for @libraryHideFailed.
   ///
   /// In en, this message translates to:
-  /// **'Could not hide that item.'**
+  /// **'Could not move that item to Archive.'**
   String get libraryHideFailed;
 
   /// No description provided for @favoriteAdded.
@@ -4531,6 +4555,84 @@ abstract class AppLocalizations {
   /// **'5 minutes'**
   String get settingsLockFiveMinutes;
 
+  /// No description provided for @settingsDataPrivacySection.
+  ///
+  /// In en, this message translates to:
+  /// **'Data & privacy'**
+  String get settingsDataPrivacySection;
+
+  /// No description provided for @settingsColorSchemeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Color scheme'**
+  String get settingsColorSchemeLabel;
+
+  /// No description provided for @settingsAccentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Accent'**
+  String get settingsAccentLabel;
+
+  /// No description provided for @settingsAccentOrbitBlue.
+  ///
+  /// In en, this message translates to:
+  /// **'Orbit blue'**
+  String get settingsAccentOrbitBlue;
+
+  /// No description provided for @settingsAccentDynamic.
+  ///
+  /// In en, this message translates to:
+  /// **'Dynamic'**
+  String get settingsAccentDynamic;
+
+  /// No description provided for @settingsOpenSourceSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Open source & legal'**
+  String get settingsOpenSourceSection;
+
+  /// No description provided for @settingsSecurityLockOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get settingsSecurityLockOn;
+
+  /// No description provided for @settingsSecurityLockOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get settingsSecurityLockOff;
+
+  /// No description provided for @settingsBackupStatusConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram'**
+  String get settingsBackupStatusConnected;
+
+  /// No description provided for @settingsBackupStatusWifi.
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi'**
+  String get settingsBackupStatusWifi;
+
+  /// No description provided for @settingsBackupStatusLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Local'**
+  String get settingsBackupStatusLocal;
+
+  /// No description provided for @settingsOcrShortSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognize text in photos and PDFs on this phone. Nothing leaves your device.'**
+  String get settingsOcrShortSubtitle;
+
+  /// No description provided for @settingsVersionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String settingsVersionLabel(String version);
+
   /// No description provided for @librarySortTooltip.
   ///
   /// In en, this message translates to:
@@ -4602,6 +4704,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Deleted {date}'**
   String trashDeletedOn(String date);
+
+  /// No description provided for @homeFoldersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders'**
+  String get homeFoldersTitle;
+
+  /// No description provided for @welcomeSlide2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Your cloud. Zero middlemen.'**
+  String get welcomeSlide2Title;
+
+  /// No description provided for @welcomeSlide2Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Files live in your own private Telegram channel, encrypted before they ever leave your phone.'**
+  String get welcomeSlide2Body;
+
+  /// No description provided for @welcomeSlide3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you hold the key'**
+  String get welcomeSlide3Title;
+
+  /// No description provided for @welcomeSlide3Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your 24 words once to open your vault on any phone. Nobody else can reset them.'**
+  String get welcomeSlide3Body;
+
+  /// No description provided for @welcomeSlideIndicator.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide {current} of {total}'**
+  String welcomeSlideIndicator(int current, int total);
+
+  /// No description provided for @transfersSummaryLive.
+  ///
+  /// In en, this message translates to:
+  /// **'{active}/{total} live'**
+  String transfersSummaryLive(int active, int total);
+
+  /// No description provided for @transfersSummaryQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} queued'**
+  String transfersSummaryQueued(int count);
+
+  /// No description provided for @transfersSummaryIssue.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 issue} other{{count} issues}}'**
+  String transfersSummaryIssue(int count);
+
+  /// No description provided for @transfersSummaryDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} done'**
+  String transfersSummaryDone(int count);
 
   /// No description provided for @tabMedia.
   ///

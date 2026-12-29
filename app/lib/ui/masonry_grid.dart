@@ -132,8 +132,27 @@ class _OrbitMasonryDelegate extends SliverGridDelegate {
       _OrbitMasonryGridLayout(layout);
 
   @override
-  bool shouldRelayout(covariant _OrbitMasonryDelegate oldDelegate) =>
-      oldDelegate.layout != layout;
+  bool shouldRelayout(covariant _OrbitMasonryDelegate oldDelegate) {
+    if (identical(this, oldDelegate)) return false;
+    final oldLayout = oldDelegate.layout;
+    if (identical(layout, oldLayout)) return false;
+    if (layout.extent != oldLayout.extent ||
+        layout.cells.length != oldLayout.cells.length) {
+      return true;
+    }
+    for (var i = 0; i < layout.cells.length; i++) {
+      final cell = layout.cells[i];
+      final oldCell = oldLayout.cells[i];
+      if (cell.index != oldCell.index ||
+          cell.crossAxisOffset != oldCell.crossAxisOffset ||
+          cell.scrollOffset != oldCell.scrollOffset ||
+          cell.width != oldCell.width ||
+          cell.height != oldCell.height) {
+        return true;
+      }
+    }
+    return false;
+  }
 }
 
 class _OrbitMasonryGridLayout extends SliverGridLayout {

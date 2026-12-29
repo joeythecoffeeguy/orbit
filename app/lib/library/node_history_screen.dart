@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core_models/models.dart';
 import '../l10n/l10n.dart';
 import '../main.dart';
-import '../ui/components.dart';
+import '../ui/clean_surfaces.dart';
 import '../ui/format.dart';
 import '../ui/orbit_feedback.dart';
 import '../ui/orbit_icons.dart';
@@ -67,104 +67,78 @@ class _NodeHistoryScreenState extends ConsumerState<NodeHistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     final l10n = context.l10n;
-    final theme = Theme.of(context);
-    return Scaffold(
+    return CleanPageScaffold(
       key: const ValueKey('history-screen'),
-      backgroundColor: OrbitColors.background,
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: l10n.actionBack,
-          icon: const OrbitIcon(OrbitGlyph.back),
-          onPressed: () => Navigator.of(context).maybePop(),
-        ),
-        title: Text(
-          widget.name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-      ),
-      body: SafeArea(
-        top: false,
-        child: FutureBuilder<List<OrbitOp>>(
-          future: _future,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: OrbitLoadingBlock());
-            }
-            if (snapshot.hasError) {
-              return OrbitEmptyState(
-                glyph: OrbitGlyph.alert,
-                title: l10n.historyLoadFailedTitle,
-                body: l10n.searchFailedBody,
-                primaryLabel: l10n.actionTryAgain,
-                onPrimary: () => setState(() {
-                  _future =
-                      ref.read(vaultServiceProvider).nodeHistory(widget.nodeId);
-                }),
-              );
-            }
-            final ops = [...?snapshot.data].reversed.toList();
-            if (ops.isEmpty) {
-              return OrbitEmptyState(
-                glyph: OrbitGlyph.history,
-                title: l10n.historyEmptyTitle,
-                body: l10n.historyEmptyBody,
-              );
-            }
-            return ListView.separated(
-              padding: const EdgeInsets.fromLTRB(
-                OrbitSpacing.two,
-                OrbitSpacing.three,
-                OrbitSpacing.two,
-                OrbitSpacing.six,
-              ),
-              itemCount: ops.length,
-              separatorBuilder: (context, index) =>
-                  const OrbitRowDivider(indent: 56),
-              itemBuilder: (context, index) {
-                final op = ops[index];
-                return Padding(
-                  key: ValueKey('history-op-$index'),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: OrbitSpacing.two,
-                    vertical: OrbitSpacing.three - 2,
-                  ),
-                  child: Row(
-                    children: [
-                      IconBadge(
-                        glyph: historyOpIcon(op.kind),
-                        color: OrbitColors.accent,
-                        size: 36,
-                      ),
-                      const SizedBox(width: OrbitSpacing.three),
-                      Expanded(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              historyOpLabel(op, l10n),
-                              style: theme.textTheme.titleSmall,
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              formatFullDate(
-                                op.clock.physicalMillis,
-                                l10n: l10n,
-                              ),
-                              style: theme.textTheme.bodySmall,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
+      title: widget.name,
+      body: FutureBuilder<List<OrbitOp>>(
+        future: _future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(
+              child: OrbitLoadingBlock(key: ValueKey('history-loading')),
             );
-          },
-        ),
+          }
+          if (snapshot.hasError) {
+            return CleanEmptyCard(
+              key: const ValueKey('history-error'),
+              glyph: OrbitGlyph.alert,
+              iconColor: OrbitColors.danger,
+              title: l10n.historyLoadFailedTitle,
+              body: l10n.searchFailedBody,
+              primaryLabel: l10n.actionTryAgain,
+              onPrimary: () => setState(() {
+                _future =
+                    ref.read(vaultServiceProvider).nodeHistory(widget.nodeId);
+              }),
+            );
+          }
+          final ops = snapshot.data ?? const <OrbitOp>[];
+          if (ops.isEmpty) {
+            return CleanEmptyCard(
+              key: const ValueKey('history-empty'),
+              glyph: OrbitGlyph.history,
+              title: l10n.historyEmptyTitle,
+              body: l10n.historyEmptyBody,
+            );
+          }
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              final inset = cleanContentInset(constraints.maxWidth);
+              return CustomScrollView(
+                key: const ValueKey('history-content'),
+                slivers: [
+                  CleanSliverList(
+                    padding: EdgeInsets.fromLTRB(
+                      OrbitSpacing.page + inset,
+                      4,
+                      OrbitSpacing.page + inset,
+                      36,
+                    ),
+                    dividerIndent: 52,
+                    itemCount: ops.length,
+                    itemBuilder: (context, index) {
+                      final op = ops[ops.length - 1 - index];
+                      return CleanRow(
+                        key: ValueKey(
+                          'history-op-${op.clock.physicalMillis}-${op.clock.counter}-${op.clock.deviceId}',
+                        ),
+                        glyph: historyOpIcon(op.kind),
+                        title: historyOpLabel(op, l10n),
+                        subtitle: formatFullDate(
+                          op.clock.physicalMillis,
+                          l10n: l10n,
+                        ),
+                        showChevron: false,
+                      );
+                    },
+                  ),
+                ],
+              );
+            },
+          );
+        },
       ),
     );
   }

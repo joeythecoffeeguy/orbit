@@ -77,6 +77,10 @@ class Nodes extends Table {
   /// of scanning every row and calling lower(name).
   TextColumn get ext => text().withDefault(const Constant(''))();
 
+  /// Category index kept for schema v7 compatibility with 0.33 vaults:
+  /// `-1` for folders, or [FileCategory.index] for files.
+  IntColumn get category => integer().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -171,6 +175,11 @@ class Jobs extends Table {
   IntColumn get nextRunAt => integer()();
   IntColumn get createdAt => integer()();
   IntColumn get updatedAt => integer()();
+
+  /// Schema v7 compatibility columns for 0.33 vaults, populated from the
+  /// JSON payload on writes.
+  IntColumn get priority => integer().nullable()();
+  IntColumn get staging => integer().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -532,7 +541,7 @@ class OrbitDatabase extends _$OrbitDatabase {
   }
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -542,6 +551,9 @@ class OrbitDatabase extends _$OrbitDatabase {
             await customStatement(statement);
           }
           for (final statement in _partialIndexStatements) {
+            await customStatement(statement);
+          }
+          for (final statement in _performanceIndexStatements) {
             await customStatement(statement);
           }
         },
@@ -577,8 +589,34 @@ class OrbitDatabase extends _$OrbitDatabase {
             await m.createTable(recentSearchEntries);
             await m.createTable(playbackPositions);
           }
+          if (from < 7) {
+            if (!await _tableHasColumn('nodes', 'category')) {
+              await m.addColumn(nodes, nodes.category);
+            }
+            if (!await _tableHasColumn('jobs', 'priority')) {
+              await m.addColumn(jobs, jobs.priority);
+            }
+            if (!await _tableHasColumn('jobs', 'staging')) {
+              await m.addColumn(jobs, jobs.staging);
+            }
+            await _backfillNodeCategories();
+            await _backfillJobColumns();
+          }
+        },
+        beforeOpen: (details) async {
+          for (final statement in _performanceIndexStatements) {
+            await customStatement(statement);
+          }
         },
       );
+
+  Future<bool> _tableHasColumn(String table, String column) async {
+    final rows = await customSelect('PRAGMA table_info($table)').get();
+    for (final row in rows) {
+      if (row.read<String>('name') == column) return true;
+    }
+    return false;
+  }
 
   Future<List<NodeRow>> childrenOf(String? parentId) {
     final filter = parentId == null ? 'parent_id IS NULL' : 'parent_id = ?';
@@ -1408,6 +1446,19 @@ class OrbitDatabase extends _$OrbitDatabase {
   Future<void> saveVersion(FileVersion version, List<PartRef> refs) =>
       _saveVersionRows(version, refs);
 
+  /// Saves [node] and its [version] with [refs] in one transaction so watchers
+  /// fire once.
+  Future<void> saveNodeAndVersion(
+    OrbitNode node,
+    FileVersion version,
+    List<PartRef> refs,
+  ) {
+    return transaction(() async {
+      await saveNode(node);
+      await _saveVersionRows(version, refs);
+    });
+  }
+
   Future<void> _saveVersionRows(
     FileVersion version,
     List<PartRef> refs, {
@@ -1727,6 +1778,46 @@ class OrbitDatabase extends _$OrbitDatabase {
   Future<NodeRow?> nodeById(String id) =>
       (select(nodes)..where((table) => table.id.equals(id))).getSingleOrNull();
 
+  /// Ancestor rows for [parentIds], fetched iteratively in batches of 500
+  /// until each chain reaches the root or a missing parent. Cycles terminate
+  /// because ids already in the result are not fetched again.
+  Future<Map<String, NodeRow>> ancestorNodesFor(
+    Iterable<String?> parentIds,
+  ) async {
+    final result = <String, NodeRow>{};
+    var pending = <String>{
+      for (final id in parentIds)
+        if (id != null) id,
+    };
+    while (pending.isNotEmpty) {
+      final batch = [
+        for (final id in pending)
+          if (!result.containsKey(id)) id,
+      ];
+      if (batch.isEmpty) break;
+      for (var start = 0; start < batch.length; start += _inClauseBatchSize) {
+        final end = start + _inClauseBatchSize < batch.length
+            ? start + _inClauseBatchSize
+            : batch.length;
+        final chunk = batch.sublist(start, end);
+        final rows =
+            await (select(nodes)..where((table) => table.id.isIn(chunk))).get();
+        for (final row in rows) {
+          result[row.id] = row;
+        }
+      }
+      final next = <String>{};
+      for (final id in batch) {
+        final parentId = result[id]?.parentId;
+        if (parentId != null && !result.containsKey(parentId)) {
+          next.add(parentId);
+        }
+      }
+      pending = next;
+    }
+    return result;
+  }
+
   Future<OrbitNode?> orbitNodeById(String id) async {
     final row = await nodeById(id);
     return row == null ? null : _toNode(row);
@@ -1810,12 +1901,70 @@ class OrbitDatabase extends _$OrbitDatabase {
   }
 
   /// Persists a transfer job. Its state column holds [JobState.index].
-  Future<void> saveJob(JobRow job) => into(jobs).insertOnConflictUpdate(job);
+  Future<void> saveJob(JobRow job) =>
+      into(jobs).insertOnConflictUpdate(_normalizeJobRow(job));
 
-  Future<void> updateJob(JobRow job) => into(jobs).insertOnConflictUpdate(job);
+  Future<void> updateJob(JobRow job) =>
+      into(jobs).insertOnConflictUpdate(_normalizeJobRow(job));
 
   Future<void> deleteJob(String id) =>
       (delete(jobs)..where((row) => row.id.equals(id))).go();
+
+  Future<void> _backfillNodeCategories() async {
+    await customStatement(
+      'UPDATE nodes SET category = -1 WHERE kind = 0 AND category IS NULL',
+    );
+    Future<void> updateCategory(
+      FileCategory category,
+      Set<String> extensions,
+    ) async {
+      final list = extensions.toList()..sort();
+      final placeholders = List.filled(list.length, '?').join(', ');
+      await customStatement(
+        'UPDATE nodes SET category = ? '
+        'WHERE kind != 0 AND category IS NULL AND ext IN ($placeholders)',
+        [category.index, ...list],
+      );
+    }
+
+    await updateCategory(FileCategory.images, photoExtensions);
+    await updateCategory(FileCategory.videos, videoExtensions);
+    await updateCategory(FileCategory.audio, audioExtensions);
+    await updateCategory(FileCategory.documents, documentExtensions);
+    await customStatement(
+      'UPDATE nodes SET category = ? WHERE kind != 0 AND category IS NULL',
+      [FileCategory.other.index],
+    );
+  }
+
+  Future<void> _backfillJobColumns() async {
+    while (true) {
+      final rows = await customSelect(
+        'SELECT id, payload, priority, staging FROM jobs '
+        'WHERE priority IS NULL OR staging IS NULL '
+        'ORDER BY id ASC LIMIT $_inClauseBatchSize',
+        readsFrom: {jobs},
+      ).get();
+      if (rows.isEmpty) break;
+      await batch((b) {
+        for (final row in rows) {
+          final parsed = _jobColumnsFromPayload(row.read<String>('payload'));
+          b.update(
+            jobs,
+            JobsCompanion(
+              priority: Value(
+                row.readNullable<int>('priority') ?? parsed.priority,
+              ),
+              staging: Value(
+                row.readNullable<int>('staging') ?? parsed.staging,
+              ),
+            ),
+            where: (table) => table.id.equals(row.read<String>('id')),
+          );
+        }
+      });
+    }
+  }
 
   Future<void> _backfillNodeExtensions() async {
     final rows = await select(nodes).get();
@@ -1936,6 +2085,21 @@ class OrbitDatabase extends _$OrbitDatabase {
   Stream<Set<String>> watchHiddenIds() => select(hiddenNodes)
       .watch()
       .map((rows) => {for (final row in rows) row.nodeId});
+
+  /// Live nodes currently hidden from the library, ordered by kind and name.
+  Stream<List<NodeRow>> watchHiddenNodes() {
+    final query = select(nodes).join([
+      innerJoin(hiddenNodes, hiddenNodes.nodeId.equalsExp(nodes.id)),
+    ])
+      ..where(nodes.deletedPhysical.isNull())
+      ..orderBy([
+        OrderingTerm.asc(nodes.kind),
+        OrderingTerm.asc(nodes.name),
+      ]);
+    return query.watch().map(
+          (rows) => [for (final row in rows) row.readTable(nodes)],
+        );
+  }
 
   Future<void> addRecentSearch(String query, int usedAt) async {
     final trimmed = query.trim();
@@ -2078,6 +2242,24 @@ class OrbitDatabase extends _$OrbitDatabase {
       });
     }
     return results;
+  }
+
+  /// Live nodes carrying [rawTag], normalized like stored tags and ordered by
+  /// lowercase name then id.
+  Future<List<NodeRow>> liveNodesByTag(String rawTag) async {
+    final tag = normalizeTag(rawTag);
+    if (tag.isEmpty) return const <NodeRow>[];
+    final query = select(nodes).join([
+      innerJoin(nodeTags, nodeTags.nodeId.equalsExp(nodes.id)),
+    ])
+      ..where(nodeTags.tag.equals(tag) & nodes.deletedPhysical.isNull());
+    final joined = await query.get();
+    final rows = [for (final row in joined) row.readTable(nodes)];
+    rows.sort((a, b) {
+      final byName = a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      return byName != 0 ? byName : a.id.compareTo(b.id);
+    });
+    return rows;
   }
 
   Future<void> saveBundleEntry(BundleEntryRow entry) =>
@@ -2279,22 +2461,49 @@ class OrbitDatabase extends _$OrbitDatabase {
   }
 }
 
-NodesCompanion _nodeCompanion(OrbitNode node) => NodesCompanion.insert(
-      id: node.id,
-      parentId: Value(node.parentId),
-      name: node.name,
-      kind: node.kind.index,
-      createdPhysical: node.createdClock.physicalMillis,
-      createdCounter: node.createdClock.counter,
-      createdDevice: node.createdClock.deviceId,
-      updatedPhysical: node.updatedClock.physicalMillis,
-      updatedCounter: node.updatedClock.counter,
-      updatedDevice: node.updatedClock.deviceId,
-      deletedPhysical: Value(node.deletedClock?.physicalMillis),
-      deletedCounter: Value(node.deletedClock?.counter),
-      deletedDevice: Value(node.deletedClock?.deviceId),
-      ext: Value(indexedExtensionFor(node.name, node.kind.index)),
-    );
+NodesCompanion _nodeCompanion(OrbitNode node) {
+  final ext = indexedExtensionFor(node.name, node.kind.index);
+  return NodesCompanion.insert(
+    id: node.id,
+    parentId: Value(node.parentId),
+    name: node.name,
+    kind: node.kind.index,
+    createdPhysical: node.createdClock.physicalMillis,
+    createdCounter: node.createdClock.counter,
+    createdDevice: node.createdClock.deviceId,
+    updatedPhysical: node.updatedClock.physicalMillis,
+    updatedCounter: node.updatedClock.counter,
+    updatedDevice: node.updatedClock.deviceId,
+    deletedPhysical: Value(node.deletedClock?.physicalMillis),
+    deletedCounter: Value(node.deletedClock?.counter),
+    deletedDevice: Value(node.deletedClock?.deviceId),
+    ext: Value(ext),
+    category: Value(categoryIndexForNode(ext, node.kind.index)),
+  );
+}
+
+({int priority, int staging}) _jobColumnsFromPayload(String payload) {
+  try {
+    final decoded = jsonDecode(payload);
+    if (decoded is! Map) return (priority: 0, staging: 0);
+    final rawPriority = decoded['priority'];
+    final priority = rawPriority is int ? rawPriority : 0;
+    final rawStaging = decoded['staging'];
+    final staging = rawStaging == true ? 1 : 0;
+    return (priority: priority, staging: staging);
+  } on FormatException {
+    return (priority: 0, staging: 0);
+  }
+}
+
+JobRow _normalizeJobRow(JobRow job) {
+  if (job.priority != null && job.staging != null) return job;
+  final parsed = _jobColumnsFromPayload(job.payload);
+  return job.copyWith(
+    priority: Value(job.priority ?? parsed.priority),
+    staging: Value(job.staging ?? parsed.staging),
+  );
+}
 
 FileVersionsCompanion _versionCompanion(FileVersion version) =>
     FileVersionsCompanion.insert(
@@ -2452,6 +2661,30 @@ const _partialIndexStatements = <String>[
       'WHERE deleted_physical IS NOT NULL',
 ];
 
+const _performanceIndexStatements = <String>[
+  'CREATE INDEX IF NOT EXISTS nodes_live_kind_ext_updated ON nodes '
+      '(kind, ext, updated_physical DESC, updated_counter DESC, '
+      'updated_device DESC, id ASC) WHERE deleted_physical IS NULL',
+  'CREATE INDEX IF NOT EXISTS file_versions_node_created_size '
+      'ON file_versions (node_id, created_physical DESC, '
+      'created_counter DESC, created_device DESC, size)',
+  'CREATE INDEX IF NOT EXISTS nodes_live_kind_cat_updated ON nodes '
+      '(kind, category, updated_physical DESC, updated_counter DESC, '
+      'updated_device DESC, id ASC) WHERE deleted_physical IS NULL',
+  'CREATE INDEX IF NOT EXISTS nodes_live_kind_updated ON nodes '
+      '(kind, updated_physical DESC, updated_counter DESC, '
+      'updated_device DESC, id ASC) WHERE deleted_physical IS NULL',
+  'CREATE INDEX IF NOT EXISTS nodes_deleted_physical ON nodes '
+      '(deleted_physical, id) WHERE deleted_physical IS NOT NULL',
+  'CREATE INDEX IF NOT EXISTS jobs_claim_order ON jobs '
+      '(state, staging, priority DESC, created_at ASC, id ASC)',
+  'CREATE INDEX IF NOT EXISTS file_versions_dedup_hash ON file_versions '
+      "(dedup_hash) WHERE dedup_hash != ''",
+  'CREATE INDEX IF NOT EXISTS parts_remote_file_id ON parts (remote_file_id)',
+  'CREATE INDEX IF NOT EXISTS bundle_entries_bundle_id ON bundle_entries '
+      '(bundle_id)',
+];
+
 final _databaseKeyHexPattern = RegExp(r'^[0-9a-f]+$');
 
 void _checkDatabaseKeyHex(String databaseKeyHex) {
@@ -2495,6 +2728,7 @@ DatabaseSetup _keySetup(String databaseKeyHex) {
     // 16 MiB so library and recent scans stay warm across watch emissions.
     db.execute('PRAGMA busy_timeout = 5000');
     db.execute('PRAGMA journal_mode = WAL');
+    db.execute('PRAGMA synchronous = NORMAL');
     db.execute('PRAGMA temp_store = MEMORY');
     db.execute('PRAGMA cache_size = -16000');
   };
