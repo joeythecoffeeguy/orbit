@@ -3842,4 +3842,131 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get changes059 => 'मीडिया और संगीत में बैनर, नीचे की पट्टी और खोज, डिस्कवर व लाइब्रेरी पेज\nसंगीत के हर पेज पर अभी चल रहा गाना पट्टी के ऊपर रहता है';
+
+  @override
+  String get storageAdd => 'स्टोरेज जोड़ें';
+
+  @override
+  String get storageNetwork => 'नेटवर्क';
+
+  @override
+  String get storageCloud => 'क्लाउड';
+
+  @override
+  String get storageConnected => 'जुड़े हुए';
+
+  @override
+  String get storageNote => 'आपके साइन-इन इसी फ़ोन पर, Orbit की एन्क्रिप्टेड सेटिंग्स में रहते हैं और केवल अपने स्टोरेज को भेजे जाते हैं। Orbit फ़ाइलें केवल पढ़ता है; उन्हें कभी बदलता या हटाता नहीं।';
+
+  @override
+  String get storageSmb => 'SMB शेयर';
+
+  @override
+  String get storageWebdav => 'WebDAV / Alist';
+
+  @override
+  String get storageSynology => 'Synology NAS';
+
+  @override
+  String get storageName => 'नाम (वैकल्पिक)';
+
+  @override
+  String get storageAddress => 'पता, जैसे https://nas.example:5006/dav';
+
+  @override
+  String get storageNasAddress => 'पता, जैसे https://nas.example:5001';
+
+  @override
+  String get storageHost => 'कंप्यूटर या NAS का पता';
+
+  @override
+  String get storageShare => 'शेयर का नाम';
+
+  @override
+  String get storageDomain => 'डोमेन (वैकल्पिक)';
+
+  @override
+  String get storageInsecure => 'स्व-हस्ताक्षरित प्रमाणपत्र की अनुमति दें';
+
+  @override
+  String get storageInsecureNote => 'केवल आपके अपने नेटवर्क के NAS के लिए।';
+
+  @override
+  String get storageClientId => 'क्लाइंट ID';
+
+  @override
+  String get storageClientSecret => 'क्लाइंट सीक्रेट';
+
+  @override
+  String get storageAppKey => 'ऐप कुंजी';
+
+  @override
+  String get storageKeyGoogle => 'Google साइन-इन के लिए Google Cloud प्रोजेक्ट की कुंजी चाहिए: Desktop app प्रकार का OAuth क्लाइंट, Drive API चालू के साथ। इसे एक बार दर्ज किया जाता है।';
+
+  @override
+  String get storageKeyOnedrive => 'OneDrive साइन-इन के लिए Microsoft Entra में पंजीकृत ऐप की क्लाइंट ID चाहिए, जिसमें पब्लिक क्लाइंट फ़्लो की अनुमति हो। इसे एक बार दर्ज किया जाता है।';
+
+  @override
+  String get storageKeyDropbox => 'Dropbox साइन-इन के लिए Dropbox App Console में बने ऐप की कुंजी चाहिए। इसे एक बार दर्ज किया जाता है।';
+
+  @override
+  String get storageSignIn => 'साइन इन करें';
+
+  @override
+  String get storageOpenPage => 'साइन-इन पेज खोलें';
+
+  @override
+  String get storageCode => 'Dropbox का कोड';
+
+  @override
+  String storageDeviceCode(String code) {
+    return 'साइन-इन पेज पर यह कोड लिखें: $code';
+  }
+
+  @override
+  String get storageWaiting => 'आपके साइन-इन पूरा करने की प्रतीक्षा…';
+
+  @override
+  String get storageAddFolder => 'यह फ़ोल्डर जोड़ें';
+
+  @override
+  String get storageAddAs => 'इस फ़ोल्डर को इस रूप में जोड़ें';
+
+  @override
+  String storageAdded(String name) {
+    return '$name जोड़ा गया। Orbit इसे अभी पढ़ रहा है।';
+  }
+
+  @override
+  String get storageEmptyFolder => 'इस फ़ोल्डर में कुछ नहीं है।';
+
+  @override
+  String storageFolderCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'लाइब्रेरी में $count फ़ोल्डर',
+      one: 'लाइब्रेरी में 1 फ़ोल्डर',
+      zero: 'अभी कोई फ़ोल्डर नहीं जोड़ा गया',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storageOffline => 'स्टोरेज तक नहीं पहुँचा जा सका। पता और अपना कनेक्शन जाँचें।';
+
+  @override
+  String get storageDenied => 'साइन-इन स्वीकार नहीं हुआ।';
+
+  @override
+  String get storageNotFound => 'वह फ़ोल्डर या फ़ाइल वहाँ नहीं है।';
+
+  @override
+  String get storageNeedsKey => 'पहले साइन-इन कुंजी जोड़ें।';
+
+  @override
+  String get storageExpired => 'साइन-इन समाप्त हो गया। स्टोरेज फिर से जोड़ें।';
+
+  @override
+  String get changes060 => 'स्टोरेज: SMB शेयर, WebDAV या Alist, Synology NAS, Dropbox, OneDrive या Google Drive जोड़ें\nस्टोरेज के फ़ोल्डर फ़िल्मों, सीरीज़ या संगीत के रूप में जोड़ें';
 }

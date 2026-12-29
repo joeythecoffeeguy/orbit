@@ -13,3 +13,13 @@
 
 # libtorrent4j is called from native code by name.
 -keep class org.libtorrent4j.** { *; }
+
+# smbj finds its packet handlers and ciphers by name, and mentions desktop
+# classes Android does not have.
+-keep class com.hierynomus.** { *; }
+-keep class net.engio.mbassy.** { *; }
+-keep class org.bouncycastle.** { *; }
+-dontwarn javax.el.**
+-dontwarn org.ietf.jgss.**
+-dontwarn org.slf4j.**
+-dontwarn javax.naming.**

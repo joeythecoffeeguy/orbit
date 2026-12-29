@@ -22,6 +22,11 @@ String _typeOf(String name) {
     'webm' => 'video/webm',
     'avi' => 'video/x-msvideo',
     'ts' || 'm2ts' => 'video/mp2t',
+    'mp3' => 'audio/mpeg',
+    'flac' => 'audio/flac',
+    'm4a' || 'aac' => 'audio/mp4',
+    'ogg' || 'opus' => 'audio/ogg',
+    'wav' => 'audio/wav',
     _ => 'application/octet-stream',
   };
 }

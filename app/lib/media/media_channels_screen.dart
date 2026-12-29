@@ -6,9 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/l10n.dart';
 import '../ui/orbit_feedback.dart';
 import '../music/music_theme.dart';
+import '../music/music_widgets.dart';
 import 'channel_source.dart';
 import 'media_models.dart';
 import 'media_providers.dart';
+import 'media_storage_screen.dart';
 import 'media_widgets.dart';
 
 /// The sources in use, and a picker for joined channels and groups.
@@ -135,6 +137,18 @@ class _MediaChannelsScreenState extends ConsumerState<MediaChannelsScreen> {
     return MediaSheetScaffold(
       title: l10n.mediaChannels,
       busy: library.busy,
+      actions: [
+        MusicRoundButton(
+          key: const ValueKey('channels-storage'),
+          icon: Icons.cloud_rounded,
+          tooltip: l10n.storageTitle,
+          onPressed: () => unawaited(
+            Navigator.of(context).push(
+              mediaRoute<void>(const MediaStorageScreen()),
+            ),
+          ),
+        ),
+      ],
       child: FutureBuilder<List<MediaChat>>(
         future: _chats,
         builder: (context, snapshot) => ListView(

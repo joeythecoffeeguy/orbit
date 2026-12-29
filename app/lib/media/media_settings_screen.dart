@@ -19,6 +19,7 @@ import 'media_server_screens.dart';
 import 'media_simkl_screen.dart';
 import 'media_trakt_screen.dart';
 import 'media_usenet_screen.dart';
+import 'media_storage_screen.dart';
 import 'media_widgets.dart';
 import 'watch_party.dart';
 
@@ -77,6 +78,7 @@ class MediaSettingsScreen extends ConsumerWidget {
     final servers = ref.watch(mediaServersProvider).servers.length;
     final debrid = ref.watch(debridProvider).kind;
     final usenet = ref.watch(usenetProvider);
+    final storage = ref.watch(mediaStorageProvider);
     final torrents = ref.watch(torrentPlayProvider);
     final party = ref.watch(watchPartyProvider);
     final notices = ref.watch(episodeNoticesProvider);
@@ -140,6 +142,15 @@ class MediaSettingsScreen extends ConsumerWidget {
                 title: l10n.debridTitle,
                 value: debrid?.label ?? l10n.debridNotSet,
                 onTap: () => open(const MediaDebridScreen()),
+              ),
+              MediaRow(
+                key: const ValueKey('settings-storage'),
+                icon: Icons.cloud_rounded,
+                title: l10n.storageTitle,
+                value: storage.accounts.isEmpty
+                    ? l10n.debridNotSet
+                    : '${storage.accounts.length}',
+                onTap: () => open(const MediaStorageScreen()),
               ),
               MediaRow(
                 key: const ValueKey('settings-usenet'),
@@ -263,6 +274,7 @@ class MediaChangesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final changes = [
+      ('0.60.0', l10n.changes060),
       ('0.59.0', l10n.changes059),
       ('0.58.0', l10n.changes058),
       ('0.57.0', l10n.changes057),

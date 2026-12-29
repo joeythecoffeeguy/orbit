@@ -7134,6 +7134,234 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Media and Music have a banner, a bottom bar and Search, Discover and Library pages\nNow playing sits above the bar on every Music page'**
   String get changes059;
+
+  /// No description provided for @storageAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add storage'**
+  String get storageAdd;
+
+  /// No description provided for @storageNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Network'**
+  String get storageNetwork;
+
+  /// No description provided for @storageCloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud'**
+  String get storageCloud;
+
+  /// No description provided for @storageConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get storageConnected;
+
+  /// No description provided for @storageNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sign-ins stay on this phone, in Orbit\'s encrypted settings, and go only to the storage they belong to. Orbit only reads files; it never changes or deletes them.'**
+  String get storageNote;
+
+  /// No description provided for @storageSmb.
+  ///
+  /// In en, this message translates to:
+  /// **'SMB share'**
+  String get storageSmb;
+
+  /// No description provided for @storageWebdav.
+  ///
+  /// In en, this message translates to:
+  /// **'WebDAV / Alist'**
+  String get storageWebdav;
+
+  /// No description provided for @storageSynology.
+  ///
+  /// In en, this message translates to:
+  /// **'Synology NAS'**
+  String get storageSynology;
+
+  /// No description provided for @storageName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (optional)'**
+  String get storageName;
+
+  /// No description provided for @storageAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address, such as https://nas.example:5006/dav'**
+  String get storageAddress;
+
+  /// No description provided for @storageNasAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address, such as https://nas.example:5001'**
+  String get storageNasAddress;
+
+  /// No description provided for @storageHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Computer or NAS address'**
+  String get storageHost;
+
+  /// No description provided for @storageShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share name'**
+  String get storageShare;
+
+  /// No description provided for @storageDomain.
+  ///
+  /// In en, this message translates to:
+  /// **'Domain (optional)'**
+  String get storageDomain;
+
+  /// No description provided for @storageInsecure.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow a self-signed certificate'**
+  String get storageInsecure;
+
+  /// No description provided for @storageInsecureNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Only for a NAS on your own network.'**
+  String get storageInsecureNote;
+
+  /// No description provided for @storageClientId.
+  ///
+  /// In en, this message translates to:
+  /// **'Client ID'**
+  String get storageClientId;
+
+  /// No description provided for @storageClientSecret.
+  ///
+  /// In en, this message translates to:
+  /// **'Client secret'**
+  String get storageClientSecret;
+
+  /// No description provided for @storageAppKey.
+  ///
+  /// In en, this message translates to:
+  /// **'App key'**
+  String get storageAppKey;
+
+  /// No description provided for @storageKeyGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in needs a key from a Google Cloud project: an OAuth client of type Desktop app, with the Drive API turned on. It is entered once.'**
+  String get storageKeyGoogle;
+
+  /// No description provided for @storageKeyOnedrive.
+  ///
+  /// In en, this message translates to:
+  /// **'OneDrive sign-in needs the client ID of an app registered in Microsoft Entra, with public client flows allowed. It is entered once.'**
+  String get storageKeyOnedrive;
+
+  /// No description provided for @storageKeyDropbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Dropbox sign-in needs the app key of an app made in the Dropbox App Console. It is entered once.'**
+  String get storageKeyDropbox;
+
+  /// No description provided for @storageSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get storageSignIn;
+
+  /// No description provided for @storageOpenPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Open sign-in page'**
+  String get storageOpenPage;
+
+  /// No description provided for @storageCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code from Dropbox'**
+  String get storageCode;
+
+  /// No description provided for @storageDeviceCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Type this code on the sign-in page: {code}'**
+  String storageDeviceCode(String code);
+
+  /// No description provided for @storageWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for you to finish signing in…'**
+  String get storageWaiting;
+
+  /// No description provided for @storageAddFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Add this folder'**
+  String get storageAddFolder;
+
+  /// No description provided for @storageAddAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Add this folder as'**
+  String get storageAddAs;
+
+  /// No description provided for @storageAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was added. Orbit is reading it now.'**
+  String storageAdded(String name);
+
+  /// No description provided for @storageEmptyFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in this folder.'**
+  String get storageEmptyFolder;
+
+  /// No description provided for @storageFolderCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No folders added yet} =1{1 folder in the library} other{{count} folders in the library}}'**
+  String storageFolderCount(int count);
+
+  /// No description provided for @storageOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the storage. Check the address and your connection.'**
+  String get storageOffline;
+
+  /// No description provided for @storageDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in was not accepted.'**
+  String get storageDenied;
+
+  /// No description provided for @storageNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'That folder or file is not there.'**
+  String get storageNotFound;
+
+  /// No description provided for @storageNeedsKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the sign-in key first.'**
+  String get storageNeedsKey;
+
+  /// No description provided for @storageExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in ran out. Connect the storage again.'**
+  String get storageExpired;
+
+  /// No description provided for @changes060.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage: connect an SMB share, WebDAV or Alist, a Synology NAS, Dropbox, OneDrive or Google Drive\nAdd folders from a storage as Movies, Series or Music'**
+  String get changes060;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

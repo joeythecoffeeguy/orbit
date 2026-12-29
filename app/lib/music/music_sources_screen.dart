@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/l10n.dart';
 import '../media/channel_source.dart';
 import '../media/media_providers.dart';
+import '../media/media_storage_screen.dart';
+import '../media/media_widgets.dart' show mediaRoute;
 import '../ui/orbit_feedback.dart';
 import '../ui/tokens.dart';
 import 'music_models.dart';
@@ -77,7 +79,21 @@ class _MusicSourcesScreenState extends ConsumerState<MusicSourcesScreen> {
     final text = Theme.of(context).textTheme;
     final added = {for (final c in library.channels) c.chatId};
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.musicSources)),
+      appBar: AppBar(
+        title: Text(l10n.musicSources),
+        actions: [
+          IconButton(
+            key: const ValueKey('music-storage'),
+            tooltip: l10n.storageTitle,
+            icon: const Icon(Icons.cloud_rounded),
+            onPressed: () => unawaited(
+              Navigator.of(context).push(
+                mediaRoute<void>(const MediaStorageScreen()),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: FutureBuilder<List<MediaChat>>(
         future: _chats,
         builder: (context, snapshot) => ListView(

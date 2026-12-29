@@ -3842,4 +3842,131 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get changes059 => 'Media y Música tienen un banner, una barra inferior y páginas de Buscar, Descubrir y Biblioteca\nLa reproducción actual queda sobre la barra en todas las páginas de Música';
+
+  @override
+  String get storageAdd => 'Añadir almacenamiento';
+
+  @override
+  String get storageNetwork => 'Red';
+
+  @override
+  String get storageCloud => 'Nube';
+
+  @override
+  String get storageConnected => 'Conectados';
+
+  @override
+  String get storageNote => 'Tus inicios de sesión se quedan en este teléfono, en los ajustes cifrados de Orbit, y solo van al almacenamiento al que pertenecen. Orbit solo lee archivos; nunca los cambia ni los borra.';
+
+  @override
+  String get storageSmb => 'Recurso SMB';
+
+  @override
+  String get storageWebdav => 'WebDAV / Alist';
+
+  @override
+  String get storageSynology => 'Synology NAS';
+
+  @override
+  String get storageName => 'Nombre (opcional)';
+
+  @override
+  String get storageAddress => 'Dirección, como https://nas.example:5006/dav';
+
+  @override
+  String get storageNasAddress => 'Dirección, como https://nas.example:5001';
+
+  @override
+  String get storageHost => 'Dirección del ordenador o NAS';
+
+  @override
+  String get storageShare => 'Nombre del recurso';
+
+  @override
+  String get storageDomain => 'Dominio (opcional)';
+
+  @override
+  String get storageInsecure => 'Permitir un certificado autofirmado';
+
+  @override
+  String get storageInsecureNote => 'Solo para un NAS en tu propia red.';
+
+  @override
+  String get storageClientId => 'ID de cliente';
+
+  @override
+  String get storageClientSecret => 'Secreto de cliente';
+
+  @override
+  String get storageAppKey => 'Clave de la app';
+
+  @override
+  String get storageKeyGoogle => 'El inicio de sesión de Google necesita una clave de un proyecto de Google Cloud: un cliente OAuth de tipo Aplicación de escritorio, con la API de Drive activada. Se introduce una vez.';
+
+  @override
+  String get storageKeyOnedrive => 'El inicio de sesión de OneDrive necesita el ID de cliente de una app registrada en Microsoft Entra, con los flujos de cliente público permitidos. Se introduce una vez.';
+
+  @override
+  String get storageKeyDropbox => 'El inicio de sesión de Dropbox necesita la clave de una app creada en la App Console de Dropbox. Se introduce una vez.';
+
+  @override
+  String get storageSignIn => 'Iniciar sesión';
+
+  @override
+  String get storageOpenPage => 'Abrir la página de inicio de sesión';
+
+  @override
+  String get storageCode => 'Código de Dropbox';
+
+  @override
+  String storageDeviceCode(String code) {
+    return 'Escribe este código en la página de inicio de sesión: $code';
+  }
+
+  @override
+  String get storageWaiting => 'Esperando a que termines de iniciar sesión…';
+
+  @override
+  String get storageAddFolder => 'Añadir esta carpeta';
+
+  @override
+  String get storageAddAs => 'Añadir esta carpeta como';
+
+  @override
+  String storageAdded(String name) {
+    return 'Se añadió $name. Orbit la está leyendo.';
+  }
+
+  @override
+  String get storageEmptyFolder => 'No hay nada en esta carpeta.';
+
+  @override
+  String storageFolderCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count carpetas en la biblioteca',
+      one: '1 carpeta en la biblioteca',
+      zero: 'Aún no hay carpetas añadidas',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storageOffline => 'No se pudo llegar al almacenamiento. Revisa la dirección y tu conexión.';
+
+  @override
+  String get storageDenied => 'No se aceptó el inicio de sesión.';
+
+  @override
+  String get storageNotFound => 'Esa carpeta o archivo no está.';
+
+  @override
+  String get storageNeedsKey => 'Añade primero la clave de inicio de sesión.';
+
+  @override
+  String get storageExpired => 'El inicio de sesión caducó. Conecta el almacenamiento de nuevo.';
+
+  @override
+  String get changes060 => 'Almacenamiento: conecta un recurso SMB, WebDAV o Alist, un Synology NAS, Dropbox, OneDrive o Google Drive\nAñade carpetas de un almacenamiento como Películas, Series o Música';
 }

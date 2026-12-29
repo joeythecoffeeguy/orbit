@@ -251,6 +251,11 @@ class MainActivity : FlutterActivity() {
             flutterEngine.dartExecutor.binaryMessenger,
             "orbit/torrent",
         ).setMethodCallHandler { call, result -> torrents.handle(call, result) }
+        val shares = SmbBridge()
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "orbit/smb",
+        ).setMethodCallHandler { call, result -> shares.handle(call, result) }
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "orbit/notify",

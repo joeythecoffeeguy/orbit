@@ -319,7 +319,7 @@ void main() {
         find.byKey(ValueKey('settings-$key')),
         200,
       );
-      if (key == 'usenet') expect(find.text('Not set up'), findsNWidgets(2));
+      if (key == 'usenet') expect(find.text('Not set up'), findsNWidgets(3));
     }
     final playback = find.byKey(const ValueKey('settings-playback'));
     await tester.scrollUntilVisible(playback, 200);

@@ -221,3 +221,21 @@ loopback-only guard are unchanged.
 
 The provider password and indexer key live only in the encrypted settings
 table. No indexer, provider or tracker is bundled.
+
+## Storage (0.60)
+
+A person can connect their own storage beside Telegram's channels: an SMB
+share, WebDAV (which Alist and Nextcloud speak), a Synology NAS, Dropbox,
+OneDrive or Google Drive. A folder of a storage is added as Movies, Series
+or Music and then behaves as a channel does: `CombinedSource` sends channel
+ids at or above `storageChatBase` to `MediaStorage` and everything else to
+Telegram. Files are read in ranges and handed to the player through the
+loopback range server, so nothing is downloaded first.
+
+- Addresses, passwords and tokens are kept only in the encrypted settings
+  table and sent only to the storage they belong to. Access is read-only.
+- Cloud sign-in uses each service's public-client flow (Google: loopback
+  redirect with PKCE; OneDrive: device code; Dropbox: PKCE with a pasted
+  code). No sign-in key is bundled; a person enters their own once.
+- SMB goes through smbj on the Android side; the others are plain HTTPS
+  written in Dart.

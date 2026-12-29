@@ -3842,4 +3842,131 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get changes059 => 'Media and Music have a banner, a bottom bar and Search, Discover and Library pages\nNow playing sits above the bar on every Music page';
+
+  @override
+  String get storageAdd => 'Add storage';
+
+  @override
+  String get storageNetwork => 'Network';
+
+  @override
+  String get storageCloud => 'Cloud';
+
+  @override
+  String get storageConnected => 'Connected';
+
+  @override
+  String get storageNote => 'Your sign-ins stay on this phone, in Orbit\'s encrypted settings, and go only to the storage they belong to. Orbit only reads files; it never changes or deletes them.';
+
+  @override
+  String get storageSmb => 'SMB share';
+
+  @override
+  String get storageWebdav => 'WebDAV / Alist';
+
+  @override
+  String get storageSynology => 'Synology NAS';
+
+  @override
+  String get storageName => 'Name (optional)';
+
+  @override
+  String get storageAddress => 'Address, such as https://nas.example:5006/dav';
+
+  @override
+  String get storageNasAddress => 'Address, such as https://nas.example:5001';
+
+  @override
+  String get storageHost => 'Computer or NAS address';
+
+  @override
+  String get storageShare => 'Share name';
+
+  @override
+  String get storageDomain => 'Domain (optional)';
+
+  @override
+  String get storageInsecure => 'Allow a self-signed certificate';
+
+  @override
+  String get storageInsecureNote => 'Only for a NAS on your own network.';
+
+  @override
+  String get storageClientId => 'Client ID';
+
+  @override
+  String get storageClientSecret => 'Client secret';
+
+  @override
+  String get storageAppKey => 'App key';
+
+  @override
+  String get storageKeyGoogle => 'Google sign-in needs a key from a Google Cloud project: an OAuth client of type Desktop app, with the Drive API turned on. It is entered once.';
+
+  @override
+  String get storageKeyOnedrive => 'OneDrive sign-in needs the client ID of an app registered in Microsoft Entra, with public client flows allowed. It is entered once.';
+
+  @override
+  String get storageKeyDropbox => 'Dropbox sign-in needs the app key of an app made in the Dropbox App Console. It is entered once.';
+
+  @override
+  String get storageSignIn => 'Sign in';
+
+  @override
+  String get storageOpenPage => 'Open sign-in page';
+
+  @override
+  String get storageCode => 'Code from Dropbox';
+
+  @override
+  String storageDeviceCode(String code) {
+    return 'Type this code on the sign-in page: $code';
+  }
+
+  @override
+  String get storageWaiting => 'Waiting for you to finish signing in…';
+
+  @override
+  String get storageAddFolder => 'Add this folder';
+
+  @override
+  String get storageAddAs => 'Add this folder as';
+
+  @override
+  String storageAdded(String name) {
+    return '$name was added. Orbit is reading it now.';
+  }
+
+  @override
+  String get storageEmptyFolder => 'Nothing in this folder.';
+
+  @override
+  String storageFolderCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count folders in the library',
+      one: '1 folder in the library',
+      zero: 'No folders added yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storageOffline => 'Could not reach the storage. Check the address and your connection.';
+
+  @override
+  String get storageDenied => 'The sign-in was not accepted.';
+
+  @override
+  String get storageNotFound => 'That folder or file is not there.';
+
+  @override
+  String get storageNeedsKey => 'Add the sign-in key first.';
+
+  @override
+  String get storageExpired => 'The sign-in ran out. Connect the storage again.';
+
+  @override
+  String get changes060 => 'Storage: connect an SMB share, WebDAV or Alist, a Synology NAS, Dropbox, OneDrive or Google Drive\nAdd folders from a storage as Movies, Series or Music';
 }

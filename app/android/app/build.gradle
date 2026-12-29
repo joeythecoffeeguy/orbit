@@ -116,6 +116,8 @@ dependencies {
     // engine reports itself unavailable.
     implementation "org.libtorrent4j:libtorrent4j:2.1.0-39"
     implementation "org.libtorrent4j:libtorrent4j-android-arm64:2.1.0-39"
+    // Reads Windows and NAS shares for Media's storage.
+    implementation "com.hierynomus:smbj:0.13.0"
 }
 
 flutter {

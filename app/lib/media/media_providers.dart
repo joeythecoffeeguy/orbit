@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'storage.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -25,8 +28,22 @@ import 'media_library.dart';
 /// Null when the vault is local: there is no Telegram account to read from.
 final mediaChannelSourceProvider = Provider<MediaChannelSource?>((ref) {
   final gateway = ref.watch(telegramGatewayProvider);
-  return gateway is TdlibGateway ? TdlibMediaSource(gateway.router) : null;
+  return gateway is TdlibGateway
+      ? CombinedSource(
+          TdlibMediaSource(gateway.router),
+          ref.watch(mediaStorageProvider),
+        )
+      : null;
 });
+
+/// The storages a person connected: a NAS, a share or a cloud drive.
+final mediaStorageProvider = ChangeNotifierProvider<MediaStorage>(
+  (ref) {
+    final storage = MediaStorage(db: ref.watch(databaseProvider));
+    unawaited(storage.load());
+    return storage;
+  },
+);
 
 final mediaLibraryProvider = ChangeNotifierProvider<MediaLibrary>((ref) {
   final source = ref.watch(mediaChannelSourceProvider);
