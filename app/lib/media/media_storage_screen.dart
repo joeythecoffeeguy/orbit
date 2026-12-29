@@ -13,7 +13,9 @@ import 'storage.dart';
 
 /// Sign-in keys built into this app, used when the person saved none.
 /// They identify the app to the service and are not secrets.
-const _builtInKeys = <String, String>{};
+const _builtInKeys = <String, String>{
+  'dropbox.client': 'kydbxjf6x2nfsm8',
+};
 
 /// Kinds shown in the list but not open yet: their sign-in is waiting on
 /// the app being registered with the service.
@@ -197,7 +199,7 @@ class _StorageConnectScreenState extends ConsumerState<StorageConnectScreen> {
         if (!mounted) return;
         String key(String name) {
           final saved = storage.key(name);
-          return saved.isNotEmpty ? saved : _builtInKeys[name] ?? '';
+          return _builtInKeys[name] ?? saved;
         }
 
         _client.text = key('${_kind.name}.client');
@@ -261,7 +263,11 @@ class _StorageConnectScreenState extends ConsumerState<StorageConnectScreen> {
     );
   }
 
+  /// Whether the app brings its own key for this kind, so none is asked.
+  bool get _keyBuiltIn => _builtInKeys.containsKey('${_kind.name}.client');
+
   Future<void> _saveKeys() async {
+    if (_keyBuiltIn) return;
     final storage = ref.read(mediaStorageProvider);
     await storage.setKey('${_kind.name}.client', _client.text);
     if (_kind == StorageKind.gdrive) {
@@ -367,7 +373,7 @@ class _StorageConnectScreenState extends ConsumerState<StorageConnectScreen> {
             note: switch (_kind) {
               StorageKind.gdrive => l10n.storageKeyGoogle,
               StorageKind.onedrive => l10n.storageKeyOnedrive,
-              StorageKind.dropbox => l10n.storageKeyDropbox,
+              StorageKind.dropbox when !_keyBuiltIn => l10n.storageKeyDropbox,
               _ => l10n.storageNote,
             },
             children: [
@@ -408,7 +414,7 @@ class _StorageConnectScreenState extends ConsumerState<StorageConnectScreen> {
                       value: _insecure,
                       onChanged: (on) => setState(() => _insecure = on),
                     ),
-                  if (cloud)
+                  if (cloud && !_keyBuiltIn)
                     field(
                       'storage-client',
                       _client,

@@ -548,6 +548,39 @@ void main() {
       expect(storage.accounts, isEmpty);
     });
 
+    testWidgets('Dropbox asks for no key and opens its sign-in page',
+        (tester) async {
+      final opened = <Uri>[];
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            databaseProvider.overrideWithValue(db),
+            mediaStorageProvider.overrideWith((ref) => open()),
+            mediaOpenUrlProvider.overrideWithValue(
+              (url) async => opened.add(url),
+            ),
+          ],
+          child: const MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: MediaTheme(
+              child: StorageConnectScreen(kind: StorageKind.dropbox),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('storage-client')), findsNothing);
+      expect(find.byKey(const ValueKey('storage-code')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('storage-connect')));
+      await tester.pumpAndSettle();
+      expect(opened.single.host, 'www.dropbox.com');
+      expect(opened.single.queryParameters['client_id'], isNotEmpty);
+      expect(opened.single.queryParameters['token_access_type'], 'offline');
+      // The code Dropbox shows is pasted here next.
+      expect(find.byKey(const ValueKey('storage-code')), findsOneWidget);
+    });
+
     testWidgets('a folder is browsed to and added as Series', (tester) async {
       tester.view.physicalSize = const Size(420, 1400);
       tester.view.devicePixelRatio = 1;
