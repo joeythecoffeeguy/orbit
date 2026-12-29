@@ -14,7 +14,10 @@ import 'music_widgets.dart';
 
 /// Home: a mix of the whole library, today's mix and what was played last.
 class MusicHomeTab extends ConsumerWidget {
-  const MusicHomeTab({super.key});
+  const MusicHomeTab({super.key, this.header});
+
+  /// Shown above everything else, scrolling with it.
+  final Widget? header;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -27,7 +30,9 @@ class MusicHomeTab extends ConsumerWidget {
     final recent = library.recentlyPlayed;
     if (daily.isEmpty) {
       return ListView(
+        padding: EdgeInsets.zero,
         children: [
+          if (header != null) header!,
           Padding(
             padding: const EdgeInsets.all(32),
             child: Text(
@@ -41,6 +46,7 @@ class MusicHomeTab extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: miniPlayerRoom),
       children: [
+        if (header != null) header!,
         SizedBox(
           height: 224,
           child: Padding(

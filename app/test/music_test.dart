@@ -1196,9 +1196,11 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('tab-media')));
     await tester.pumpAndSettle();
-    // Music is the last pill; it may be scrolled out of view.
-    await tester.ensureVisible(find.byKey(const ValueKey('media-music')));
-    await tester.tap(find.byKey(const ValueKey('media-music')));
+    // Music lives in the side menu.
+    await tester.tap(find.byKey(const ValueKey('media-menu')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('drawer-music')));
+    await tester.tap(find.byKey(const ValueKey('drawer-music')));
     await tester.pumpAndSettle();
 
     // Nothing yet: add the channel.
@@ -1213,6 +1215,8 @@ void main() {
     // Home opens first, with today's mix; nothing was played yet.
     expect(find.byKey(const ValueKey('music-daily-mix')), findsOneWidget);
     expect(find.byKey(const ValueKey('music-recent-0')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('music-nav-library')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('music-tab-songs')));
     await tester.pumpAndSettle();
 

@@ -1231,3 +1231,486 @@ class MediaChoice extends StatelessWidget {
     );
   }
 }
+
+/// One place in [MediaFloatingNav].
+class MediaNavItem {
+  const MediaNavItem({
+    required this.id,
+    required this.icon,
+    required this.label,
+    this.avatar,
+  });
+
+  final String id;
+  final IconData icon;
+  final String label;
+
+  /// A letter drawn in a coloured circle in place of the icon.
+  final String? avatar;
+}
+
+/// How much room pages leave at the bottom for [MediaFloatingNav].
+const mediaNavRoom = 104.0;
+
+/// The pill of sections floating over the bottom of a page.
+class MediaFloatingNav extends StatelessWidget {
+  const MediaFloatingNav({
+    super.key,
+    required this.items,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final List<MediaNavItem> items;
+  final String? selected;
+  final void Function(String id) onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHigh.withOpacity(0.96),
+                borderRadius: BorderRadius.circular(34),
+                border: Border.all(color: scheme.outlineVariant),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Colors.black54,
+                    blurRadius: 24,
+                    offset: Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(5),
+                child: Row(
+                  children: [
+                    for (final item in items)
+                      Expanded(
+                        child: _NavButton(
+                          key: ValueKey(item.id),
+                          item: item,
+                          selected: item.id == selected,
+                          onTap: () => onTap(item.id),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavButton extends StatelessWidget {
+  const _NavButton({
+    super.key,
+    required this.item,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final MediaNavItem item;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final color = selected ? scheme.onSurface : scheme.onSurfaceVariant;
+    final avatar = item.avatar;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: item.label,
+      excludeSemantics: true,
+      child: Material(
+        color:
+            selected ? scheme.onSurface.withOpacity(0.14) : Colors.transparent,
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            height: 56,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (avatar != null)
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        colors: [scheme.primary, scheme.tertiary],
+                      ),
+                    ),
+                    child: SizedBox.square(
+                      dimension: 24,
+                      child: Center(
+                        child: Text(
+                          avatar,
+                          style: roundedSans(12, FontWeight.w800)
+                              .copyWith(color: scheme.onPrimary),
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  Icon(item.icon, size: 24, color: color),
+                const SizedBox(height: 2),
+                Text(
+                  item.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style:
+                      roundedSans(11, FontWeight.w600).copyWith(color: color),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A boxed label with a small arrow that opens a list of choices.
+class MediaDrop extends StatelessWidget {
+  const MediaDrop({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.icon = Icons.keyboard_arrow_down_rounded,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: Material(
+        color: scheme.surfaceContainerHigh,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: scheme.outlineVariant),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 9, 8, 9),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  style: roundedSans(14, FontWeight.w600)
+                      .copyWith(color: scheme.onSurface),
+                ),
+                const SizedBox(width: 4),
+                Icon(icon, size: 20, color: scheme.onSurfaceVariant),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A bottom sheet of choices with the current one ticked. Completes with
+/// the choice, or null when the sheet is dismissed.
+Future<T?> showMediaChoice<T>(
+  BuildContext context, {
+  required String title,
+  required List<(T, String)> options,
+  required T selected,
+}) {
+  final theme = Theme.of(context);
+  final scheme = theme.colorScheme;
+  return showModalBottomSheet<T>(
+    context: context,
+    backgroundColor: scheme.surfaceContainerHigh,
+    showDragHandle: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+    ),
+    builder: (sheet) => Theme(
+      data: theme,
+      child: SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(10, 0, 10, 12),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+              child: Text(
+                title,
+                style: roundedSans(19, FontWeight.w700)
+                    .copyWith(color: scheme.onSurface),
+              ),
+            ),
+            Divider(height: 1, color: scheme.outlineVariant),
+            const SizedBox(height: 6),
+            for (final (index, (value, label)) in options.indexed)
+              Material(
+                key: ValueKey('choice-$index'),
+                color: value == selected
+                    ? scheme.onSurface.withOpacity(0.1)
+                    : Colors.transparent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => Navigator.of(sheet).pop(value),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 15,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            label,
+                            style: roundedSans(
+                              16,
+                              value == selected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ).copyWith(color: scheme.onSurface),
+                          ),
+                        ),
+                        if (value == selected)
+                          Icon(Icons.check_rounded, color: scheme.onSurface),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// What one page of [MediaHero] shows.
+class MediaHeroItem {
+  const MediaHeroItem({
+    required this.art,
+    required this.tag,
+    required this.title,
+    required this.meta,
+    required this.onPlay,
+    required this.secondIcon,
+    required this.secondLabel,
+    required this.onSecond,
+    this.detail = '',
+    this.onOpen,
+  });
+
+  final Widget art;
+  final String tag;
+  final String title;
+  final String meta;
+  final String detail;
+  final VoidCallback onPlay;
+  final IconData secondIcon;
+  final String secondLabel;
+  final VoidCallback onSecond;
+  final VoidCallback? onOpen;
+}
+
+/// The banner at the top of a home page: artwork fading into the page,
+/// a large title, two buttons, and dots for the other pages.
+class MediaHero extends StatefulWidget {
+  const MediaHero({
+    super.key,
+    required this.items,
+    required this.playLabel,
+    this.height = 470,
+  });
+
+  final List<MediaHeroItem> items;
+  final String playLabel;
+  final double height;
+
+  @override
+  State<MediaHero> createState() => _MediaHeroState();
+}
+
+class _MediaHeroState extends State<MediaHero> {
+  final _pages = PageController();
+  var _page = 0;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final count = widget.items.length;
+    final page = _page.clamp(0, count - 1);
+    return SizedBox(
+      height: widget.height,
+      child: Stack(
+        children: [
+          PageView.builder(
+            controller: _pages,
+            itemCount: count,
+            onPageChanged: (page) => setState(() => _page = page),
+            itemBuilder: (context, index) {
+              final item = widget.items[index];
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  item.art,
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.black.withOpacity(0.35),
+                          Colors.transparent,
+                          scheme.surface.withOpacity(0.85),
+                          scheme.surface,
+                        ],
+                        stops: const [0, 0.3, 0.8, 1],
+                      ),
+                    ),
+                  ),
+                  Material(
+                    type: MaterialType.transparency,
+                    child: InkWell(onTap: item.onOpen),
+                  ),
+                  Positioned(
+                    left: 24,
+                    right: 24,
+                    bottom: 30,
+                    child: Column(
+                      children: [
+                        Text(
+                          item.tag.toUpperCase(),
+                          textAlign: TextAlign.center,
+                          style: roundedSans(11, FontWeight.w700, spacing: 1.6)
+                              .copyWith(color: scheme.primary),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          item.title.toUpperCase(),
+                          key: ValueKey('hero-title-$index'),
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: roundedSans(
+                            item.title.length > 18 ? 30 : 40,
+                            FontWeight.w800,
+                            height: 1,
+                            spacing: 1.2,
+                          ).copyWith(color: scheme.onSurface),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          item.meta,
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: roundedSans(15, FontWeight.w600)
+                              .copyWith(color: scheme.onSurface),
+                        ),
+                        if (item.detail.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            item.detail,
+                            textAlign: TextAlign.center,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: roundedSans(13, FontWeight.w600)
+                                .copyWith(color: scheme.onSurfaceVariant),
+                          ),
+                        ],
+                        const SizedBox(height: 14),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Flexible(
+                              child: MediaPill(
+                                key: ValueKey('hero-play-$index'),
+                                icon: Icons.play_arrow_rounded,
+                                label: widget.playLabel,
+                                accent: true,
+                                height: 46,
+                                onPressed: item.onPlay,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Flexible(
+                              child: MediaPill(
+                                key: ValueKey('hero-second-$index'),
+                                icon: item.secondIcon,
+                                label: item.secondLabel,
+                                height: 46,
+                                onPressed: item.onSecond,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+          if (count > 1)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 8,
+              child: IgnorePointer(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    for (var dot = 0; dot < count; dot++)
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
+                        width: dot == page ? 24 : 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                          color: dot == page
+                              ? scheme.onSurface
+                              : scheme.onSurface.withOpacity(0.35),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

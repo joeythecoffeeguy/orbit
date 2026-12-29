@@ -2930,7 +2930,13 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String musicSongCount(int count) {
-    return '$count गाने';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count गाने',
+      one: '1 गाना',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -3785,4 +3791,55 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get changes058 => 'टोरेंट बिना डेब्रिड खाते के सीधे चलते हैं\nअपने प्रदाता और इंडेक्सर के साथ Usenet प्लेबैक';
+
+  @override
+  String get navSearch => 'खोजें';
+
+  @override
+  String get navMe => 'मैं';
+
+  @override
+  String get heroNew => 'आपके चैनलों में नया';
+
+  @override
+  String get discoverTrending => 'ट्रेंडिंग';
+
+  @override
+  String get discoverPopular => 'लोकप्रिय';
+
+  @override
+  String get discoverEverything => 'सब कुछ';
+
+  @override
+  String get discoverOwned => 'आपके चैनलों में';
+
+  @override
+  String get discoverShow => 'दिखाएँ';
+
+  @override
+  String get discoverList => 'सूची';
+
+  @override
+  String get discoverFrom => 'स्रोत';
+
+  @override
+  String get discoverDimmed => 'धुंधले शीर्षक आपके चैनलों में नहीं हैं।';
+
+  @override
+  String get sortNewest => 'नए पहले';
+
+  @override
+  String get sortName => 'A से Z';
+
+  @override
+  String get sortBy => 'क्रम';
+
+  @override
+  String get heroAlbum => 'एल्बम';
+
+  @override
+  String get heroNewMusic => 'आपके संगीत में नया';
+
+  @override
+  String get changes059 => 'मीडिया और संगीत में बैनर, नीचे की पट्टी और खोज, डिस्कवर व लाइब्रेरी पेज\nसंगीत के हर पेज पर अभी चल रहा गाना पट्टी के ऊपर रहता है';
 }

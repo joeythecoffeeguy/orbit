@@ -459,6 +459,8 @@ void main() {
     await tester.pumpAndSettle();
 
     // The watchlist's movie has a release day in the fake TMDB.
+    await tester.tap(find.byKey(const ValueKey('media-nav-library')));
+    await tester.pumpAndSettle();
     final calendar = find.byKey(const ValueKey('media-calendar'));
     await tester.ensureVisible(calendar);
     await tester.tap(calendar);
@@ -473,6 +475,8 @@ void main() {
     await tester.pumpAndSettle();
 
     // Discover has nothing to list until an add-on brings lists.
+    await tester.tap(find.byKey(const ValueKey('media-nav-search')));
+    await tester.pumpAndSettle();
     final discover = find.byKey(const ValueKey('media-discover'));
     await tester.ensureVisible(discover);
     await tester.tap(discover);
@@ -481,13 +485,10 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    // Collections open from the foot of the page.
+    // Collections open from the top of the Library page.
+    await tester.tap(find.byKey(const ValueKey('media-nav-library')));
+    await tester.pumpAndSettle();
     final collections = find.byKey(const ValueKey('media-collections'));
-    await tester.scrollUntilVisible(
-      collections,
-      300,
-      scrollable: find.byType(Scrollable).last,
-    );
     await tester.tap(collections);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('collection-search')), findsOneWidget);
@@ -552,9 +553,12 @@ void main() {
     // Home shows the rows; a title the library lacks is marked.
     expect(find.text('The Salt Road'), findsWidgets);
     expect(find.text('Not added'), findsWidgets);
-    expect(find.byKey(const ValueKey('media-tab-watchlist')), findsNothing);
+    expect(find.byKey(const ValueKey('media-hero')), findsOneWidget);
 
-    // The Movies tab lists only what is owned.
+    // The Library page's Movies tab lists only what is owned.
+    await tester.tap(find.byKey(const ValueKey('media-nav-library')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('media-tab-watchlist')), findsNothing);
     await tester.tap(find.byKey(const ValueKey('media-tab-movies')));
     await tester.pumpAndSettle();
     expect(find.text('The Salt Road'), findsOneWidget);
@@ -569,6 +573,9 @@ void main() {
     expect(library.inWatchlist('movie:1'), isTrue);
     await tester.pageBack();
     await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('media-tab-watchlist')),
+    );
     await tester.tap(find.byKey(const ValueKey('media-tab-watchlist')));
     await tester.pumpAndSettle();
     expect(find.text('The Salt Road'), findsOneWidget);

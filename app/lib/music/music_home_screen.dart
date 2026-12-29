@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/l10n.dart';
+import '../media/media_widgets.dart';
+import 'music_accounts_screen.dart';
 import 'music_home_tab.dart';
 import 'music_library.dart';
 import 'music_list_screen.dart';
@@ -61,196 +63,321 @@ class _LibraryState extends ConsumerState<_Library> {
     );
   }
 
+  void _go(String id) {
+    switch (id) {
+      case 'music-tab-home':
+        setState(() {
+          _searching = false;
+          _query.clear();
+          _tab = _Tab.home;
+        });
+      case 'music-search-toggle':
+        setState(() {
+          _searching = !_searching;
+          if (!_searching) _query.clear();
+          // Search looks through the songs.
+          if (_tab == _Tab.home || _tab == _Tab.playlists) _tab = _Tab.songs;
+        });
+      case 'music-nav-library':
+        setState(() {
+          _searching = false;
+          _query.clear();
+          if (_tab == _Tab.home || _tab == _Tab.playlists) _tab = _Tab.songs;
+        });
+      case 'music-tab-playlists':
+        setState(() {
+          _searching = false;
+          _query.clear();
+          _tab = _Tab.playlists;
+        });
+      default:
+        _open(const MusicAccountsScreen());
+    }
+  }
+
+  /// Back on the left, add sources on the right.
+  Widget _topButtons() {
+    final l10n = context.l10n;
+    return Row(
+      children: [
+        MusicRoundButton(
+          key: const ValueKey('music-back'),
+          icon: Icons.arrow_back_rounded,
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        const Spacer(),
+        MusicRoundButton(
+          key: const ValueKey('music-sources'),
+          icon: Icons.add_rounded,
+          tooltip: l10n.musicSources,
+          onPressed: () => _open(const MusicSourcesScreen()),
+        ),
+      ],
+    );
+  }
+
+  /// The newest albums, as the banner over Home.
+  Widget _hero(MusicLibrary library) {
+    final l10n = context.l10n;
+    final player = ref.read(musicPlayerProvider);
+    int newest(Album album) =>
+        album.tracks.fold(0, (latest, t) => t.date > latest ? t.date : latest);
+    final albums = [
+      for (final album in library.albums)
+        if (album.name.isNotEmpty) album,
+    ]..sort((a, b) => newest(b) - newest(a));
+    final top = MediaQuery.paddingOf(context).top;
+    if (albums.isEmpty) {
+      return Padding(
+        padding: EdgeInsets.fromLTRB(14, top + 6, 14, 0),
+        child: _topButtons(),
+      );
+    }
+    return Stack(
+      children: [
+        MediaHero(
+          key: const ValueKey('music-hero'),
+          playLabel: l10n.musicPlay,
+          height: 430 + top,
+          items: [
+            for (final album in albums.take(5))
+              MediaHeroItem(
+                art: FittedBox(
+                  fit: BoxFit.cover,
+                  clipBehavior: Clip.hardEdge,
+                  child: SizedBox.square(
+                    dimension: 320,
+                    child: MusicCover(cover: album.cover, radius: 0),
+                  ),
+                ),
+                tag: l10n.heroNewMusic,
+                title: album.name,
+                meta: [
+                  l10n.heroAlbum,
+                  if (album.artist.isNotEmpty) album.artist,
+                  if (album.year != null) '${album.year}',
+                ].join(' · '),
+                detail: l10n.musicSongCount(album.tracks.length),
+                onOpen: () => _open(
+                  MusicListScreen(
+                    title: album.name,
+                    subtitle: album.artist,
+                    tracks: album.tracks,
+                    cover: album.cover,
+                  ),
+                ),
+                onPlay: () => player.playAll(album.tracks),
+                secondIcon: Icons.shuffle_rounded,
+                secondLabel: l10n.musicShuffle,
+                onSecond: () => player.playAll(album.tracks, shuffled: true),
+              ),
+          ],
+        ),
+        Positioned(left: 14, right: 14, top: top + 6, child: _topButtons()),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final library = ref.watch(musicLibraryProvider);
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final labels = {
-      _Tab.home: l10n.musicHome,
+    final home = _tab == _Tab.home && !_searching;
+    final shelves = {
       _Tab.songs: l10n.musicSongs,
       _Tab.albums: l10n.musicAlbums,
       _Tab.artists: l10n.musicArtists,
-      _Tab.playlists: l10n.musicPlaylists,
       _Tab.liked: l10n.musicLiked,
     };
-    final header = Color.alphaBlend(
-      scheme.primaryContainer.withOpacity(0.4),
-      scheme.surface,
-    );
+    final hasMusic = library.channels.isNotEmpty;
     return Scaffold(
-      backgroundColor: header,
+      backgroundColor: scheme.surface,
+      extendBody: true,
       body: Stack(
         children: [
-          Column(
-            children: [
-              SafeArea(
-                bottom: false,
-                child: Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(6, 6, 14, 0),
-                      child: Row(
-                        children: [
-                          IconButton(
-                            tooltip: MaterialLocalizations.of(context)
-                                .backButtonTooltip,
-                            icon: const Icon(Icons.arrow_back_rounded),
-                            onPressed: () => Navigator.of(context).maybePop(),
+          Padding(
+            // Lists end above the bar floating over the bottom.
+            padding: const EdgeInsets.only(bottom: 70),
+            child: Column(
+              children: [
+                if (!home)
+                  SafeArea(
+                    bottom: false,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
+                          child: _topButtons(),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+                          child: Text(
+                            _searching
+                                ? l10n.navSearch
+                                : _tab == _Tab.playlists
+                                    ? l10n.musicPlaylists
+                                    : l10n.tabLibrary,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: roundedSans(40, FontWeight.w800)
+                                .copyWith(color: scheme.onSurface),
                           ),
-                          Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.only(left: 8),
-                              child: Text(
-                                l10n.musicTitle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: roundedSans(
-                                  40,
-                                  FontWeight.w800,
-                                  spacing: 1,
-                                ).copyWith(color: scheme.primary),
-                              ),
+                        ),
+                        if (hasMusic && _tab != _Tab.playlists)
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                            child: Row(
+                              children: [
+                                for (final entry in shelves.entries)
+                                  MusicPillTab(
+                                    key: ValueKey(
+                                      'music-tab-${entry.key.name}',
+                                    ),
+                                    label: entry.value,
+                                    selected: _tab == entry.key,
+                                    onTap: () =>
+                                        setState(() => _tab = entry.key),
+                                  ),
+                              ],
                             ),
                           ),
-                          if (library.channels.isNotEmpty)
-                            MusicRoundButton(
-                              key: const ValueKey('music-search-toggle'),
-                              icon: _searching
-                                  ? Icons.close_rounded
-                                  : Icons.search_rounded,
-                              tooltip: l10n.musicSearch,
-                              onPressed: () => setState(() {
-                                _searching = !_searching;
-                                if (!_searching) _query.clear();
-                                // Search looks through the songs.
-                                if (_searching &&
-                                    (_tab == _Tab.home ||
-                                        _tab == _Tab.playlists)) {
-                                  _tab = _Tab.songs;
-                                }
-                              }),
+                      ],
+                    ),
+                  ),
+                if (library.busy) const LinearProgressIndicator(minHeight: 3),
+                if (library.tagsTotal > 0 && !home)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                    child: Row(
+                      children: [
+                        const SizedBox.square(
+                          dimension: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            l10n.musicReadingTags(
+                              library.tagsRead,
+                              library.tagsTotal,
                             ),
-                          MusicRoundButton(
-                            key: const ValueKey('music-sources'),
-                            icon: Icons.add_rounded,
-                            tooltip: l10n.musicSources,
-                            onPressed: () => _open(const MusicSourcesScreen()),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
                           ),
-                        ],
+                        ),
+                      ],
+                    ),
+                  ),
+                if (library.problem && !home)
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(l10n.mediaTelegramProblem),
+                  ),
+                if (_searching && hasMusic)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                    child: TextField(
+                      key: const ValueKey('music-search'),
+                      controller: _query,
+                      autofocus: true,
+                      // Wait for a pause in typing before searching.
+                      onChanged: (_) {
+                        _typing?.cancel();
+                        _typing = Timer(
+                          const Duration(milliseconds: 250),
+                          () {
+                            if (mounted) setState(() {});
+                          },
+                        );
+                      },
+                      decoration: InputDecoration(
+                        hintText: l10n.musicSearch,
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        filled: true,
+                        fillColor: scheme.surfaceContainerHigh,
+                        contentPadding: EdgeInsets.zero,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(18),
+                          borderSide: BorderSide(color: scheme.outlineVariant),
+                        ),
                       ),
                     ),
-                    if (library.channels.isNotEmpty)
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 4,
-                        ),
-                        child: Row(
-                          children: [
-                            for (final tab in _Tab.values)
-                              MusicPillTab(
-                                key: ValueKey('music-tab-${tab.name}'),
-                                label: labels[tab]!,
-                                selected: _tab == tab,
-                                onTap: () => setState(() => _tab = tab),
-                              ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: Material(
-                  color: scheme.surface,
-                  clipBehavior: Clip.antiAlias,
-                  shape: const RoundedRectangleBorder(
-                    borderRadius:
-                        BorderRadius.vertical(top: Radius.circular(34)),
                   ),
-                  child: Column(
-                    children: [
-                      if (library.busy)
-                        const LinearProgressIndicator(minHeight: 3),
-                      if (library.tagsTotal > 0)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                          child: Row(
-                            children: [
-                              const SizedBox.square(
-                                dimension: 14,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  l10n.musicReadingTags(
-                                    library.tagsRead,
-                                    library.tagsTotal,
-                                  ),
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: scheme.onSurfaceVariant,
-                                  ),
+                Expanded(
+                  child: !hasMusic
+                      ? Column(
+                          children: [
+                            if (home)
+                              SafeArea(
+                                bottom: false,
+                                child: Padding(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(14, 6, 14, 0),
+                                  child: _topButtons(),
                                 ),
                               ),
-                            ],
+                            Expanded(child: _empty(context)),
+                          ],
+                        )
+                      : MediaQuery.removePadding(
+                          context: context,
+                          removeTop: true,
+                          child: RefreshIndicator(
+                            onRefresh: library.refresh,
+                            child: _content(library),
                           ),
                         ),
-                      if (library.problem)
-                        Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Text(l10n.mediaTelegramProblem),
-                        ),
-                      if (_searching && library.channels.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                          child: TextField(
-                            key: const ValueKey('music-search'),
-                            controller: _query,
-                            autofocus: true,
-                            // Wait for a pause in typing before searching.
-                            onChanged: (_) {
-                              _typing?.cancel();
-                              _typing = Timer(
-                                const Duration(milliseconds: 250),
-                                () {
-                                  if (mounted) setState(() {});
-                                },
-                              );
-                            },
-                            decoration: InputDecoration(
-                              hintText: l10n.musicSearch,
-                              prefixIcon: const Icon(Icons.search_rounded),
-                              filled: true,
-                              fillColor: scheme.surfaceContainerHigh,
-                              contentPadding: EdgeInsets.zero,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(28),
-                                borderSide: BorderSide.none,
-                              ),
-                            ),
-                          ),
-                        ),
-                      Expanded(
-                        child: library.channels.isEmpty
-                            ? _empty(context)
-                            : RefreshIndicator(
-                                onRefresh: library.refresh,
-                                child: _content(library),
-                              ),
-                      ),
-                    ],
-                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
+          // The safe area here ends at the bar, so this sits right above it.
           const Positioned(left: 0, right: 0, bottom: 0, child: MiniPlayer()),
         ],
+      ),
+      // Notices at the foot of the page appear above the bar.
+      bottomNavigationBar: MediaFloatingNav(
+        selected: _searching
+            ? 'music-search-toggle'
+            : switch (_tab) {
+                _Tab.home => 'music-tab-home',
+                _Tab.playlists => 'music-tab-playlists',
+                _ => 'music-nav-library',
+              },
+        items: [
+          MediaNavItem(
+            id: 'music-tab-home',
+            icon: Icons.home_rounded,
+            label: l10n.musicHome,
+          ),
+          MediaNavItem(
+            id: 'music-search-toggle',
+            icon: Icons.search_rounded,
+            label: l10n.navSearch,
+          ),
+          MediaNavItem(
+            id: 'music-nav-library',
+            icon: Icons.library_music_rounded,
+            label: l10n.tabLibrary,
+          ),
+          MediaNavItem(
+            id: 'music-tab-playlists',
+            icon: Icons.queue_music_rounded,
+            label: l10n.musicPlaylists,
+          ),
+          MediaNavItem(
+            id: 'music-me',
+            icon: Icons.account_circle_rounded,
+            label: l10n.navMe,
+          ),
+        ],
+        onTap: _go,
       ),
     );
   }
@@ -292,7 +419,7 @@ class _LibraryState extends ConsumerState<_Library> {
     );
     switch (_tab) {
       case _Tab.home:
-        return const MusicHomeTab();
+        return MusicHomeTab(header: _hero(library));
       case _Tab.playlists:
         return const PlaylistsTab();
       case _Tab.songs || _Tab.liked:

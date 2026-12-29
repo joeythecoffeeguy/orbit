@@ -2930,7 +2930,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String musicSongCount(int count) {
-    return '$count canciones';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count canciones',
+      one: '1 canción',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -3785,4 +3791,55 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get changes058 => 'Los torrents se reproducen directamente, sin cuenta debrid\nReproducción de Usenet con tu propio proveedor e indexador';
+
+  @override
+  String get navSearch => 'Buscar';
+
+  @override
+  String get navMe => 'Yo';
+
+  @override
+  String get heroNew => 'Nuevo en tus canales';
+
+  @override
+  String get discoverTrending => 'Tendencias';
+
+  @override
+  String get discoverPopular => 'Populares';
+
+  @override
+  String get discoverEverything => 'Todo';
+
+  @override
+  String get discoverOwned => 'En tus canales';
+
+  @override
+  String get discoverShow => 'Mostrar';
+
+  @override
+  String get discoverList => 'Lista';
+
+  @override
+  String get discoverFrom => 'De';
+
+  @override
+  String get discoverDimmed => 'Los títulos atenuados no están en tus canales.';
+
+  @override
+  String get sortNewest => 'Más recientes primero';
+
+  @override
+  String get sortName => 'A a la Z';
+
+  @override
+  String get sortBy => 'Ordenar por';
+
+  @override
+  String get heroAlbum => 'Álbum';
+
+  @override
+  String get heroNewMusic => 'Nuevo en tu música';
+
+  @override
+  String get changes059 => 'Media y Música tienen un banner, una barra inferior y páginas de Buscar, Descubrir y Biblioteca\nLa reproducción actual queda sobre la barra en todas las páginas de Música';
 }

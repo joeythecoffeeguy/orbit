@@ -5404,7 +5404,7 @@ abstract class AppLocalizations {
   /// No description provided for @musicSongCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} songs'**
+  /// **'{count, plural, =1{1 song} other{{count} songs}}'**
   String musicSongCount(int count);
 
   /// No description provided for @musicSearch.
@@ -7032,6 +7032,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Torrents can play directly, without a debrid account\nUsenet playback with your own provider and indexer'**
   String get changes058;
+
+  /// No description provided for @navSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get navSearch;
+
+  /// No description provided for @navMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Me'**
+  String get navMe;
+
+  /// No description provided for @heroNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New in your channels'**
+  String get heroNew;
+
+  /// No description provided for @discoverTrending.
+  ///
+  /// In en, this message translates to:
+  /// **'Trending'**
+  String get discoverTrending;
+
+  /// No description provided for @discoverPopular.
+  ///
+  /// In en, this message translates to:
+  /// **'Popular'**
+  String get discoverPopular;
+
+  /// No description provided for @discoverEverything.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything'**
+  String get discoverEverything;
+
+  /// No description provided for @discoverOwned.
+  ///
+  /// In en, this message translates to:
+  /// **'In your channels'**
+  String get discoverOwned;
+
+  /// No description provided for @discoverShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get discoverShow;
+
+  /// No description provided for @discoverList.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get discoverList;
+
+  /// No description provided for @discoverFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get discoverFrom;
+
+  /// No description provided for @discoverDimmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Dimmed titles are not in your channels.'**
+  String get discoverDimmed;
+
+  /// No description provided for @sortNewest.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest first'**
+  String get sortNewest;
+
+  /// No description provided for @sortName.
+  ///
+  /// In en, this message translates to:
+  /// **'A to Z'**
+  String get sortName;
+
+  /// No description provided for @sortBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by'**
+  String get sortBy;
+
+  /// No description provided for @heroAlbum.
+  ///
+  /// In en, this message translates to:
+  /// **'Album'**
+  String get heroAlbum;
+
+  /// No description provided for @heroNewMusic.
+  ///
+  /// In en, this message translates to:
+  /// **'New in your music'**
+  String get heroNewMusic;
+
+  /// No description provided for @changes059.
+  ///
+  /// In en, this message translates to:
+  /// **'Media and Music have a banner, a bottom bar and Search, Discover and Library pages\nNow playing sits above the bar on every Music page'**
+  String get changes059;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

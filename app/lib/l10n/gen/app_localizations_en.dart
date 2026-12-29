@@ -2930,7 +2930,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String musicSongCount(int count) {
-    return '$count songs';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -3785,4 +3791,55 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get changes058 => 'Torrents can play directly, without a debrid account\nUsenet playback with your own provider and indexer';
+
+  @override
+  String get navSearch => 'Search';
+
+  @override
+  String get navMe => 'Me';
+
+  @override
+  String get heroNew => 'New in your channels';
+
+  @override
+  String get discoverTrending => 'Trending';
+
+  @override
+  String get discoverPopular => 'Popular';
+
+  @override
+  String get discoverEverything => 'Everything';
+
+  @override
+  String get discoverOwned => 'In your channels';
+
+  @override
+  String get discoverShow => 'Show';
+
+  @override
+  String get discoverList => 'List';
+
+  @override
+  String get discoverFrom => 'From';
+
+  @override
+  String get discoverDimmed => 'Dimmed titles are not in your channels.';
+
+  @override
+  String get sortNewest => 'Newest first';
+
+  @override
+  String get sortName => 'A to Z';
+
+  @override
+  String get sortBy => 'Sort by';
+
+  @override
+  String get heroAlbum => 'Album';
+
+  @override
+  String get heroNewMusic => 'New in your music';
+
+  @override
+  String get changes059 => 'Media and Music have a banner, a bottom bar and Search, Discover and Library pages\nNow playing sits above the bar on every Music page';
 }

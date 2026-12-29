@@ -272,7 +272,8 @@ class _AppShellState extends ConsumerState<AppShell> {
                   ),
                 ],
               ),
-        bottomNavigationBar: wide
+        // Media has its own bar; the menu button there leads back.
+        bottomNavigationBar: wide || (index == 3 && !transfersOpen)
             ? null
             : Padding(
                 padding: const EdgeInsets.fromLTRB(56, 4, 56, 12),
