@@ -132,6 +132,59 @@ class TmdbClient {
     return name.isEmpty ? null : (await find(kind, name)).firstOrNull;
   }
 
+  List<({int id, String name})> _named(Object? list) => [
+        for (final raw in list as List? ?? const [])
+          if (raw is Map && raw['id'] is int)
+            (id: raw['id'] as int, name: raw['name'] as String? ?? ''),
+      ];
+
+  /// Film series ("collections" on TMDB) matching [query].
+  Future<List<({int id, String name})>> searchCollections(String query) async =>
+      _named((await _get('search/collection', {'query': query}))['results']);
+
+  /// Studios and production companies matching [query].
+  Future<List<({int id, String name})>> searchCompanies(String query) async =>
+      _named((await _get('search/company', {'query': query}))['results']);
+
+  Future<List<({int id, String name})>> genres(MediaKind kind) async =>
+      _named((await _get('genre/${kind.name}/list'))['genres']);
+
+  /// The films of one series, in TMDB's order.
+  Future<List<TitleInfo>> collectionParts(int id) async => _titles(
+        {'results': (await _get('collection/$id'))['parts']},
+        MediaKind.movie,
+      );
+
+  /// The most popular titles of a studio or a genre.
+  Future<List<TitleInfo>> discover(
+    MediaKind kind, {
+    int? company,
+    int? genre,
+  }) async =>
+      _titles(
+        await _get('discover/${kind.name}', {
+          'sort_by': 'popularity.desc',
+          if (company != null) 'with_companies': '$company',
+          if (genre != null) 'with_genres': '$genre',
+        }),
+        kind,
+      );
+
+  /// The movies and shows of a public TMDB list.
+  Future<List<TitleInfo>> list(int id) async {
+    final items = (await _get('list/$id'))['items'] as List? ?? const [];
+    return [
+      for (final raw in items)
+        if (raw is Map)
+          ..._titles(
+            {
+              'results': [raw],
+            },
+            raw['media_type'] == 'tv' ? MediaKind.tv : MediaKind.movie,
+          ),
+    ];
+  }
+
   /// The movies and shows a person appeared in.
   Future<List<TitleInfo>> personTitles(int personId) async =>
       parsePersonTitles(await _get('person/$personId/combined_credits'));

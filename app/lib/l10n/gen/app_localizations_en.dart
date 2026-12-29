@@ -3208,4 +3208,64 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addonAutoPlay => 'Play the first stream straight away';
+
+  @override
+  String get collectionsTitle => 'Collections';
+
+  @override
+  String get collectionsEmpty => 'Rows you add here show on the Media page.';
+
+  @override
+  String get collectionAdd => 'Add a collection';
+
+  @override
+  String get collectionAddon => 'Add-on list';
+
+  @override
+  String get collectionSeries => 'Film series';
+
+  @override
+  String get collectionStudio => 'Studio';
+
+  @override
+  String get collectionGenre => 'Genre';
+
+  @override
+  String get collectionList => 'TMDB list';
+
+  @override
+  String get collectionListHint => 'List number or link';
+
+  @override
+  String get collectionMoveUp => 'Move up';
+
+  @override
+  String get profilesTitle => 'Profiles';
+
+  @override
+  String get profileMain => 'Main';
+
+  @override
+  String get profileAdd => 'Add a profile';
+
+  @override
+  String get profileRename => 'Rename';
+
+  @override
+  String get profileSetPin => 'Set a PIN (leave empty for none)';
+
+  @override
+  String get profilePin => 'Enter the PIN';
+
+  @override
+  String get profileWrongPin => 'That PIN is not right.';
+
+  @override
+  String get profileWatching => 'Watching now';
+
+  @override
+  String get profileLocked => 'PIN';
+
+  @override
+  String get profilesNote => 'Each profile has its own watched marks, watchlist and Continue watching. Simkl, Trakt and MDBList sync with the main profile only.';
 }

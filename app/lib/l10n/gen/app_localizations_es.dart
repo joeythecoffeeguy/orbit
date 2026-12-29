@@ -3208,4 +3208,64 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get addonAutoPlay => 'Reproducir la primera emisión al instante';
+
+  @override
+  String get collectionsTitle => 'Colecciones';
+
+  @override
+  String get collectionsEmpty => 'Las filas que añadas aquí aparecen en la página de Medios.';
+
+  @override
+  String get collectionAdd => 'Añadir una colección';
+
+  @override
+  String get collectionAddon => 'Lista de complemento';
+
+  @override
+  String get collectionSeries => 'Saga de películas';
+
+  @override
+  String get collectionStudio => 'Estudio';
+
+  @override
+  String get collectionGenre => 'Género';
+
+  @override
+  String get collectionList => 'Lista de TMDB';
+
+  @override
+  String get collectionListHint => 'Número o enlace de la lista';
+
+  @override
+  String get collectionMoveUp => 'Subir';
+
+  @override
+  String get profilesTitle => 'Perfiles';
+
+  @override
+  String get profileMain => 'Principal';
+
+  @override
+  String get profileAdd => 'Añadir un perfil';
+
+  @override
+  String get profileRename => 'Cambiar nombre';
+
+  @override
+  String get profileSetPin => 'Poner un PIN (vacío para ninguno)';
+
+  @override
+  String get profilePin => 'Introduce el PIN';
+
+  @override
+  String get profileWrongPin => 'Ese PIN no es correcto.';
+
+  @override
+  String get profileWatching => 'Viendo ahora';
+
+  @override
+  String get profileLocked => 'PIN';
+
+  @override
+  String get profilesNote => 'Cada perfil tiene sus propias marcas de visto, su lista y Seguir viendo. Simkl, Trakt y MDBList solo se sincronizan con el perfil principal.';
 }

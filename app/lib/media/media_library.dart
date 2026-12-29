@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
 import '../db/database.dart';
@@ -24,6 +25,34 @@ enum MediaProblem { noToken, badToken, offline, telegram }
 
 /// A saved position in one item.
 typedef Resume = ({MediaItem item, int positionMs, int updatedAt});
+
+/// The id of the profile every library starts with.
+const mainProfile = 'main';
+
+/// Someone who watches here, with marks of their own.
+class MediaProfile {
+  const MediaProfile({required this.id, required this.name, this.pin});
+
+  final String id;
+
+  /// Empty for the main profile, which the screens name themselves.
+  final String name;
+
+  /// A hash of the PIN, when one is set.
+  final String? pin;
+
+  Map<String, Object?> toJson() => {
+        'id': id,
+        'name': name,
+        if (pin != null) 'pin': pin,
+      };
+
+  static MediaProfile fromJson(Map<String, dynamic> json) => MediaProfile(
+        id: json['id'] as String,
+        name: json['name'] as String? ?? '',
+        pin: json['pin'] as String?,
+      );
+}
 
 /// The chat id of an entry that stands for an add-on stream.
 const addonChat = 0;
@@ -107,6 +136,20 @@ class MediaLibrary extends ChangeNotifier {
       _addonPlays.addAll(
         (json['addonPlays'] as Map<String, dynamic>? ?? const {}).cast(),
       );
+      for (final raw in json['profiles'] as List? ?? const []) {
+        _profiles.add(MediaProfile.fromJson((raw as Map).cast()));
+      }
+      (json['profileStates'] as Map<String, dynamic>? ?? const {})
+          .forEach((id, state) => _stash[id] = (state as Map).cast());
+      final active = json['activeProfile'] as String?;
+      if (active != null &&
+          active != mainProfile &&
+          _profiles.any((p) => p.id == active)) {
+        // The top level holds the main profile's marks; swap them out.
+        _stash[mainProfile] = _state();
+        _take(_stash.remove(active) ?? const {});
+        _active = active;
+      }
     }
     await reloadPositions();
   }
@@ -118,9 +161,15 @@ class MediaLibrary extends ChangeNotifier {
           'items': [for (final i in items) i.toJson()],
           'titles': [for (final t in titles.values) t.toJson()],
           'rows': {for (final e in rows.entries) e.key.name: e.value},
-          'watched': _watched,
-          'watchlist': [..._watchlist],
-          'addonPlays': _addonPlays,
+          // The top level is always the main profile, as before profiles.
+          ...(_active == mainProfile ? _state() : _stash[mainProfile]!),
+          'profiles': [for (final p in _profiles) p.toJson()],
+          'profileStates': {
+            for (final entry in _stash.entries)
+              if (entry.key != mainProfile) entry.key: entry.value,
+            if (_active != mainProfile) _active: _state(),
+          },
+          'activeProfile': _active,
         }),
       );
 
@@ -320,6 +369,99 @@ class MediaLibrary extends ChangeNotifier {
 
   bool isWatchedKey(String key) => _watched.containsKey(key);
 
+  final _profiles = <MediaProfile>[];
+
+  /// What the profiles not in use have marked, by profile id.
+  final Map<String, Map<String, dynamic>> _stash = {};
+  String _active = mainProfile;
+
+  /// Everyone who watches here; the main profile is always first.
+  List<MediaProfile> get profiles => [
+        const MediaProfile(id: mainProfile, name: ''),
+        ..._profiles,
+      ];
+
+  String get activeProfile => _active;
+
+  Map<String, dynamic> _state() => {
+        'watched': {..._watched},
+        'watchlist': [..._watchlist],
+        'addonPlays': {..._addonPlays},
+      };
+
+  void _take(Map<String, dynamic> state) {
+    _watched
+      ..clear()
+      ..addAll((state['watched'] as Map? ?? const {}).cast());
+    _watchlist
+      ..clear()
+      ..addAll((state['watchlist'] as List? ?? const []).cast());
+    _addonPlays
+      ..clear()
+      ..addAll((state['addonPlays'] as Map? ?? const {}).cast());
+  }
+
+  static String _pinHash(String id, String pin) =>
+      sha256.convert(utf8.encode('orbit-profile:$id:$pin')).toString();
+
+  Future<MediaProfile> addProfile(String name) async {
+    final profile = MediaProfile(
+      id: 'p${DateTime.now().microsecondsSinceEpoch}',
+      name: name,
+    );
+    _profiles.add(profile);
+    await _save();
+    _notify();
+    return profile;
+  }
+
+  Future<void> renameProfile(String id, String name) async {
+    final at = _profiles.indexWhere((p) => p.id == id);
+    if (at < 0) return;
+    _profiles[at] = MediaProfile(id: id, name: name, pin: _profiles[at].pin);
+    await _save();
+    _notify();
+  }
+
+  /// Sets the PIN asked for when switching to a profile; null clears it.
+  Future<void> setProfilePin(String id, String? pin) async {
+    final at = _profiles.indexWhere((p) => p.id == id);
+    if (at < 0) return;
+    _profiles[at] = MediaProfile(
+      id: id,
+      name: _profiles[at].name,
+      pin: pin == null || pin.isEmpty ? null : _pinHash(id, pin),
+    );
+    await _save();
+    _notify();
+  }
+
+  bool checkProfilePin(String id, String pin) {
+    final wanted = profiles.where((p) => p.id == id).firstOrNull?.pin;
+    return wanted == null || wanted == _pinHash(id, pin);
+  }
+
+  /// Removes a profile and what it marked. The main profile and the one
+  /// in use stay.
+  Future<void> removeProfile(String id) async {
+    if (id == _active) return;
+    _profiles.removeWhere((p) => p.id == id);
+    _stash.remove(id);
+    await _save();
+    _notify();
+  }
+
+  /// Puts away the marks of the profile in use and brings out [id]'s.
+  Future<void> switchProfile(String id) async {
+    if (id == _active || !profiles.any((p) => p.id == id)) return;
+    _stash[_active] = _state();
+    _take(_stash.remove(id) ?? const {});
+    _active = id;
+    _calendar = null;
+    await _save();
+    await reloadPositions();
+  }
+
   /// What was started from an add-on: where its place is kept, to its
   /// title and episode, written `key|season|episode`.
   final Map<String, String> _addonPlays = {};
@@ -370,6 +512,8 @@ class MediaLibrary extends ChangeNotifier {
     }
     await _save();
     await reloadPositions();
+    // The linked accounts belong to the main profile.
+    if (_active != mainProfile) return;
     for (final account in <WatchSync>[simkl, trakt, mdblist]) {
       await account.queue(key, watched: watched);
       // Sent in the background; it stays queued when the service is down.
@@ -382,7 +526,7 @@ class MediaLibrary extends ChangeNotifier {
   /// could not be reached.
   Future<int?> syncWith(WatchSync account) async {
     await account.load();
-    if (!account.connected) return 0;
+    if (!account.connected || _active != mainProfile) return 0;
     try {
       await account.push();
       final theirs = await account.pull();

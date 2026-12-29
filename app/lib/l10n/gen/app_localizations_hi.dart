@@ -3208,4 +3208,64 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get addonAutoPlay => 'पहली स्ट्रीम तुरंत चलाएँ';
+
+  @override
+  String get collectionsTitle => 'संग्रह';
+
+  @override
+  String get collectionsEmpty => 'यहाँ जोड़ी गई पंक्तियाँ मीडिया पेज पर दिखती हैं।';
+
+  @override
+  String get collectionAdd => 'संग्रह जोड़ें';
+
+  @override
+  String get collectionAddon => 'ऐड-ऑन सूची';
+
+  @override
+  String get collectionSeries => 'फ़िल्म शृंखला';
+
+  @override
+  String get collectionStudio => 'स्टूडियो';
+
+  @override
+  String get collectionGenre => 'शैली';
+
+  @override
+  String get collectionList => 'TMDB सूची';
+
+  @override
+  String get collectionListHint => 'सूची संख्या या लिंक';
+
+  @override
+  String get collectionMoveUp => 'ऊपर ले जाएँ';
+
+  @override
+  String get profilesTitle => 'प्रोफ़ाइल';
+
+  @override
+  String get profileMain => 'मुख्य';
+
+  @override
+  String get profileAdd => 'प्रोफ़ाइल जोड़ें';
+
+  @override
+  String get profileRename => 'नाम बदलें';
+
+  @override
+  String get profileSetPin => 'पिन सेट करें (न चाहिए तो खाली छोड़ें)';
+
+  @override
+  String get profilePin => 'पिन डालें';
+
+  @override
+  String get profileWrongPin => 'यह पिन सही नहीं है।';
+
+  @override
+  String get profileWatching => 'अभी देख रहे हैं';
+
+  @override
+  String get profileLocked => 'पिन';
+
+  @override
+  String get profilesNote => 'हर प्रोफ़ाइल के अपने देखे गए निशान, वॉचलिस्ट और देखना जारी रखें होते हैं। Simkl, Trakt और MDBList सिर्फ़ मुख्य प्रोफ़ाइल से सिंक होते हैं।';
 }

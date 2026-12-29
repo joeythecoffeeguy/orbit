@@ -10,6 +10,7 @@ import '../music/music_widgets.dart';
 import 'live_tv_screen.dart';
 import 'media_addon_screens.dart';
 import 'media_channels_screen.dart';
+import 'media_collections.dart';
 import 'media_detail_screen.dart';
 import 'media_review_screen.dart';
 import 'media_search_screen.dart';
@@ -205,6 +206,12 @@ class _MediaHomeScreenState extends ConsumerState<MediaHomeScreen> {
                     onTap: () => _open(const MediaDownloadsScreen()),
                   ),
                   MusicPillTab(
+                    key: const ValueKey('media-profiles'),
+                    label: l10n.profilesTitle,
+                    selected: false,
+                    onTap: () => _open(const MediaProfilesScreen()),
+                  ),
+                  MusicPillTab(
                     key: const ValueKey('media-music'),
                     label: l10n.musicTitle,
                     selected: false,
@@ -354,6 +361,18 @@ class _MediaHomeScreenState extends ConsumerState<MediaHomeScreen> {
               ),
             ),
           ],
+        for (final collection in ref.watch(mediaCollectionsProvider).all)
+          CollectionRow(collection: collection, width: cardWidth),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(60, 18, 60, 0),
+          child: MediaPill(
+            key: const ValueKey('media-collections'),
+            icon: Icons.view_carousel_rounded,
+            label: l10n.collectionsTitle,
+            height: 52,
+            onPressed: () => _open(const MediaCollectionsScreen()),
+          ),
+        ),
         Padding(
           padding: const EdgeInsets.all(22),
           child: Text(

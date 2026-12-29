@@ -481,6 +481,19 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
+    // Collections open from the foot of the page.
+    final collections = find.byKey(const ValueKey('media-collections'));
+    await tester.scrollUntilVisible(
+      collections,
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(collections);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('collection-search')), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
     final downloads = find.byKey(const ValueKey('media-downloads'));
     await tester.ensureVisible(downloads);
     await tester.tap(downloads);

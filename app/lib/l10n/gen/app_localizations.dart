@@ -5946,6 +5946,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Play the first stream straight away'**
   String get addonAutoPlay;
+
+  /// No description provided for @collectionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Collections'**
+  String get collectionsTitle;
+
+  /// No description provided for @collectionsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Rows you add here show on the Media page.'**
+  String get collectionsEmpty;
+
+  /// No description provided for @collectionAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a collection'**
+  String get collectionAdd;
+
+  /// No description provided for @collectionAddon.
+  ///
+  /// In en, this message translates to:
+  /// **'Add-on list'**
+  String get collectionAddon;
+
+  /// No description provided for @collectionSeries.
+  ///
+  /// In en, this message translates to:
+  /// **'Film series'**
+  String get collectionSeries;
+
+  /// No description provided for @collectionStudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Studio'**
+  String get collectionStudio;
+
+  /// No description provided for @collectionGenre.
+  ///
+  /// In en, this message translates to:
+  /// **'Genre'**
+  String get collectionGenre;
+
+  /// No description provided for @collectionList.
+  ///
+  /// In en, this message translates to:
+  /// **'TMDB list'**
+  String get collectionList;
+
+  /// No description provided for @collectionListHint.
+  ///
+  /// In en, this message translates to:
+  /// **'List number or link'**
+  String get collectionListHint;
+
+  /// No description provided for @collectionMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get collectionMoveUp;
+
+  /// No description provided for @profilesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Profiles'**
+  String get profilesTitle;
+
+  /// No description provided for @profileMain.
+  ///
+  /// In en, this message translates to:
+  /// **'Main'**
+  String get profileMain;
+
+  /// No description provided for @profileAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a profile'**
+  String get profileAdd;
+
+  /// No description provided for @profileRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get profileRename;
+
+  /// No description provided for @profileSetPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a PIN (leave empty for none)'**
+  String get profileSetPin;
+
+  /// No description provided for @profilePin.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the PIN'**
+  String get profilePin;
+
+  /// No description provided for @profileWrongPin.
+  ///
+  /// In en, this message translates to:
+  /// **'That PIN is not right.'**
+  String get profileWrongPin;
+
+  /// No description provided for @profileWatching.
+  ///
+  /// In en, this message translates to:
+  /// **'Watching now'**
+  String get profileWatching;
+
+  /// No description provided for @profileLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN'**
+  String get profileLocked;
+
+  /// No description provided for @profilesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Each profile has its own watched marks, watchlist and Continue watching. Simkl, Trakt and MDBList sync with the main profile only.'**
+  String get profilesNote;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

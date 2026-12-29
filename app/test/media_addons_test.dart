@@ -6,6 +6,7 @@ import 'package:orbit/db/database.dart';
 import 'package:orbit/media/channel_source.dart';
 import 'package:orbit/media/live_proxy.dart';
 import 'package:orbit/media/live_tv.dart';
+import 'package:orbit/media/media_collections.dart';
 import 'package:orbit/media/media_downloads.dart';
 import 'package:orbit/media/media_library.dart';
 import 'package:orbit/media/media_models.dart';
@@ -304,6 +305,203 @@ void main() {
     // Once watched it is no longer offered.
     await library.setWatchedKey('tv:7:s1e2', true);
     expect(library.continueWatching, isEmpty);
+  });
+
+  test('collections gather titles from TMDB and from add-on lists', () async {
+    final db = OrbitDatabase.memory();
+    addTearDown(db.close);
+    final asked = <String>[];
+    Future<Map<String, dynamic>> tmdb(Uri url, Map<String, String> _) async {
+      asked.add('${url.path.substring(3)}?${url.query}');
+      Map<String, Object> film(int id, String name) =>
+          {'id': id, 'title': name};
+      if (url.path.endsWith('/search/collection')) {
+        return {
+          'results': [
+            {'id': 40, 'name': 'Tide Collection'},
+          ],
+        };
+      }
+      if (url.path.endsWith('/collection/40')) {
+        return {
+          'parts': [film(1, 'Tide'), film(2, 'Tide Two')],
+        };
+      }
+      if (url.path.endsWith('/genre/tv/list')) {
+        return {
+          'genres': [
+            {'id': 18, 'name': 'Drama'},
+          ],
+        };
+      }
+      if (url.path.endsWith('/discover/tv')) {
+        return {
+          'results': [
+            {'id': 3, 'name': 'Harbour'},
+          ],
+        };
+      }
+      if (url.path.endsWith('/list/77')) {
+        return {
+          'items': [
+            {'id': 4, 'title': 'Listed', 'media_type': 'movie'},
+            {'id': 5, 'name': 'Listed Show', 'media_type': 'tv'},
+          ],
+        };
+      }
+      return {'results': <Object>[]};
+    }
+
+    final library = MediaLibrary(
+      db: db,
+      source: _NoSource(),
+      tmdb: (token) => TmdbClient(token: token, fetch: tmdb),
+    );
+    addTearDown(library.dispose);
+    await library.setToken('token');
+    final live = LiveTv(
+      db: db,
+      fetch: (url) async => url.path.endsWith('manifest.json')
+          ? jsonEncode({
+              'name': 'Lists',
+              'resources': ['catalog'],
+              'catalogs': [
+                {'type': 'movie', 'id': 'top', 'name': 'Top films'},
+              ],
+            })
+          : jsonEncode({
+              'metas': [
+                {'id': 'tt9', 'type': 'movie', 'name': 'From add-on'},
+              ],
+            }),
+    );
+    addTearDown(live.dispose);
+    final source =
+        await live.addLink('https://lists.example.org/manifest.json');
+    MediaCollections open() =>
+        MediaCollections(db: db, library: library, live: live);
+    final collections = open();
+    addTearDown(collections.dispose);
+
+    final client = library.tmdb!;
+    expect((await client.searchCollections('tide')).single.id, 40);
+    expect((await client.genres(MediaKind.tv)).single.name, 'Drama');
+
+    const series = MediaCollection(
+      id: 'series:40',
+      name: 'Tide Collection',
+      kind: CollectionKind.series,
+      tmdbId: 40,
+    );
+    const drama = MediaCollection(
+      id: 'genre:tv:18',
+      name: 'Drama',
+      kind: CollectionKind.genre,
+      tmdbId: 18,
+      media: MediaKind.tv,
+    );
+    const listed = MediaCollection(
+      id: 'list:77',
+      name: 'List',
+      kind: CollectionKind.list,
+      tmdbId: 77,
+    );
+    final addon = MediaCollection(
+      id: 'addon:top',
+      name: 'Top films',
+      kind: CollectionKind.addon,
+      sourceId: source.id,
+      catalogType: 'movie',
+      catalogId: 'top',
+    );
+    for (final c in [series, drama, listed, addon]) {
+      await collections.add(c);
+    }
+    expect(
+      (await collections.items(series)).map((i) => i.title!.name),
+      ['Tide', 'Tide Two'],
+    );
+    expect((await collections.items(drama)).single.title!.key, 'tv:3');
+    expect(asked.last, contains('with_genres=18'));
+    expect(
+      (await collections.items(listed)).map((i) => i.title!.key),
+      ['movie:4', 'tv:5'],
+    );
+    expect((await collections.items(addon)).single.entry!.id, 'tt9');
+    // Titles are remembered so their pages can open.
+    expect(library.titles['movie:2']!.name, 'Tide Two');
+
+    await collections.moveUp('addon:top');
+    await collections.remove('series:40');
+    final reopened = open();
+    addTearDown(reopened.dispose);
+    await reopened.load();
+    expect(
+      reopened.all.map((c) => c.id),
+      ['genre:tv:18', 'addon:top', 'list:77'],
+    );
+    expect(reopened.all[1].catalogId, 'top');
+  });
+
+  test('profiles keep their own marks and can be locked', () async {
+    final db = OrbitDatabase.memory();
+    addTearDown(db.close);
+    MediaLibrary open() => MediaLibrary(
+          db: db,
+          source: _NoSource(),
+          tmdb: (token) => TmdbClient(
+            token: token,
+            fetch: (url, _) async => {'results': <Object>[]},
+          ),
+        );
+    final library = open();
+    addTearDown(library.dispose);
+    await library.load();
+    library.remember(
+      const TitleInfo(tmdbId: 1, kind: MediaKind.movie, name: 'Film'),
+    );
+    await library.setWatchlist('movie:1', true);
+    await library.setWatchedKey('movie:1', true);
+    expect(library.profiles.single.id, mainProfile);
+
+    final kid = await library.addProfile('Kid');
+    await library.setProfilePin(kid.id, '1234');
+    expect(library.checkProfilePin(kid.id, '0000'), isFalse);
+    expect(library.checkProfilePin(kid.id, '1234'), isTrue);
+    expect(library.profiles.last.pin, isNot(contains('1234')));
+
+    await library.switchProfile(kid.id);
+    expect(library.activeProfile, kid.id);
+    expect(library.inWatchlist('movie:1'), isFalse);
+    expect(library.isWatchedKey('movie:1'), isFalse);
+    await library.setWatchedKey('movie:2', true);
+    // The profile in use cannot be removed.
+    await library.removeProfile(kid.id);
+    expect(library.profiles, hasLength(2));
+
+    // A restart comes back to the same profile with its marks.
+    final again = open();
+    addTearDown(again.dispose);
+    await again.load();
+    expect(again.activeProfile, kid.id);
+    expect(again.isWatchedKey('movie:2'), isTrue);
+    expect(again.isWatchedKey('movie:1'), isFalse);
+    await again.switchProfile(mainProfile);
+    expect(again.isWatchedKey('movie:1'), isTrue);
+    expect(again.inWatchlist('movie:1'), isTrue);
+    expect(again.isWatchedKey('movie:2'), isFalse);
+
+    await again.renameProfile(kid.id, 'Sam');
+    expect(again.profiles.last.name, 'Sam');
+    expect(again.checkProfilePin(kid.id, '1234'), isTrue);
+    await again.setProfilePin(kid.id, '');
+    expect(again.profiles.last.pin, isNull);
+    await again.removeProfile(kid.id);
+    final last = open();
+    addTearDown(last.dispose);
+    await last.load();
+    expect(last.profiles.single.id, mainProfile);
+    expect(last.isWatchedKey('movie:1'), isTrue);
   });
 
   test('downloads keep a file, carry on, and refuse playlists', () async {

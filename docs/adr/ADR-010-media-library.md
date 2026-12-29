@@ -138,3 +138,10 @@ Ported in idea from Nuvio (GPL-3), written fresh in Dart.
   offered in Continue watching; playing it asks the add-ons again.
 - Streams are listed best picture first by what their names say
   (2160p … 480p); this and playing the first one unasked are options.
+- Collections are rows the user adds to the Media page: a TMDB film
+  series, studio, genre or public list, or an add-on's list.
+- Profiles each have their own watched marks, watchlist and add-on
+  plays, kept inside the library setting; the top level stays the main
+  profile so older data reads unchanged. A PIN is stored as a hash.
+  Playback positions and the linked sync accounts are not per profile:
+  sync runs for the main profile only.
