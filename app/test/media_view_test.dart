@@ -635,6 +635,30 @@ void main() {
     await tester.pump();
   });
 
+  testWidgets('a name without an ending can still be played as video',
+      (tester) async {
+    final service = _service();
+    final player = _FakeMedia3Player();
+    await tester.pumpWidget(
+      _app(
+        Scaffold(
+          body: MediaView(
+            nodeId: 'node-1',
+            name: 'Harbour News',
+            video: true,
+            media3PlayerFactory: () => player,
+          ),
+        ),
+        service,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(OrbitVideoSurface), findsOneWidget);
+    expect(find.byKey(const ValueKey('media-error')), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
   testWidgets('mkv, mov, webm, and transport streams use the video player',
       (tester) async {
     _useView(tester);

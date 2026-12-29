@@ -166,10 +166,15 @@ class MediaView extends ConsumerStatefulWidget {
     this.onProgress,
     this.controller,
     this.externalSubtitles,
+    this.video,
   });
 
   final String nodeId;
   final String name;
+
+  /// Whether this is a video. Null works it out from the ending of [name];
+  /// a live channel's name has none.
+  final bool? video;
 
   /// Replaces the vault as the stream source, for media that lives elsewhere.
   /// [nodeId] then only keys the saved playback position.
@@ -275,7 +280,9 @@ class _MediaViewState extends ConsumerState<MediaView>
   final GlobalKey _stackKey = GlobalKey();
 
   bool get _isVideo =>
-      mediaContentTypeFor(widget.name)?.startsWith('video/') ?? false;
+      widget.video ??
+      mediaContentTypeFor(widget.name)?.startsWith('video/') ??
+      false;
 
   void _notifyChromeVisibility(bool visible) {
     widget.onControlsVisibilityChanged?.call(visible);

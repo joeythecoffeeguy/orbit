@@ -780,6 +780,7 @@ class LivePlayerScreen extends ConsumerWidget {
         body: MediaView(
           nodeId: 'live:${stream.url.hashCode}',
           name: name,
+          video: true,
           playbackStore: _NoResume(ref.watch(databaseProvider)),
           openStream: () => ref.read(liveProxyProvider).open(stream),
         ),
