@@ -6780,6 +6780,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Streams'**
   String get addonStreamsShort;
+
+  /// No description provided for @downloadsBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading'**
+  String get downloadsBusy;
+
+  /// No description provided for @downloadsKept.
+  ///
+  /// In en, this message translates to:
+  /// **'On this device'**
+  String get downloadsKept;
+
+  /// No description provided for @personNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing else listed for this person.'**
+  String get personNothing;
+
+  /// No description provided for @settingsApp.
+  ///
+  /// In en, this message translates to:
+  /// **'App'**
+  String get settingsApp;
+
+  /// No description provided for @settingsUpToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to date'**
+  String get settingsUpToDate;
+
+  /// No description provided for @settingsUpdateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check'**
+  String get settingsUpdateFailed;
+
+  /// No description provided for @changes057.
+  ///
+  /// In en, this message translates to:
+  /// **'Live TV, Discover, Calendar, Downloads and cast pages redrawn\nUpdates and this list in Media settings\nEmpty pages say what to do next'**
+  String get changes057;
+
+  /// No description provided for @changes056.
+  ///
+  /// In en, this message translates to:
+  /// **'Title page redrawn in black, with Play on its own row\nEpisodes named instead of showing file names\nChannels, Sources, Collections and Profiles regrouped'**
+  String get changes056;
+
+  /// No description provided for @changes055.
+  ///
+  /// In en, this message translates to:
+  /// **'One Media settings page instead of a long row of buttons\nPlayback and Layout pages redrawn'**
+  String get changes055;
+
+  /// No description provided for @changes054.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch party through a Telegram group\nNew episode notifications\nHome rows and poster size can be chosen'**
+  String get changes054;
+
+  /// No description provided for @changes053.
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin, Emby and Plex servers\nReal-Debrid and Premiumize for torrent offers'**
+  String get changes053;
+
+  /// No description provided for @changes052.
+  ///
+  /// In en, this message translates to:
+  /// **'Next episode by itself, skipping intros and recaps\nPreferred audio and subtitle languages\nAudio delay and subtitle colours'**
+  String get changes052;
+
+  /// No description provided for @changes051.
+  ///
+  /// In en, this message translates to:
+  /// **'Black theme for Media and Music\nMedia, Live TV and Music in the side drawer'**
+  String get changes051;
+
+  /// No description provided for @changes050.
+  ///
+  /// In en, this message translates to:
+  /// **'Brought in Orbit 0.33.4, with the side drawer'**
+  String get changes050;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

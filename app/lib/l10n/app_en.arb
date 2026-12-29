@@ -1911,5 +1911,19 @@
   "collectionsYours": "Your rows",
   "mediaEpisodeNumber": "Episode {number}",
   "@mediaEpisodeNumber": {"placeholders": {"number": {"type": "int"}}},
-  "addonStreamsShort": "Streams"
+  "addonStreamsShort": "Streams",
+  "downloadsBusy": "Downloading",
+  "downloadsKept": "On this device",
+  "personNothing": "Nothing else listed for this person.",
+  "settingsApp": "App",
+  "settingsUpToDate": "Up to date",
+  "settingsUpdateFailed": "Could not check",
+  "changes057": "Live TV, Discover, Calendar, Downloads and cast pages redrawn\nUpdates and this list in Media settings\nEmpty pages say what to do next",
+  "changes056": "Title page redrawn in black, with Play on its own row\nEpisodes named instead of showing file names\nChannels, Sources, Collections and Profiles regrouped",
+  "changes055": "One Media settings page instead of a long row of buttons\nPlayback and Layout pages redrawn",
+  "changes054": "Watch party through a Telegram group\nNew episode notifications\nHome rows and poster size can be chosen",
+  "changes053": "Jellyfin, Emby and Plex servers\nReal-Debrid and Premiumize for torrent offers",
+  "changes052": "Next episode by itself, skipping intros and recaps\nPreferred audio and subtitle languages\nAudio delay and subtitle colours",
+  "changes051": "Black theme for Media and Music\nMedia, Live TV and Music in the side drawer",
+  "changes050": "Brought in Orbit 0.33.4, with the side drawer"
 }

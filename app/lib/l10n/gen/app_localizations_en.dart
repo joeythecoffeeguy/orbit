@@ -3657,4 +3657,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addonStreamsShort => 'Streams';
+
+  @override
+  String get downloadsBusy => 'Downloading';
+
+  @override
+  String get downloadsKept => 'On this device';
+
+  @override
+  String get personNothing => 'Nothing else listed for this person.';
+
+  @override
+  String get settingsApp => 'App';
+
+  @override
+  String get settingsUpToDate => 'Up to date';
+
+  @override
+  String get settingsUpdateFailed => 'Could not check';
+
+  @override
+  String get changes057 => 'Live TV, Discover, Calendar, Downloads and cast pages redrawn\nUpdates and this list in Media settings\nEmpty pages say what to do next';
+
+  @override
+  String get changes056 => 'Title page redrawn in black, with Play on its own row\nEpisodes named instead of showing file names\nChannels, Sources, Collections and Profiles regrouped';
+
+  @override
+  String get changes055 => 'One Media settings page instead of a long row of buttons\nPlayback and Layout pages redrawn';
+
+  @override
+  String get changes054 => 'Watch party through a Telegram group\nNew episode notifications\nHome rows and poster size can be chosen';
+
+  @override
+  String get changes053 => 'Jellyfin, Emby and Plex servers\nReal-Debrid and Premiumize for torrent offers';
+
+  @override
+  String get changes052 => 'Next episode by itself, skipping intros and recaps\nPreferred audio and subtitle languages\nAudio delay and subtitle colours';
+
+  @override
+  String get changes051 => 'Black theme for Media and Music\nMedia, Live TV and Music in the side drawer';
+
+  @override
+  String get changes050 => 'Brought in Orbit 0.33.4, with the side drawer';
 }

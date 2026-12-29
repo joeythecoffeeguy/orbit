@@ -3657,4 +3657,46 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get addonStreamsShort => 'स्ट्रीम';
+
+  @override
+  String get downloadsBusy => 'डाउनलोड हो रहा है';
+
+  @override
+  String get downloadsKept => 'इस डिवाइस पर';
+
+  @override
+  String get personNothing => 'इस व्यक्ति के लिए और कुछ सूचीबद्ध नहीं है।';
+
+  @override
+  String get settingsApp => 'ऐप';
+
+  @override
+  String get settingsUpToDate => 'अप टू डेट';
+
+  @override
+  String get settingsUpdateFailed => 'जाँच नहीं हो सकी';
+
+  @override
+  String get changes057 => 'लाइव टीवी, डिस्कवर, कैलेंडर, डाउनलोड और कलाकार पेज नए रूप में\nमीडिया सेटिंग में अपडेट और यह सूची\nखाली पेज बताते हैं कि आगे क्या करें';
+
+  @override
+  String get changes056 => 'शीर्षक पेज काले रंग में, चलाएँ बटन अपनी पंक्ति में\nएपिसोड फ़ाइल नाम की जगह नाम से दिखते हैं\nचैनल, स्रोत, संग्रह और प्रोफ़ाइल नए समूहों में';
+
+  @override
+  String get changes055 => 'बटनों की लंबी पंक्ति की जगह एक मीडिया सेटिंग पेज\nप्लेबैक और लेआउट पेज नए रूप में';
+
+  @override
+  String get changes054 => 'Telegram समूह के ज़रिए साथ में देखना\nनए एपिसोड की सूचनाएँ\nहोम की पंक्तियाँ और पोस्टर का आकार चुन सकते हैं';
+
+  @override
+  String get changes053 => 'Jellyfin, Emby और Plex सर्वर\nटोरेंट प्रस्तावों के लिए Real-Debrid और Premiumize';
+
+  @override
+  String get changes052 => 'अगला एपिसोड अपने आप, इंट्रो और रीकैप छोड़ना\nपसंदीदा ऑडियो और सबटाइटल भाषाएँ\nऑडियो विलंब और सबटाइटल के रंग';
+
+  @override
+  String get changes051 => 'मीडिया और संगीत के लिए काली थीम\nसाइड ड्रॉअर में मीडिया, लाइव टीवी और संगीत';
+
+  @override
+  String get changes050 => 'Orbit 0.33.4 शामिल किया गया, साइड ड्रॉअर के साथ';
 }

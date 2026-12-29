@@ -1108,3 +1108,126 @@ String mediaSize(int bytes) {
   if (bytes >= 1024 * 1024) return '${(bytes / (1024 * 1024)).round()} MB';
   return '${(bytes / 1024).ceil()} KB';
 }
+
+/// What a page shows when it has nothing to list: an icon, a line saying
+/// why, and where it helps a button for the way out.
+class MediaEmpty extends StatelessWidget {
+  const MediaEmpty({
+    super.key,
+    required this.icon,
+    required this.message,
+    this.messageKey,
+    this.actionKey,
+    this.actionIcon,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final IconData icon;
+  final String message;
+  final Key? messageKey;
+  final Key? actionKey;
+  final IconData? actionIcon;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(36, 28, 36, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHigh,
+                shape: BoxShape.circle,
+                border: Border.all(color: scheme.outlineVariant),
+              ),
+              child: SizedBox.square(
+                dimension: 76,
+                child: Icon(icon, size: 34, color: scheme.onSurfaceVariant),
+              ),
+            ),
+            const SizedBox(height: 18),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 340),
+              child: Text(
+                message,
+                key: messageKey,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyLarge
+                    ?.copyWith(color: scheme.onSurfaceVariant, height: 1.4),
+              ),
+            ),
+            if (actionLabel != null) ...[
+              const SizedBox(height: 22),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 280),
+                child: MediaPill(
+                  key: actionKey,
+                  icon: actionIcon ?? Icons.add_rounded,
+                  label: actionLabel!,
+                  accent: true,
+                  height: 54,
+                  onPressed: onAction,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A small pill for choosing a list, a group or a genre.
+class MediaChoice extends StatelessWidget {
+  const MediaChoice({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.quiet = false,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  /// Second-level choices are drawn lighter than the lists above them.
+  final bool quiet;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final background = selected
+        ? (quiet ? scheme.secondaryContainer : scheme.primaryContainer)
+        : scheme.onSurface.withOpacity(quiet ? 0.06 : 0.11);
+    final foreground = selected
+        ? (quiet ? scheme.onSecondaryContainer : scheme.onPrimaryContainer)
+        : scheme.onSurface;
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: Material(
+        color: background,
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            child: Text(
+              label,
+              style:
+                  roundedSans(14, FontWeight.w700).copyWith(color: foreground),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

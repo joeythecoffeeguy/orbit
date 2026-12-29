@@ -234,30 +234,12 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
         ),
       ],
       child: sources.isEmpty
-          ? ListView(
-              padding: const EdgeInsets.fromLTRB(24, 56, 24, 32),
-              children: [
-                Icon(
-                  Icons.live_tv_rounded,
-                  size: 72,
-                  color: scheme.onSurfaceVariant.withOpacity(0.5),
-                ),
-                const SizedBox(height: 18),
-                Text(
-                  l10n.liveEmpty,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyLarge,
-                ),
-                const SizedBox(height: 24),
-                MediaPill(
-                  key: const ValueKey('live-add-first'),
-                  icon: Icons.add_rounded,
-                  label: l10n.liveAddSource,
-                  accent: true,
-                  height: 64,
-                  onPressed: _openSources,
-                ),
-              ],
+          ? MediaEmpty(
+              icon: Icons.live_tv_rounded,
+              message: l10n.liveEmpty,
+              actionKey: const ValueKey('live-add-first'),
+              actionLabel: l10n.liveAddSource,
+              onAction: _openSources,
             )
           : CustomScrollView(
               slivers: [
@@ -286,7 +268,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
                         Padding(
                           padding: const EdgeInsets.only(top: 6),
                           child: row([
-                            _Choice(
+                            MediaChoice(
                               key: const ValueKey('live-everything'),
                               label: l10n.liveEverything,
                               selected: _all,
@@ -300,7 +282,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
                               },
                             ),
                             for (final catalog in source.catalogs)
-                              _Choice(
+                              MediaChoice(
                                 label: catalog.name,
                                 selected: catalog == _catalog,
                                 onTap: () {
@@ -318,7 +300,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
                         Padding(
                           padding: const EdgeInsets.only(top: 6),
                           child: row([
-                            _Choice(
+                            MediaChoice(
                               label: l10n.liveAll,
                               selected: _genre == null && _group == null,
                               quiet: true,
@@ -328,7 +310,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
                               },
                             ),
                             for (final genre in genres)
-                              _Choice(
+                              MediaChoice(
                                 label: genre,
                                 selected: genre == _genre,
                                 quiet: true,
@@ -338,7 +320,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
                                 },
                               ),
                             for (final group in groups)
-                              _Choice(
+                              MediaChoice(
                                 label: group,
                                 selected: group == _group,
                                 quiet: true,
@@ -372,8 +354,11 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
                         ),
                       if (shown.isEmpty && !_loading && _message == null)
                         Padding(
-                          padding: const EdgeInsets.all(40),
-                          child: Center(child: Text(l10n.liveNothing)),
+                          padding: const EdgeInsets.only(top: 40),
+                          child: MediaEmpty(
+                            icon: Icons.tv_off_rounded,
+                            message: l10n.liveNothing,
+                          ),
                         ),
                     ],
                   ),
@@ -437,54 +422,6 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
   }
 }
 
-/// A small pill for choosing a list or a group.
-class _Choice extends StatelessWidget {
-  const _Choice({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.quiet = false,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  /// Second-level choices are drawn lighter than the lists above them.
-  final bool quiet;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final background = selected
-        ? (quiet ? scheme.secondaryContainer : scheme.primaryContainer)
-        : scheme.onSurface.withOpacity(quiet ? 0.06 : 0.11);
-    final foreground = selected
-        ? (quiet ? scheme.onSecondaryContainer : scheme.onPrimaryContainer)
-        : scheme.onSurface;
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: Material(
-        color: background,
-        shape: const StadiumBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-            child: Text(
-              label,
-              style:
-                  roundedSans(14, FontWeight.w700).copyWith(color: foreground),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// A channel's picture and name, with a heart for favourites. A channel
 /// without a picture, or whose picture will not load, gets its name on a
 /// coloured tile.
@@ -521,13 +458,20 @@ class _ChannelCard extends StatelessWidget {
       child: Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          child: Text(
-            channel.name,
-            maxLines: 3,
-            textAlign: TextAlign.center,
-            overflow: TextOverflow.ellipsis,
-            style: roundedSans(15, FontWeight.w800)
-                .copyWith(color: Colors.white, height: 1.15),
+          // The name is under the tile; here its initials stand in for
+          // the missing picture.
+          child: ExcludeSemantics(
+            child: Text(
+              channel.name
+                  .split(RegExp(r'\s+'))
+                  .where((word) => word.isNotEmpty)
+                  .take(2)
+                  .map((word) => word.characters.first.toUpperCase())
+                  .join(),
+              maxLines: 1,
+              style: roundedSans(30, FontWeight.w700)
+                  .copyWith(color: Colors.white),
+            ),
           ),
         ),
       ),

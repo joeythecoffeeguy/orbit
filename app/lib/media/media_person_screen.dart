@@ -43,10 +43,15 @@ class _MediaPersonScreenState extends ConsumerState<MediaPersonScreen> {
           }
           final titles = snapshot.data ?? const <TitleInfo>[];
           if (titles.isEmpty) {
-            return Center(
-              child: Text(
-                snapshot.hasError ? l10n.mediaOffline : l10n.mediaNoResults,
-              ),
+            return MediaEmpty(
+              icon: snapshot.hasError
+                  ? Icons.cloud_off_rounded
+                  : Icons.person_search_rounded,
+              message: snapshot.hasError
+                  ? l10n.mediaOffline
+                  : (library.hasToken
+                      ? l10n.personNothing
+                      : l10n.mediaNeedToken),
             );
           }
           return PosterGrid(

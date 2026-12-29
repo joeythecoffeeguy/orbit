@@ -320,6 +320,16 @@ void main() {
     await tester.tap(playback);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('player-auto-next')), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    final changes = find.byKey(const ValueKey('settings-changes'));
+    await tester.scrollUntilVisible(changes, 200);
+    expect(find.byKey(const ValueKey('settings-update')), findsOneWidget);
+    await tester.tap(changes);
+    await tester.pumpAndSettle();
+    expect(find.text('VERSION 0.57.0'), findsOneWidget);
+    expect(
+        find.text('Updates and this list in Media settings'), findsOneWidget);
   });
 }
 

@@ -3657,4 +3657,46 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get addonStreamsShort => 'Fuentes';
+
+  @override
+  String get downloadsBusy => 'Descargando';
+
+  @override
+  String get downloadsKept => 'En este dispositivo';
+
+  @override
+  String get personNothing => 'No hay nada más de esta persona.';
+
+  @override
+  String get settingsApp => 'Aplicación';
+
+  @override
+  String get settingsUpToDate => 'Al día';
+
+  @override
+  String get settingsUpdateFailed => 'No se pudo comprobar';
+
+  @override
+  String get changes057 => 'TV en directo, Descubrir, Calendario, Descargas y reparto rediseñados\nActualizaciones y esta lista en Ajustes de Media\nLas páginas vacías dicen qué hacer';
+
+  @override
+  String get changes056 => 'Página del título rediseñada en negro, con Reproducir en su propia fila\nEpisodios con nombre en vez del nombre del archivo\nCanales, Fuentes, Colecciones y Perfiles reagrupados';
+
+  @override
+  String get changes055 => 'Una sola página de Ajustes de Media en vez de una fila larga de botones\nPáginas de Reproducción y Diseño rediseñadas';
+
+  @override
+  String get changes054 => 'Ver en grupo a través de un grupo de Telegram\nAvisos de episodios nuevos\nSe pueden elegir las filas del inicio y el tamaño de los pósteres';
+
+  @override
+  String get changes053 => 'Servidores Jellyfin, Emby y Plex\nReal-Debrid y Premiumize para ofertas de torrent';
+
+  @override
+  String get changes052 => 'Siguiente episodio automático, saltar intros y resúmenes\nIdiomas preferidos de audio y subtítulos\nRetardo de audio y colores de subtítulos';
+
+  @override
+  String get changes051 => 'Tema negro para Media y Música\nMedia, TV en directo y Música en el panel lateral';
+
+  @override
+  String get changes050 => 'Incorporado Orbit 0.33.4, con el panel lateral';
 }

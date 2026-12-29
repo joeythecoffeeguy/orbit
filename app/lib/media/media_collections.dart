@@ -554,22 +554,18 @@ class _MediaCollectionsScreenState
                       child: Row(
                         children: [
                           for (final media in MediaKind.values)
-                            Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: ChoiceChip(
-                                label: Text(
-                                  media == MediaKind.movie
-                                      ? l10n.mediaKindMovies
-                                      : l10n.mediaSeries,
-                                ),
-                                selected: media == _media,
-                                onSelected: (_) {
-                                  setState(() => _media = media);
-                                  if (_kind == CollectionKind.genre) {
-                                    unawaited(_look(''));
-                                  }
-                                },
-                              ),
+                            MediaChoice(
+                              label: media == MediaKind.movie
+                                  ? l10n.mediaKindMovies
+                                  : l10n.mediaSeries,
+                              selected: media == _media,
+                              quiet: true,
+                              onTap: () {
+                                setState(() => _media = media);
+                                if (_kind == CollectionKind.genre) {
+                                  unawaited(_look(''));
+                                }
+                              },
                             ),
                         ],
                       ),

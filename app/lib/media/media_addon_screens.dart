@@ -458,30 +458,23 @@ class _MediaCalendarScreenState extends ConsumerState<MediaCalendarScreen> {
       return DateFormat.MMMEd(locale).format(date);
     }
 
-    final children = <Widget>[];
-    String? last;
-    var pastShown = false;
+    // Rows under their day: what just aired first, then what is coming.
+    final sections = <({String label, List<Widget> rows})>[];
     for (final (index, entry) in entries.indexed) {
       final past = entry.date.isBefore(today);
-      if (past && !pastShown) {
-        pastShown = true;
-        children.add(MediaSectionTitle(l10n.calendarRecent));
-      }
-      final label = heading(entry.date);
-      if (!past && label != last) {
-        last = label;
-        children.add(MediaSectionTitle(label));
+      final label = past ? l10n.calendarRecent : heading(entry.date);
+      if (sections.isEmpty || sections.last.label != label) {
+        sections.add((label: label, rows: []));
       }
       final season = entry.season;
-      final owned = library.owns(entry.title.key);
-      children.add(
-        MediaTile(
+      sections.last.rows.add(
+        MediaRow(
           key: ValueKey('calendar-$index'),
           leading: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(8),
             child: SizedBox(
-              width: 44,
-              height: 62,
+              width: 40,
+              height: 58,
               child: MediaArtwork(path: entry.title.posterPath, size: 'w154'),
             ),
           ),
@@ -494,25 +487,22 @@ class _MediaCalendarScreenState extends ConsumerState<MediaCalendarScreen> {
             if (entry.name.isNotEmpty) entry.name,
             if (past) DateFormat.MMMd(locale).format(entry.date),
           ].join(' · '),
-          trailing: owned ? const Icon(Icons.video_library_rounded) : null,
+          trailing: library.owns(entry.title.key)
+              ? const Padding(
+                  padding: EdgeInsets.only(right: 8),
+                  child: Icon(Icons.video_library_rounded, size: 20),
+                )
+              : null,
           onTap: () => Navigator.of(context).push(
             mediaRoute(MediaDetailScreen(titleKey: entry.title.key)),
           ),
         ),
       );
     }
-    final theme = Theme.of(context);
-    Widget message(String text) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(36),
-            child: Text(
-              text,
-              key: const ValueKey('calendar-message'),
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyLarge
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-            ),
-          ),
+    Widget message(String text, IconData icon) => MediaEmpty(
+          icon: icon,
+          message: text,
+          messageKey: const ValueKey('calendar-message'),
         );
     return MediaTheme(
       child: Builder(
@@ -558,16 +548,24 @@ class _MediaCalendarScreenState extends ConsumerState<MediaCalendarScreen> {
             ),
           ],
           child: _failed
-              ? message(l10n.calendarOffline)
+              ? message(l10n.calendarOffline, Icons.cloud_off_rounded)
               : !library.hasToken
-                  ? message(l10n.mediaNeedToken)
+                  ? message(l10n.mediaNeedToken, Icons.key_rounded)
                   : entries.isEmpty
                       ? (_loading
                           ? const SizedBox()
-                          : message(l10n.calendarEmpty))
+                          : message(
+                              l10n.calendarEmpty,
+                              Icons.event_busy_rounded,
+                            ))
                       : ListView(
-                          padding: const EdgeInsets.only(top: 10, bottom: 32),
-                          children: children,
+                          padding: const EdgeInsets.only(bottom: 32),
+                          children: [
+                            for (final section in sections) ...[
+                              MediaGroupLabel(section.label),
+                              MediaGroup(children: section.rows),
+                            ],
+                          ],
                         ),
         ),
       ),
@@ -588,74 +586,108 @@ class MediaDownloadsScreen extends ConsumerWidget {
     return MediaTheme(
       child: Builder(
         builder: (context) {
-          final theme = Theme.of(context);
-          final scheme = theme.colorScheme;
           return MediaSheetScaffold(
             title: l10n.downloadsTitle,
             child: all.isEmpty
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(36),
-                      child: Text(
-                        l10n.downloadsEmpty,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyLarge
-                            ?.copyWith(color: scheme.onSurfaceVariant),
-                      ),
-                    ),
+                ? MediaEmpty(
+                    icon: Icons.download_rounded,
+                    message: l10n.downloadsEmpty,
                   )
                 : ListView(
-                    padding: const EdgeInsets.only(top: 18, bottom: 32),
+                    padding: const EdgeInsets.only(bottom: 32),
                     children: [
-                      for (final download in all)
-                        MediaTile(
-                          key: ValueKey('download-${download.nodeId}'),
-                          leading: ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
-                            child: SizedBox(
-                              width: 44,
-                              height: 62,
-                              child: MediaArtwork(
-                                path: download.posterPath,
-                                size: 'w154',
-                              ),
-                            ),
+                      for (final (label, wanted) in [
+                        (l10n.downloadsBusy, false),
+                        (l10n.downloadsKept, true),
+                      ])
+                        if (all.any(
+                          (d) => (d.state == DownloadState.done) == wanted,
+                        )) ...[
+                          MediaGroupLabel(label),
+                          MediaGroup(
+                            children: [
+                              for (final download in all)
+                                if ((download.state == DownloadState.done) ==
+                                    wanted)
+                                  _DownloadRow(download: download),
+                            ],
                           ),
-                          title: download.title,
-                          subtitle: switch (download.state) {
-                            DownloadState.done => mediaSize(download.received),
-                            DownloadState.queued => l10n.downloadQueued,
-                            DownloadState.running => download.total > 0
-                                ? '${mediaSize(download.received)} / '
-                                    '${mediaSize(download.total)} · '
-                                    '${(download.received * 100 / download.total).floor()}%'
-                                : mediaSize(download.received),
-                            DownloadState.failed =>
-                              download.problem == DownloadProblem.notAFile
-                                  ? l10n.downloadNotAFile
-                                  : l10n.downloadFailed,
-                          },
-                          subtitleLines: 2,
-                          trailing: IconButton(
-                            tooltip: l10n.downloadRemove,
-                            icon: const Icon(Icons.delete_outline_rounded),
-                            onPressed: () => downloads.remove(download.id),
-                          ),
-                          onTap: switch (download.state) {
-                            DownloadState.done => () =>
-                                _playDownload(context, ref, download),
-                            DownloadState.failed
-                                when download.problem !=
-                                    DownloadProblem.notAFile =>
-                              () => downloads.retry(download.id),
-                            _ => null,
-                          },
-                        ),
+                        ],
                     ],
                   ),
           );
         },
       ),
+    );
+  }
+}
+
+/// One download: its poster, how far it is, and a button to remove it.
+class _DownloadRow extends ConsumerWidget {
+  const _DownloadRow({required this.download});
+
+  final MediaDownload download;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final downloads = ref.read(mediaDownloadsProvider);
+    final running = download.state == DownloadState.running;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        MediaRow(
+          key: ValueKey('download-${download.nodeId}'),
+          leading: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: SizedBox(
+              width: 40,
+              height: 58,
+              child: MediaArtwork(path: download.posterPath, size: 'w154'),
+            ),
+          ),
+          title: download.title,
+          subtitle: switch (download.state) {
+            DownloadState.done => mediaSize(download.received),
+            DownloadState.queued => l10n.downloadQueued,
+            DownloadState.running => download.total > 0
+                ? '${mediaSize(download.received)} / '
+                    '${mediaSize(download.total)} · '
+                    '${(download.received * 100 / download.total).floor()}%'
+                : mediaSize(download.received),
+            DownloadState.failed => download.problem == DownloadProblem.notAFile
+                ? l10n.downloadNotAFile
+                : l10n.downloadFailed,
+          },
+          trailing: IconButton(
+            tooltip: l10n.downloadRemove,
+            icon: const Icon(Icons.delete_outline_rounded),
+            onPressed: () => downloads.remove(download.id),
+          ),
+          onTap: switch (download.state) {
+            DownloadState.done => () => _playDownload(context, ref, download),
+            DownloadState.failed
+                when download.problem != DownloadProblem.notAFile =>
+              () => downloads.retry(download.id),
+            _ => null,
+          },
+        ),
+        if (running)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                minHeight: 4,
+                value: download.total > 0
+                    ? download.received / download.total
+                    : null,
+                backgroundColor: scheme.outlineVariant,
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -799,17 +831,14 @@ class _MediaDiscoverScreenState extends ConsumerState<MediaDiscoverScreen> {
               ),
             ],
             child: lists.isEmpty
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(36),
-                      child: Text(
-                        l10n.discoverEmpty,
-                        key: const ValueKey('discover-empty'),
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyLarge
-                            ?.copyWith(color: scheme.onSurfaceVariant),
-                      ),
-                    ),
+                ? MediaEmpty(
+                    icon: Icons.explore_rounded,
+                    message: l10n.discoverEmpty,
+                    messageKey: const ValueKey('discover-empty'),
+                    actionIcon: Icons.extension_rounded,
+                    actionLabel: l10n.addonManage,
+                    onAction: () => Navigator.of(context)
+                        .push(mediaRoute(const LiveSourcesScreen())),
                   )
                 : CustomScrollView(
                     slivers: [
@@ -842,16 +871,14 @@ class _MediaDiscoverScreenState extends ConsumerState<MediaDiscoverScreen> {
                                     null,
                                     ...chosen.catalog.genres,
                                   ])
-                                    Padding(
-                                      padding: const EdgeInsets.only(right: 8),
-                                      child: ChoiceChip(
-                                        label: Text(genre ?? l10n.liveAll),
-                                        selected: genre == _genre,
-                                        onSelected: (_) {
-                                          setState(() => _genre = genre);
-                                          unawaited(_fetch());
-                                        },
-                                      ),
+                                    MediaChoice(
+                                      label: genre ?? l10n.liveAll,
+                                      selected: genre == _genre,
+                                      quiet: true,
+                                      onTap: () {
+                                        setState(() => _genre = genre);
+                                        unawaited(_fetch());
+                                      },
                                     ),
                                 ]),
                               ),
@@ -880,10 +907,10 @@ class _MediaDiscoverScreenState extends ConsumerState<MediaDiscoverScreen> {
                       if (_failed)
                         SliverToBoxAdapter(
                           child: Padding(
-                            padding: const EdgeInsets.all(28),
-                            child: Text(
-                              l10n.liveOffline,
-                              textAlign: TextAlign.center,
+                            padding: const EdgeInsets.only(top: 30),
+                            child: MediaEmpty(
+                              icon: Icons.cloud_off_rounded,
+                              message: l10n.liveOffline,
                             ),
                           ),
                         ),

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/l10n.dart';
+import '../updates/update_controller.dart';
+import '../updates/update_sheet.dart';
 import 'live_tv_screen.dart';
 import 'media_channels_screen.dart';
 import 'media_collections.dart';
@@ -51,9 +53,25 @@ class MediaSettingsScreen extends ConsumerWidget {
     await ref.read(mediaLibraryProvider).setToken(token);
   }
 
+  Future<void> _openUpdates(BuildContext context, WidgetRef ref) async {
+    final controller = ref.read(updateControllerProvider.notifier);
+    final current = ref.read(updateControllerProvider);
+    if (current.release != null && current.phase != UpdatePhase.checking) {
+      await showUpdateSheet(context);
+      return;
+    }
+    await controller.checkForUpdate();
+    if (!context.mounted) return;
+    final next = ref.read(updateControllerProvider);
+    if (next.release != null && next.phase == UpdatePhase.available) {
+      await showUpdateSheet(context);
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final update = ref.watch(updateControllerProvider);
     final library = ref.watch(mediaLibraryProvider);
     final servers = ref.watch(mediaServersProvider).servers.length;
     final debrid = ref.watch(debridProvider).kind;
@@ -183,6 +201,75 @@ class MediaSettingsScreen extends ConsumerWidget {
               ),
             ],
           ),
+          MediaGroupLabel(l10n.settingsApp),
+          MediaGroup(
+            children: [
+              MediaRow(
+                key: const ValueKey('settings-update'),
+                icon: Icons.system_update_rounded,
+                title: l10n.updateStatusCheck,
+                subtitle: update.currentVersion == null
+                    ? null
+                    : l10n.updateVersionOnly(update.currentVersion!),
+                value: switch (update.phase) {
+                  UpdatePhase.checking => l10n.updateStatusChecking,
+                  UpdatePhase.upToDate => l10n.settingsUpToDate,
+                  UpdatePhase.error => l10n.settingsUpdateFailed,
+                  _ => update.release == null
+                      ? null
+                      : l10n.updateVersionOnly(update.release!.version),
+                },
+                onTap: () => unawaited(_openUpdates(context, ref)),
+              ),
+              MediaRow(
+                key: const ValueKey('settings-changes'),
+                icon: Icons.new_releases_rounded,
+                title: l10n.updateWhatsNew,
+                onTap: () => open(const MediaChangesScreen()),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// What changed in each version of Orbit Media, newest first.
+class MediaChangesScreen extends StatelessWidget {
+  const MediaChangesScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final changes = [
+      ('0.57.0', l10n.changes057),
+      ('0.56.0', l10n.changes056),
+      ('0.55.0', l10n.changes055),
+      ('0.54.0', l10n.changes054),
+      ('0.53.0', l10n.changes053),
+      ('0.52.0', l10n.changes052),
+      ('0.51.0', l10n.changes051),
+      ('0.50.0', l10n.changes050),
+    ];
+    return MediaSheetScaffold(
+      title: l10n.updateWhatsNew,
+      child: ListView(
+        padding: const EdgeInsets.only(bottom: 32),
+        children: [
+          for (final (index, (version, text)) in changes.indexed) ...[
+            MediaGroupLabel(l10n.updateVersionOnly(version)),
+            MediaGroup(
+              children: [
+                for (final line in text.split('\n'))
+                  MediaRow(
+                    key: index == 0 ? ValueKey('change-$line') : null,
+                    icon: Icons.check_rounded,
+                    title: line,
+                  ),
+              ],
+            ),
+          ],
         ],
       ),
     );
