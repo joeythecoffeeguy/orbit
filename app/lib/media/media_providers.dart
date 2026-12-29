@@ -16,6 +16,7 @@ import 'debrid.dart';
 import 'live_tv.dart';
 import 'media_http.dart';
 import 'media_servers.dart';
+import 'watch_party.dart';
 import 'media_extras.dart';
 import 'media_library.dart';
 
@@ -70,6 +71,14 @@ final mediaDownloadsProvider = ChangeNotifierProvider<MediaDownloads>(
           ),
   ),
 );
+
+/// Watching together through a Telegram group.
+final watchPartyProvider = ChangeNotifierProvider<WatchParty>((ref) {
+  final gateway = ref.watch(telegramGatewayProvider);
+  return WatchParty(
+    gateway is TdlibGateway ? TdlibPartyLink(gateway.router) : null,
+  );
+});
 
 /// The user's own debrid account, for torrent offers.
 final debridProvider = ChangeNotifierProvider<Debrid>(

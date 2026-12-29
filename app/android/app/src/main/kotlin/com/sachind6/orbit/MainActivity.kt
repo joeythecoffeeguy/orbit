@@ -1,5 +1,8 @@
 package com.sachind6.orbit
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ContentResolver
@@ -13,6 +16,8 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -133,6 +138,42 @@ class MainActivity : FlutterActivity() {
         media3Bridge?.onPictureInPictureModeChanged(isInPictureInPictureMode)
     }
 
+    /// Posts a plain notification that opens the app. False when the user
+    /// has notifications turned off.
+    private fun showNotice(id: Int, channelName: String, title: String, text: String): Boolean {
+        val manager = NotificationManagerCompat.from(this)
+        if (!manager.areNotificationsEnabled()) return false
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                getSystemService(NotificationManager::class.java).createNotificationChannel(
+                    NotificationChannel(
+                        "orbit_notices",
+                        channelName,
+                        NotificationManager.IMPORTANCE_DEFAULT,
+                    ),
+                )
+            }
+            val open = PendingIntent.getActivity(
+                this,
+                0,
+                packageManager.getLaunchIntentForPackage(packageName),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            val notice = NotificationCompat.Builder(this, "orbit_notices")
+                .setSmallIcon(R.drawable.ic_stat_orbit)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .build()
+            manager.notify(id, notice)
+            true
+        } catch (_: SecurityException) {
+            false
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         pickerBridge?.dispose()
@@ -203,6 +244,23 @@ class MainActivity : FlutterActivity() {
                 "openFile" -> openFileOut(call, result)
                 "cleanupShared" -> result.success(cleanupSharedOut())
                 else -> result.notImplemented()
+            }
+        }
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "orbit/notify",
+        ).setMethodCallHandler { call, result ->
+            if (call.method == "show") {
+                result.success(
+                    showNotice(
+                        call.argument<Int>("id") ?: 0,
+                        call.argument<String>("channel") ?: "Orbit",
+                        call.argument<String>("title") ?: "",
+                        call.argument<String>("text") ?: "",
+                    ),
+                )
+            } else {
+                result.notImplemented()
             }
         }
         dynamicColorChannel?.setMethodCallHandler(null)

@@ -12,6 +12,7 @@ import 'media_extras.dart';
 import 'media_library.dart';
 import 'media_models.dart';
 import 'media_providers.dart';
+import 'watch_party.dart';
 
 /// Plays a channel video, marks it watched and moves on to the next episode.
 class MediaPlayerScreen extends ConsumerStatefulWidget {
@@ -47,6 +48,7 @@ class _MediaPlayerScreenState extends ConsumerState<MediaPlayerScreen> {
   void initState() {
     super.initState();
     unawaited(_loadSegments(widget.item));
+    _party.addListener(_followParty);
     unawaited(
       PlayerOptions.load(() => ref.read(databaseProvider)).then((options) {
         if (mounted) _options = options;
@@ -81,12 +83,87 @@ class _MediaPlayerScreenState extends ConsumerState<MediaPlayerScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    _party.removeListener(_followParty);
     super.dispose();
+  }
+
+  late final WatchParty _party = ref.read(watchPartyProvider);
+  DateTime? _partySeek;
+
+  /// As a guest, keeps this player where the host's is.
+  void _followParty() {
+    if (!mounted) return;
+    final state = _party.state;
+    if (_party.role != PartyRole.guest || state == null) {
+      setState(() {});
+      return;
+    }
+    final item = _item;
+    if (item == null) return;
+    if (state.ended) {
+      unawaited(_controller.setPlaying(false));
+      setState(() {});
+      return;
+    }
+    if (state.chatId != item.chatId || state.messageId != item.messageId) {
+      final wanted = ref
+          .read(mediaLibraryProvider)
+          .items
+          .where(
+            (i) => i.chatId == state.chatId && i.messageId == state.messageId,
+          )
+          .firstOrNull;
+      if (wanted != null) _switchTo(wanted);
+      return;
+    }
+    unawaited(_controller.setPlaying(state.playing));
+    _alignTo(state, _position);
+  }
+
+  Duration _position = Duration.zero;
+
+  void _alignTo(PartyState state, Duration position) {
+    final now = _party.now;
+    final target = state.target(now);
+    final last = _partySeek;
+    if ((target - position).abs() <= const Duration(milliseconds: 2500)) return;
+    // A seek takes a moment to land; do not pile them up.
+    if (last != null && now.difference(last) < const Duration(seconds: 4)) {
+      return;
+    }
+    _partySeek = now;
+    unawaited(_controller.seekTo(target));
+  }
+
+  void _shareProgress(MediaItem item, Duration position) {
+    _position = position;
+    final state = _party.state;
+    switch (_party.role) {
+      case PartyRole.host:
+        _party.report(
+          item,
+          item.fileName,
+          position,
+          _controller.playing.value,
+        );
+      case PartyRole.guest:
+        if (state != null &&
+            !state.ended &&
+            state.chatId == item.chatId &&
+            state.messageId == item.messageId) {
+          if (_controller.playing.value != state.playing) {
+            unawaited(_controller.setPlaying(state.playing));
+          }
+          _alignTo(state, position);
+        }
+      case PartyRole.none:
+    }
   }
 
   void _onProgress(Duration position, Duration duration, bool completed) {
     final item = _item;
     if (item == null || duration <= Duration.zero || !mounted) return;
+    _shareProgress(item, position);
     final library = ref.read(mediaLibraryProvider);
     if (!_marked &&
         (completed ||
@@ -151,7 +228,10 @@ class _MediaPlayerScreenState extends ConsumerState<MediaPlayerScreen> {
 
   void _playNext() {
     final next = _next;
-    if (next == null) return;
+    if (next != null) _switchTo(next);
+  }
+
+  void _switchTo(MediaItem next) {
     _timer?.cancel();
     _timer = null;
     setState(() {
@@ -203,6 +283,40 @@ class _MediaPlayerScreenState extends ConsumerState<MediaPlayerScreen> {
                           fetch: ref.read(mediaTextFetchProvider),
                         ),
                 ),
+                if (_party.role != PartyRole.none)
+                  Positioned(
+                    top: MediaQuery.paddingOf(context).top + 6,
+                    left: 0,
+                    right: 0,
+                    child: IgnorePointer(
+                      child: Center(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: Colors.black54,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 5,
+                            ),
+                            child: Text(
+                              _party.failed
+                                  ? l10n.partyNotSent
+                                  : _party.state?.ended ?? false
+                                      ? l10n.partyEnded
+                                      : l10n.partyWith(_party.chatTitle),
+                              key: const ValueKey('party-chip'),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 if (skip != null && !_offer)
                   Positioned(
                     right: OrbitSpacing.page,

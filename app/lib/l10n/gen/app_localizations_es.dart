@@ -3530,4 +3530,81 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get debridOffline => 'No se pudo conectar con el servicio debrid.';
+
+  @override
+  String get layoutTitle => 'Diseño';
+
+  @override
+  String get layoutPosterSize => 'Tamaño de los pósteres';
+
+  @override
+  String get layoutSmall => 'Pequeño';
+
+  @override
+  String get layoutMedium => 'Mediano';
+
+  @override
+  String get layoutLarge => 'Grande';
+
+  @override
+  String get layoutThemeNote => 'Los colores y el tema oscuro o claro siguen los ajustes de Apariencia de Orbit.';
+
+  @override
+  String get noticeToggle => 'Avisos de episodios nuevos';
+
+  @override
+  String get noticeOn => 'Orbit te avisará de los episodios nuevos al abrirse.';
+
+  @override
+  String get noticeOff => 'Los avisos de episodios nuevos están desactivados.';
+
+  @override
+  String noticeNewEpisode(String episode) {
+    return 'Episodio nuevo: $episode';
+  }
+
+  @override
+  String get partyTitle => 'Ver en grupo';
+
+  @override
+  String get partyAbout => 'Ved juntos a través de un grupo de Telegram. El Orbit del anfitrión publica un mensaje en el grupo y lo mantiene al día; los reproductores de los demás lo siguen. Todos necesitan el canal donde está el vídeo. Solo el anfitrión controla reproducir, pausar y avanzar.';
+
+  @override
+  String get partyHost => 'Ser anfitrión';
+
+  @override
+  String get partyJoin => 'Unirse';
+
+  @override
+  String get partyLeave => 'Salir';
+
+  @override
+  String partyHosting(String group) {
+    return 'Anfitrión en $group';
+  }
+
+  @override
+  String get partyHostNote => 'Reproduce ahora una película o episodio de tu biblioteca. El grupo verá un mensaje tuyo con lo que se está reproduciendo.';
+
+  @override
+  String partyWith(String group) {
+    return 'Ver en grupo · $group';
+  }
+
+  @override
+  String get partyNone => 'No hay ninguna sesión en este grupo.';
+
+  @override
+  String partyMissing(String title) {
+    return 'El grupo está viendo \"$title\", que no está en tu biblioteca. Añade primero el canal donde está.';
+  }
+
+  @override
+  String get partyNoGroups => 'No estás en ningún grupo de Telegram.';
+
+  @override
+  String get partyEnded => 'El anfitrión terminó la sesión';
+
+  @override
+  String get partyNotSent => 'No se pudo publicar en el grupo';
 }

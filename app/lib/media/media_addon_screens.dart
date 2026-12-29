@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -16,6 +17,7 @@ import 'media_detail_screen.dart';
 import 'media_downloads.dart';
 import 'media_library.dart';
 import 'media_models.dart';
+import 'media_home_layout.dart';
 import 'media_providers.dart';
 import 'media_server_screens.dart';
 import 'media_widgets.dart';
@@ -519,6 +521,36 @@ class _MediaCalendarScreenState extends ConsumerState<MediaCalendarScreen> {
           title: l10n.calendarTitle,
           busy: _loading,
           actions: [
+            Consumer(
+              builder: (context, ref, _) {
+                final notices = ref.watch(episodeNoticesProvider);
+                return MusicRoundButton(
+                  key: const ValueKey('calendar-notify'),
+                  icon: notices.on
+                      ? Icons.notifications_active_rounded
+                      : Icons.notifications_off_outlined,
+                  tooltip: l10n.noticeToggle,
+                  onPressed: () async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    final on = !notices.on;
+                    if (on) {
+                      try {
+                        await FlutterForegroundTask
+                            .requestNotificationPermission();
+                      } on Object {
+                        // Asked again by the system when one is posted.
+                      }
+                    }
+                    await notices.setOn(on);
+                    messenger.showSnackBar(
+                      SnackBar(
+                        content: Text(on ? l10n.noticeOn : l10n.noticeOff),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
             MusicRoundButton(
               key: const ValueKey('calendar-refresh'),
               icon: Icons.refresh_rounded,

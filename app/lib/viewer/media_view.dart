@@ -151,7 +151,14 @@ String sanitizeMediaError(String raw) {
 class MediaViewController {
   Future<void> Function(Duration position)? _seek;
 
+  Future<void> Function(bool playing)? _setPlaying;
+
+  /// Whether the video is playing right now.
+  final ValueNotifier<bool> playing = ValueNotifier(false);
+
   Future<void> seekTo(Duration position) async => _seek?.call(position);
+
+  Future<void> setPlaying(bool playing) async => _setPlaying?.call(playing);
 }
 
 class MediaView extends ConsumerStatefulWidget {
@@ -307,6 +314,15 @@ class _MediaViewState extends ConsumerState<MediaView>
     unawaited(PlayerOptions.load(() => ref.read(databaseProvider)));
     widget.controller?._seek =
         (position) => _seekTo(position.inMilliseconds.toDouble());
+    widget.controller?._setPlaying = (playing) async {
+      final player = _player;
+      if (player == null || player.state.playing == playing) return;
+      try {
+        playing ? await player.play() : await player.pause();
+      } on Object {
+        // The next party update tries again.
+      }
+    };
     _brightnessService =
         widget.brightnessService ?? createScreenBrightnessService();
     unawaited(_loadBrightness());
@@ -577,6 +593,7 @@ class _MediaViewState extends ConsumerState<MediaView>
     _transport.dispose();
     _externalCueTimer?.cancel();
     widget.controller?._seek = null;
+    widget.controller?._setPlaying = null;
     _cues.dispose();
     _audioDelayMs.dispose();
     _subtitleLook.dispose();
@@ -847,6 +864,7 @@ class _MediaViewState extends ConsumerState<MediaView>
     final nearEnd = state.duration > Duration.zero &&
         state.position >= state.duration - const Duration(milliseconds: 500);
     final completed = state.ended || (!playing && nearEnd);
+    widget.controller?.playing.value = playing;
     widget.onProgress?.call(state.position, state.duration, completed);
     if (completed && !_completed) {
       _completed = true;

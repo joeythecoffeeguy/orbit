@@ -3530,4 +3530,81 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get debridOffline => 'Could not reach the debrid service.';
+
+  @override
+  String get layoutTitle => 'Layout';
+
+  @override
+  String get layoutPosterSize => 'Poster size';
+
+  @override
+  String get layoutSmall => 'Small';
+
+  @override
+  String get layoutMedium => 'Medium';
+
+  @override
+  String get layoutLarge => 'Large';
+
+  @override
+  String get layoutThemeNote => 'Colours and the dark or light theme follow Orbit\'s own Appearance settings.';
+
+  @override
+  String get noticeToggle => 'New episode notifications';
+
+  @override
+  String get noticeOn => 'Orbit will tell you about new episodes when it is opened.';
+
+  @override
+  String get noticeOff => 'New episode notifications are off.';
+
+  @override
+  String noticeNewEpisode(String episode) {
+    return 'New episode: $episode';
+  }
+
+  @override
+  String get partyTitle => 'Watch party';
+
+  @override
+  String get partyAbout => 'Watch together through a Telegram group. The host\'s Orbit posts one message in the group and keeps it up to date; the others\' players follow it. Everyone needs the channel the video is in. Only the host controls play, pause and seeking.';
+
+  @override
+  String get partyHost => 'Host';
+
+  @override
+  String get partyJoin => 'Join';
+
+  @override
+  String get partyLeave => 'Leave the party';
+
+  @override
+  String partyHosting(String group) {
+    return 'Hosting in $group';
+  }
+
+  @override
+  String get partyHostNote => 'Play a movie or episode from your library now. The group sees a message from you with what is playing.';
+
+  @override
+  String partyWith(String group) {
+    return 'Watch party · $group';
+  }
+
+  @override
+  String get partyNone => 'No party is running in this group.';
+
+  @override
+  String partyMissing(String title) {
+    return 'The party is watching \"$title\", which is not in your library. Add the channel it is in first.';
+  }
+
+  @override
+  String get partyNoGroups => 'You are in no Telegram groups to party in.';
+
+  @override
+  String get partyEnded => 'The host ended the party';
+
+  @override
+  String get partyNotSent => 'Could not post to the group';
 }

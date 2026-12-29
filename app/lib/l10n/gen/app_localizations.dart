@@ -6546,6 +6546,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not reach the debrid service.'**
   String get debridOffline;
+
+  /// No description provided for @layoutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout'**
+  String get layoutTitle;
+
+  /// No description provided for @layoutPosterSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Poster size'**
+  String get layoutPosterSize;
+
+  /// No description provided for @layoutSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'Small'**
+  String get layoutSmall;
+
+  /// No description provided for @layoutMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get layoutMedium;
+
+  /// No description provided for @layoutLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Large'**
+  String get layoutLarge;
+
+  /// No description provided for @layoutThemeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Colours and the dark or light theme follow Orbit\'s own Appearance settings.'**
+  String get layoutThemeNote;
+
+  /// No description provided for @noticeToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'New episode notifications'**
+  String get noticeToggle;
+
+  /// No description provided for @noticeOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Orbit will tell you about new episodes when it is opened.'**
+  String get noticeOn;
+
+  /// No description provided for @noticeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'New episode notifications are off.'**
+  String get noticeOff;
+
+  /// No description provided for @noticeNewEpisode.
+  ///
+  /// In en, this message translates to:
+  /// **'New episode: {episode}'**
+  String noticeNewEpisode(String episode);
+
+  /// No description provided for @partyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch party'**
+  String get partyTitle;
+
+  /// No description provided for @partyAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch together through a Telegram group. The host\'s Orbit posts one message in the group and keeps it up to date; the others\' players follow it. Everyone needs the channel the video is in. Only the host controls play, pause and seeking.'**
+  String get partyAbout;
+
+  /// No description provided for @partyHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Host'**
+  String get partyHost;
+
+  /// No description provided for @partyJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get partyJoin;
+
+  /// No description provided for @partyLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the party'**
+  String get partyLeave;
+
+  /// No description provided for @partyHosting.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosting in {group}'**
+  String partyHosting(String group);
+
+  /// No description provided for @partyHostNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Play a movie or episode from your library now. The group sees a message from you with what is playing.'**
+  String get partyHostNote;
+
+  /// No description provided for @partyWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch party · {group}'**
+  String partyWith(String group);
+
+  /// No description provided for @partyNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No party is running in this group.'**
+  String get partyNone;
+
+  /// No description provided for @partyMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The party is watching \"{title}\", which is not in your library. Add the channel it is in first.'**
+  String partyMissing(String title);
+
+  /// No description provided for @partyNoGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'You are in no Telegram groups to party in.'**
+  String get partyNoGroups;
+
+  /// No description provided for @partyEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'The host ended the party'**
+  String get partyEnded;
+
+  /// No description provided for @partyNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not post to the group'**
+  String get partyNotSent;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

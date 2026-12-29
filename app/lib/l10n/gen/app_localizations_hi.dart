@@ -3530,4 +3530,81 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get debridOffline => 'डीब्रिड सेवा से संपर्क नहीं हो सका।';
+
+  @override
+  String get layoutTitle => 'लेआउट';
+
+  @override
+  String get layoutPosterSize => 'पोस्टर का आकार';
+
+  @override
+  String get layoutSmall => 'छोटा';
+
+  @override
+  String get layoutMedium => 'मध्यम';
+
+  @override
+  String get layoutLarge => 'बड़ा';
+
+  @override
+  String get layoutThemeNote => 'रंग और गहरी या हल्की थीम Orbit की अपनी Appearance सेटिंग के अनुसार चलते हैं।';
+
+  @override
+  String get noticeToggle => 'नए एपिसोड की सूचनाएँ';
+
+  @override
+  String get noticeOn => 'Orbit खुलने पर आपको नए एपिसोड के बारे में बताएगा।';
+
+  @override
+  String get noticeOff => 'नए एपिसोड की सूचनाएँ बंद हैं।';
+
+  @override
+  String noticeNewEpisode(String episode) {
+    return 'नया एपिसोड: $episode';
+  }
+
+  @override
+  String get partyTitle => 'साथ में देखें';
+
+  @override
+  String get partyAbout => 'Telegram समूह के ज़रिए साथ में देखें। होस्ट का Orbit समूह में एक संदेश डालता है और उसे अपडेट रखता है; बाकी सबके प्लेयर उसका अनुसरण करते हैं। सबके पास वह चैनल होना चाहिए जिसमें वीडियो है। चलाना, रोकना और आगे-पीछे करना केवल होस्ट के हाथ में है।';
+
+  @override
+  String get partyHost => 'होस्ट करें';
+
+  @override
+  String get partyJoin => 'जुड़ें';
+
+  @override
+  String get partyLeave => 'पार्टी छोड़ें';
+
+  @override
+  String partyHosting(String group) {
+    return '$group में होस्ट कर रहे हैं';
+  }
+
+  @override
+  String get partyHostNote => 'अब अपनी लाइब्रेरी से कोई फ़िल्म या एपिसोड चलाएँ। समूह को आपका एक संदेश दिखेगा कि क्या चल रहा है।';
+
+  @override
+  String partyWith(String group) {
+    return 'साथ में देखें · $group';
+  }
+
+  @override
+  String get partyNone => 'इस समूह में कोई पार्टी नहीं चल रही।';
+
+  @override
+  String partyMissing(String title) {
+    return 'पार्टी \"$title\" देख रही है, जो आपकी लाइब्रेरी में नहीं है। पहले वह चैनल जोड़ें जिसमें यह है।';
+  }
+
+  @override
+  String get partyNoGroups => 'आप किसी Telegram समूह में नहीं हैं।';
+
+  @override
+  String get partyEnded => 'होस्ट ने पार्टी समाप्त कर दी';
+
+  @override
+  String get partyNotSent => 'समूह में संदेश नहीं भेजा जा सका';
 }

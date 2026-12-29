@@ -183,3 +183,21 @@ the encrypted settings table and sent to that service only. A torrent the
 service does not already hold ready is refused, and on Real-Debrid it is
 removed from the account again, so nothing is left downloading unasked. Orbit
 still has no torrent engine of its own.
+
+## Watch party, new episodes and home layout
+
+A watch party runs through a Telegram group the user is already in; Orbit has
+no server of its own. The host's player posts one text message in the group
+and edits it when playback changes (at most every three seconds) and every
+twenty seconds otherwise. The message names the Telegram message that holds
+the video, the position, whether it plays, and the host's clock. Guests read
+it, open the same video from their own library and keep within about two and a
+half seconds of it. Only the host steers. The phones' clocks are trusted, so a
+phone whose clock is off is off by as much. Leaving marks the message ended.
+
+New-episode notifications are posted when Media is opened, for episodes of the
+user's shows that aired in the last two days. Orbit does not wake in the
+background for them. Each episode is told about once.
+
+The Media home can hide any of its rows and draw posters in three sizes
+(`media.homelayout`). Colours stay Orbit's own.

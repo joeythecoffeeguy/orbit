@@ -20,7 +20,10 @@ import 'media_simkl_screen.dart';
 import 'media_trakt_screen.dart';
 import 'media_library.dart';
 import 'media_player_options_screen.dart';
+import 'media_home_layout.dart';
+import 'media_party_screen.dart';
 import 'media_providers.dart';
+import 'watch_party.dart';
 import 'media_server_screens.dart';
 import '../viewer/player_options.dart';
 import 'media_models.dart';
@@ -46,7 +49,17 @@ class _MediaHomeScreenState extends ConsumerState<MediaHomeScreen> {
   @override
   void initState() {
     super.initState();
-    unawaited(ref.read(mediaLibraryProvider).refresh());
+    final library = ref.read(mediaLibraryProvider);
+    final notices = ref.read(episodeNoticesProvider);
+    unawaited(
+      library.refresh().then((_) async {
+        if (!mounted) return;
+        await notices.check(
+          (now) => library.calendar(now: now),
+          context.l10n,
+        );
+      }),
+    );
     // Ready before the first video starts.
     unawaited(PlayerOptions.load(() => ref.read(databaseProvider)));
   }
@@ -236,6 +249,20 @@ class _MediaHomeScreenState extends ConsumerState<MediaHomeScreen> {
                     selected: false,
                     onTap: () => _open(const MediaServersScreen()),
                   ),
+                  if (ref.watch(watchPartyProvider).available)
+                    MusicPillTab(
+                      key: const ValueKey('media-party'),
+                      label: l10n.partyTitle,
+                      selected:
+                          ref.watch(watchPartyProvider).role != PartyRole.none,
+                      onTap: () => _open(const MediaPartyScreen()),
+                    ),
+                  MusicPillTab(
+                    key: const ValueKey('media-layout'),
+                    label: l10n.layoutTitle,
+                    selected: false,
+                    onTap: () => _open(const MediaHomeLayoutScreen()),
+                  ),
                   MusicPillTab(
                     key: const ValueKey('media-playback'),
                     label: l10n.playerOptionsTitle,
@@ -315,14 +342,26 @@ class _MediaHomeScreenState extends ConsumerState<MediaHomeScreen> {
       MediaProblem.telegram => l10n.mediaTelegramProblem,
       null => null,
     };
+    final layout = ref.watch(mediaHomeLayoutProvider);
     final rows = [
-      (l10n.mediaTrendingMovies, library.rowTitles(DiscoverRow.trendingMovies)),
-      (l10n.mediaTrendingSeries, library.rowTitles(DiscoverRow.trendingSeries)),
-      (l10n.mediaPopularMovies, library.rowTitles(DiscoverRow.popularMovies)),
-      (l10n.mediaPopularSeries, library.rowTitles(DiscoverRow.popularSeries)),
-      (l10n.mediaRecentlyAdded, library.recentlyAdded),
+      if (layout.shows(HomeRow.trendingMovies))
+        (
+          l10n.mediaTrendingMovies,
+          library.rowTitles(DiscoverRow.trendingMovies),
+        ),
+      if (layout.shows(HomeRow.trendingSeries))
+        (
+          l10n.mediaTrendingSeries,
+          library.rowTitles(DiscoverRow.trendingSeries),
+        ),
+      if (layout.shows(HomeRow.popularMovies))
+        (l10n.mediaPopularMovies, library.rowTitles(DiscoverRow.popularMovies)),
+      if (layout.shows(HomeRow.popularSeries))
+        (l10n.mediaPopularSeries, library.rowTitles(DiscoverRow.popularSeries)),
+      if (layout.shows(HomeRow.recentlyAdded))
+        (l10n.mediaRecentlyAdded, library.recentlyAdded),
     ];
-    const cardWidth = 118.0;
+    final cardWidth = layout.posterWidth;
     return ListView(
       padding: const EdgeInsets.only(top: 14, bottom: 120),
       children: [
@@ -361,7 +400,8 @@ class _MediaHomeScreenState extends ConsumerState<MediaHomeScreen> {
               ],
             ),
           ),
-        if (library.continueWatching.isNotEmpty) ...[
+        if (library.continueWatching.isNotEmpty &&
+            layout.shows(HomeRow.continueWatching)) ...[
           _SectionTitle(l10n.mediaContinueWatching),
           _ContinueRow(library: library),
         ],
@@ -392,8 +432,9 @@ class _MediaHomeScreenState extends ConsumerState<MediaHomeScreen> {
               ),
             ),
           ],
-        for (final collection in ref.watch(mediaCollectionsProvider).all)
-          CollectionRow(collection: collection, width: cardWidth),
+        if (layout.shows(HomeRow.collections))
+          for (final collection in ref.watch(mediaCollectionsProvider).all)
+            CollectionRow(collection: collection, width: cardWidth),
         Padding(
           padding: const EdgeInsets.fromLTRB(60, 18, 60, 0),
           child: MediaPill(
