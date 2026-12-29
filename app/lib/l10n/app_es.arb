@@ -1211,5 +1211,6 @@
   "storageNotFound": "Esa carpeta o archivo no está.",
   "storageNeedsKey": "Añade primero la clave de inicio de sesión.",
   "storageExpired": "El inicio de sesión caducó. Conecta el almacenamiento de nuevo.",
-  "changes060": "Almacenamiento: conecta un recurso SMB, WebDAV o Alist, un Synology NAS, Dropbox, OneDrive o Google Drive\nAñade carpetas de un almacenamiento como Películas, Series o Música"
+  "changes060": "Almacenamiento: conecta un recurso SMB, WebDAV o Alist, un Synology NAS, Dropbox, OneDrive o Google Drive\nAñade carpetas de un almacenamiento como Películas, Series o Música",
+  "storageSoon": "Próximamente"
 }

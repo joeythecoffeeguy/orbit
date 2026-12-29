@@ -7362,6 +7362,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Storage: connect an SMB share, WebDAV or Alist, a Synology NAS, Dropbox, OneDrive or Google Drive\nAdd folders from a storage as Movies, Series or Music'**
   String get changes060;
+
+  /// No description provided for @storageSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming soon'**
+  String get storageSoon;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

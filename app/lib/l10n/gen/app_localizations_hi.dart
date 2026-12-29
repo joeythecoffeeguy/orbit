@@ -3969,4 +3969,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get changes060 => 'स्टोरेज: SMB शेयर, WebDAV या Alist, Synology NAS, Dropbox, OneDrive या Google Drive जोड़ें\nस्टोरेज के फ़ोल्डर फ़िल्मों, सीरीज़ या संगीत के रूप में जोड़ें';
+
+  @override
+  String get storageSoon => 'जल्द आ रहा है';
 }

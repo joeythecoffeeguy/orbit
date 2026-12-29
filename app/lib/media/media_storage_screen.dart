@@ -15,6 +15,10 @@ import 'storage.dart';
 /// They identify the app to the service and are not secrets.
 const _builtInKeys = <String, String>{};
 
+/// Kinds shown in the list but not open yet: their sign-in is waiting on
+/// the app being registered with the service.
+const _comingSoon = {StorageKind.onedrive, StorageKind.gdrive};
+
 String storageProblemText(AppLocalizations l10n, Object error) =>
     switch (error is StorageException ? error.problem : null) {
       StorageProblem.denied => l10n.storageDenied,
@@ -79,12 +83,21 @@ class _MediaStorageScreenState extends ConsumerState<MediaStorageScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final storage = ref.watch(mediaStorageProvider);
-    Widget add(StorageKind kind) => MediaRow(
+    Widget add(StorageKind kind) {
+      final soon = _comingSoon.contains(kind);
+      return Opacity(
+        opacity: soon ? 0.5 : 1,
+        child: MediaRow(
           key: ValueKey('storage-add-${kind.name}'),
           icon: _kindIcon(kind),
           title: storageKindName(l10n, kind),
-          onTap: () => _open(StorageConnectScreen(kind: kind)),
-        );
+          value: soon ? l10n.storageSoon : null,
+          trailing: soon ? const SizedBox.shrink() : null,
+          onTap: soon ? null : () => _open(StorageConnectScreen(kind: kind)),
+        ),
+      );
+    }
+
     return MediaSheetScaffold(
       title: l10n.storageTitle,
       child: ListView(

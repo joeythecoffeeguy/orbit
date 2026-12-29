@@ -579,6 +579,12 @@ void main() {
             find.byKey(ValueKey('storage-add-${kind.name}')), findsOneWidget);
       }
 
+      // Google Drive and OneDrive are listed but not open yet.
+      expect(find.text('Coming soon'), findsNWidgets(2));
+      await tester.tap(find.byKey(const ValueKey('storage-add-gdrive')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('storage-connect')), findsNothing);
+
       await tester.tap(find.byKey(const ValueKey('storage-account-1')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('TV'));
