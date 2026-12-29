@@ -66,6 +66,22 @@ final mediaOpenUrlProvider = Provider<Future<void> Function(Uri)>(
   },
 );
 
+/// Opens a storage's sign-in page in the browser; replaced in tests.
+/// Unlike [mediaOpenUrlProvider] it fails loudly, so a page that cannot be
+/// opened shows as a problem and not as a wait that never ends.
+final storageOpenPageProvider = Provider<Future<void> Function(Uri)>(
+  (ref) => (url) async {
+    bool? opened;
+    try {
+      opened = await const MethodChannel('orbit/share_inbox')
+          .invokeMethod<bool>('openUrl', {'url': url.toString()});
+    } on Object {
+      opened = false;
+    }
+    if (opened != true) throw const StorageException(StorageProblem.noBrowser);
+  },
+);
+
 /// Live TV sources; they do not depend on the Telegram account.
 final liveTvProvider = ChangeNotifierProvider<LiveTv>(
   (ref) => LiveTv(

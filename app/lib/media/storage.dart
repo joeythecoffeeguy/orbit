@@ -20,7 +20,7 @@ import 'range_server.dart';
 /// The kinds of storage a person can connect.
 enum StorageKind { smb, webdav, synology, dropbox, onedrive, gdrive }
 
-enum StorageProblem { offline, denied, notFound, needsKey, expired }
+enum StorageProblem { offline, denied, notFound, needsKey, expired, noBrowser }
 
 class StorageException implements Exception {
   const StorageException(this.problem);

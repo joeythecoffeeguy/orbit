@@ -1210,5 +1210,6 @@
   "storageNeedsKey": "पहले साइन-इन कुंजी जोड़ें।",
   "storageExpired": "साइन-इन समाप्त हो गया। स्टोरेज फिर से जोड़ें।",
   "changes060": "स्टोरेज: SMB शेयर, WebDAV या Alist, Synology NAS, Dropbox, OneDrive या Google Drive जोड़ें\nस्टोरेज के फ़ोल्डर फ़िल्मों, सीरीज़ या संगीत के रूप में जोड़ें",
-  "storageSoon": "जल्द आ रहा है"
+  "storageSoon": "जल्द आ रहा है",
+  "storageNoBrowser": "साइन-इन पेज नहीं खुल सका। जाँचें कि कोई वेब ब्राउज़र इंस्टॉल है।"
 }

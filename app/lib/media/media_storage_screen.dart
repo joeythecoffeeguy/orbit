@@ -27,6 +27,7 @@ String storageProblemText(AppLocalizations l10n, Object error) =>
       StorageProblem.notFound => l10n.storageNotFound,
       StorageProblem.needsKey => l10n.storageNeedsKey,
       StorageProblem.expired => l10n.storageExpired,
+      StorageProblem.noBrowser => l10n.storageNoBrowser,
       _ => l10n.storageOffline,
     };
 
@@ -85,7 +86,7 @@ class _MediaStorageScreenState extends ConsumerState<MediaStorageScreen> {
     try {
       final config = await dropboxSignIn(
         client: _builtInKeys['dropbox.client'] ?? '',
-        open: ref.read(mediaOpenUrlProvider),
+        open: ref.read(storageOpenPageProvider),
         endpoints: storage.endpoints,
       );
       final taken = storage.accounts.map((a) => a.name).toSet();
@@ -327,7 +328,7 @@ class _StorageConnectScreenState extends ConsumerState<StorageConnectScreen> {
 
   Future<void> _connect() async {
     final l10n = context.l10n;
-    final open = ref.read(mediaOpenUrlProvider);
+    final open = ref.read(storageOpenPageProvider);
     final client = _client.text.trim();
     switch (_kind) {
       case StorageKind.webdav || StorageKind.synology:
@@ -481,7 +482,7 @@ class _StorageConnectScreenState extends ConsumerState<StorageConnectScreen> {
                         label: l10n.storageOpenPage,
                         height: 50,
                         onPressed: () => unawaited(
-                          ref.read(mediaOpenUrlProvider)(onedrive.url),
+                          ref.read(storageOpenPageProvider)(onedrive.url),
                         ),
                       ),
                     ),

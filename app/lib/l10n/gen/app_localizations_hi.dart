@@ -3966,4 +3966,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get storageSoon => 'जल्द आ रहा है';
+
+  @override
+  String get storageNoBrowser => 'साइन-इन पेज नहीं खुल सका। जाँचें कि कोई वेब ब्राउज़र इंस्टॉल है।';
 }

@@ -20,15 +20,24 @@ void main() {
   test('MainActivity only opens allowlisted https URLs and sweeps cache', () {
     final source =
         _read('android/app/src/main/kotlin/com/sachind6/orbit/MainActivity.kt');
-    // Telegram sign-in help, YouTube for trailers, and the Simkl and Trakt
-    // sign-in pages. No more.
+    // Telegram sign-in help, YouTube for trailers, the Simkl and Trakt
+    // sign-in pages, and the sign-in pages of the cloud storages. No more.
+    final hosts = RegExp(r'ALLOWED_OPEN_URL_HOSTS = setOf\(([^)]*)\)')
+        .firstMatch(source)!
+        .group(1)!;
     expect(
-      source,
-      contains(
-        'ALLOWED_OPEN_URL_HOSTS = '
-        'setOf("my.telegram.org", "www.youtube.com", "simkl.com", '
-        '"auth.trakt.tv")',
-      ),
+      RegExp('"([^"]+)"').allMatches(hosts).map((m) => m.group(1)).toList(),
+      [
+        'my.telegram.org',
+        'www.youtube.com',
+        'simkl.com',
+        'auth.trakt.tv',
+        'www.dropbox.com',
+        'accounts.google.com',
+        'login.microsoftonline.com',
+        'www.microsoft.com',
+        'microsoft.com',
+      ],
     );
     expect(source, contains('openAllowlistedUrl'));
     expect(source, contains('equals("https", ignoreCase = true)'));

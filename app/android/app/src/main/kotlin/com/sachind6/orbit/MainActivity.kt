@@ -798,6 +798,17 @@ class MainActivity : FlutterActivity() {
         private const val STALE_CACHE_MILLIS = 24L * 60L * 60L * 1000L
         private val IMMEDIATE_SWEEP_CACHE_DIRS = listOf("orbit-ocr", "orbit-pdf")
         private val STALE_CACHE_DIRS = listOf("shared", "picked", "updates")
-        private val ALLOWED_OPEN_URL_HOSTS = setOf("my.telegram.org", "www.youtube.com", "simkl.com", "auth.trakt.tv")
+        private val ALLOWED_OPEN_URL_HOSTS = setOf(
+            "my.telegram.org",
+            "www.youtube.com",
+            "simkl.com",
+            "auth.trakt.tv",
+            // Storage sign-in pages.
+            "www.dropbox.com",
+            "accounts.google.com",
+            "login.microsoftonline.com",
+            "www.microsoft.com",
+            "microsoft.com",
+        )
     }
 }

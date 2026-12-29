@@ -2012,5 +2012,6 @@
   "storageNeedsKey": "Add the sign-in key first.",
   "storageExpired": "The sign-in ran out. Connect the storage again.",
   "changes060": "Storage: connect an SMB share, WebDAV or Alist, a Synology NAS, Dropbox, OneDrive or Google Drive\nAdd folders from a storage as Movies, Series or Music",
-  "storageSoon": "Coming soon"
+  "storageSoon": "Coming soon",
+  "storageNoBrowser": "The sign-in page could not be opened. Check that a web browser is installed."
 }

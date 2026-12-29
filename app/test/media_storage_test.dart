@@ -593,7 +593,7 @@ void main() {
             databaseProvider.overrideWithValue(db),
             mediaStorageProvider.overrideWith((ref) => storage),
             mediaChannelSourceProvider.overrideWithValue(source),
-            mediaOpenUrlProvider.overrideWithValue((url) async {
+            storageOpenPageProvider.overrideWithValue((url) async {
               opened.add(url);
               // No browser here: the sign-in ends at once.
               throw const StorageException(StorageProblem.denied);

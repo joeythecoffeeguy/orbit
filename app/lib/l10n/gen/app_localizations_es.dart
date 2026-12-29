@@ -3966,4 +3966,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get storageSoon => 'Próximamente';
+
+  @override
+  String get storageNoBrowser => 'No se pudo abrir la página de inicio de sesión. Comprueba que haya un navegador instalado.';
 }

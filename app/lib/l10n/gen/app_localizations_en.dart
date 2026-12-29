@@ -3966,4 +3966,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get storageSoon => 'Coming soon';
+
+  @override
+  String get storageNoBrowser => 'The sign-in page could not be opened. Check that a web browser is installed.';
 }

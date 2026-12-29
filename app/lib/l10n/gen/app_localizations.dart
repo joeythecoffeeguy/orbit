@@ -7356,6 +7356,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Coming soon'**
   String get storageSoon;
+
+  /// No description provided for @storageNoBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in page could not be opened. Check that a web browser is installed.'**
+  String get storageNoBrowser;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
