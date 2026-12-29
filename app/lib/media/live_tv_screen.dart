@@ -12,6 +12,7 @@ import '../music/music_theme.dart';
 import '../music/music_widgets.dart';
 import '../vault/playback_store.dart';
 import '../viewer/media_view.dart';
+import 'live_proxy.dart';
 import 'live_tv.dart';
 import 'media_providers.dart';
 import 'media_widgets.dart';
@@ -39,6 +40,9 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
   /// The chosen source's id, or [_favourites].
   String? _sourceId;
   LiveCatalog? _catalog;
+
+  /// Every list of the add-on shown as one.
+  bool _all = false;
   String? _genre;
   String? _group;
   String _query = '';
@@ -74,7 +78,8 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
     final source = ref.read(liveTvProvider).sourceOf(sourceId);
     setState(() {
       _sourceId = sourceId;
-      _catalog = source?.catalogs.firstOrNull;
+      _all = (source?.catalogs.length ?? 0) > 1;
+      _catalog = _all ? null : source?.catalogs.firstOrNull;
       _genre = null;
       _group = null;
       _query = '';
@@ -88,7 +93,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
     final source = ref.read(liveTvProvider).sourceOf(_sourceId ?? '');
     final catalog = _catalog;
     final request = ++_request;
-    if (source == null || !source.isAddon || catalog == null) {
+    if (source == null || !source.isAddon || (catalog == null && !_all)) {
       setState(() {
         _loaded = const [];
         _loading = false;
@@ -105,13 +110,16 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
     var found = const <LiveChannel>[];
     String? message;
     try {
-      found = await ref.read(liveTvProvider).channels(
-            source,
-            catalog,
-            genre: _genre,
-            search: catalog.searchable ? _query : null,
-            skip: next ? _loaded.length : 0,
-          );
+      final live = ref.read(liveTvProvider);
+      found = catalog == null
+          ? await live.everything(source)
+          : await live.channels(
+              source,
+              catalog,
+              genre: _genre,
+              search: catalog.searchable ? _query : null,
+              skip: next ? _loaded.length : 0,
+            );
     } on Object catch (error) {
       if (mounted) message = _problemText(context, error);
     }
@@ -124,7 +132,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
     setState(() {
       _loading = false;
       _loaded = [..._loaded, ...fresh];
-      _more = catalog.paged && fresh.isNotEmpty;
+      _more = catalog != null && catalog.paged && fresh.isNotEmpty;
       _message = message;
     });
   }
@@ -133,7 +141,6 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
-    final theme = Theme.of(context);
     setState(() => _loading = true);
     var streams = const <LiveStream>[];
     String? problem;
@@ -149,47 +156,9 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
       messenger.showSnackBar(SnackBar(content: Text(problem)));
       return;
     }
-    var stream = streams.first;
-    if (streams.length > 1) {
-      final picked = await showModalBottomSheet<LiveStream>(
-        context: context,
-        showDragHandle: true,
-        isScrollControlled: true,
-        builder: (sheet) => Theme(
-          data: theme,
-          child: SafeArea(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(sheet).height * 0.7,
-              ),
-              child: ListView(
-                shrinkWrap: true,
-                padding: const EdgeInsets.only(bottom: 16),
-                children: [
-                  MediaSectionTitle(l10n.liveChooseStream),
-                  for (final (index, option) in streams.indexed)
-                    MediaTile(
-                      key: ValueKey('live-stream-$index'),
-                      leading: const MediaBadge(Icons.play_arrow_rounded),
-                      title: option.name.isEmpty
-                          ? Uri.parse(option.url).host
-                          : option.name,
-                      subtitle: option.detail,
-                      subtitleLines: 4,
-                      onTap: () => Navigator.pop(sheet, option),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-      if (picked == null || !mounted) return;
-      stream = picked;
-    }
     await navigator.push(
       MaterialPageRoute<void>(
-        builder: (_) => LivePlayerScreen(name: channel.name, stream: stream),
+        builder: (_) => LivePlayerScreen(name: channel.name, streams: streams),
       ),
     );
   }
@@ -316,12 +285,26 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
                         Padding(
                           padding: const EdgeInsets.only(top: 6),
                           child: row([
+                            _Choice(
+                              key: const ValueKey('live-everything'),
+                              label: l10n.liveEverything,
+                              selected: _all,
+                              onTap: () {
+                                setState(() {
+                                  _all = true;
+                                  _catalog = null;
+                                  _genre = null;
+                                });
+                                unawaited(_fetch());
+                              },
+                            ),
                             for (final catalog in source.catalogs)
                               _Choice(
                                 label: catalog.name,
                                 selected: catalog == _catalog,
                                 onTap: () {
                                   setState(() {
+                                    _all = false;
                                     _catalog = catalog;
                                     _genre = null;
                                   });
@@ -396,25 +379,38 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
                 ),
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
-                  sliver: SliverGrid.builder(
-                    gridDelegate:
-                        const SliverGridDelegateWithMaxCrossAxisExtent(
-                      maxCrossAxisExtent: 190,
-                      crossAxisSpacing: 10,
-                      mainAxisSpacing: 10,
-                      mainAxisExtent: 148,
-                    ),
-                    itemCount: shown.length,
-                    itemBuilder: (context, index) {
-                      final entry = shown[index];
-                      return _ChannelCard(
-                        key: ValueKey('live-channel-$index'),
-                        channel: entry.channel,
-                        favourite:
-                            live.isFavourite(entry.source, entry.channel),
-                        onTap: () => _play(entry.source, entry.channel),
-                        onFavourite: () =>
-                            live.toggleFavourite(entry.source, entry.channel),
+                  sliver: SliverLayoutBuilder(
+                    builder: (context, box) {
+                      // Pictures are 16:9 whatever the width of a column.
+                      const gap = 10.0;
+                      final columns =
+                          (box.crossAxisExtent / 190).floor().clamp(2, 8);
+                      final width =
+                          (box.crossAxisExtent - gap * (columns - 1)) / columns;
+                      return SliverGrid.builder(
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: columns,
+                          crossAxisSpacing: gap,
+                          mainAxisSpacing: gap,
+                          mainAxisExtent: width * 9 / 16 +
+                              18 +
+                              MediaQuery.textScalerOf(context).scale(34),
+                        ),
+                        itemCount: shown.length,
+                        itemBuilder: (context, index) {
+                          final entry = shown[index];
+                          return _ChannelCard(
+                            key: ValueKey('live-channel-$index'),
+                            channel: entry.channel,
+                            favourite:
+                                live.isFavourite(entry.source, entry.channel),
+                            onTap: () => _play(entry.source, entry.channel),
+                            onFavourite: () => live.toggleFavourite(
+                              entry.source,
+                              entry.channel,
+                            ),
+                          );
+                        },
                       );
                     },
                   ),
@@ -443,6 +439,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
 /// A small pill for choosing a list or a group.
 class _Choice extends StatelessWidget {
   const _Choice({
+    super.key,
     required this.label,
     required this.selected,
     required this.onTap,
@@ -487,7 +484,9 @@ class _Choice extends StatelessWidget {
   }
 }
 
-/// A channel's logo and name, with a heart for favourites.
+/// A channel's picture and name, with a heart for favourites. A channel
+/// without a picture, or whose picture will not load, gets its name on a
+/// coloured tile.
 class _ChannelCard extends StatelessWidget {
   const _ChannelCard({
     super.key,
@@ -506,13 +505,36 @@ class _ChannelCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final placeholder = Center(
-      child: Icon(Icons.live_tv_rounded, color: scheme.onSurfaceVariant),
+    // The same channel always gets the same colour.
+    final hue = (channel.name.hashCode % 360).toDouble();
+    final top = HSLColor.fromAHSL(1, hue, 0.45, 0.36).toColor();
+    final bottom = HSLColor.fromAHSL(1, (hue + 40) % 360, 0.5, 0.2).toColor();
+    final named = DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [top, bottom],
+        ),
+      ),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          child: Text(
+            channel.name,
+            maxLines: 3,
+            textAlign: TextAlign.center,
+            overflow: TextOverflow.ellipsis,
+            style: roundedSans(15, FontWeight.w800)
+                .copyWith(color: Colors.white, height: 1.15),
+          ),
+        ),
+      ),
     );
     final logo = channel.logo;
     return Material(
       color: scheme.surfaceContainerHigh,
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(22),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -520,48 +542,61 @@ class _ChannelCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
+            AspectRatio(
+              aspectRatio: 16 / 9,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  ColoredBox(
-                    color: scheme.surfaceContainerHighest,
-                    child: logo == null
-                        ? placeholder
-                        : Padding(
-                            padding: const EdgeInsets.all(10),
-                            child: Image.network(
-                              logo,
-                              fit: BoxFit.contain,
-                              errorBuilder: (_, __, ___) => placeholder,
+                  if (logo == null)
+                    named
+                  else
+                    ColoredBox(
+                      color: scheme.surfaceContainerHighest,
+                      child: Padding(
+                        padding: EdgeInsets.all(channel.wide ? 0 : 10),
+                        child: Image.network(
+                          logo,
+                          // Some picture hosts refuse anything that does
+                          // not look like a browser.
+                          headers: const {'User-Agent': LiveProxy.userAgent},
+                          fit: channel.wide ? BoxFit.cover : BoxFit.contain,
+                          errorBuilder: (_, __, ___) => named,
+                        ),
+                      ),
+                    ),
+                  Positioned(
+                    top: 4,
+                    right: 4,
+                    child: Material(
+                      color: Colors.black.withOpacity(0.45),
+                      shape: const CircleBorder(),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: onFavourite,
+                        child: Tooltip(
+                          message: context.l10n.liveFavourite,
+                          child: Padding(
+                            padding: const EdgeInsets.all(6),
+                            child: Icon(
+                              favourite
+                                  ? Icons.favorite_rounded
+                                  : Icons.favorite_border_rounded,
+                              size: 18,
+                              color: favourite
+                                  ? scheme.tertiaryFixedDim
+                                  : Colors.white,
                             ),
                           ),
-                  ),
-                  Positioned(
-                    top: 0,
-                    right: 0,
-                    child: IconButton(
-                      tooltip: context.l10n.liveFavourite,
-                      visualDensity: VisualDensity.compact,
-                      icon: Icon(
-                        favourite
-                            ? Icons.favorite_rounded
-                            : Icons.favorite_border_rounded,
-                        size: 20,
-                        color: favourite
-                            ? scheme.tertiaryFixedDim
-                            : scheme.onSurfaceVariant,
+                        ),
                       ),
-                      onPressed: onFavourite,
                     ),
                   ),
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-              child: SizedBox(
-                height: 36,
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
                 child: Text(
                   channel.name,
                   maxLines: 2,
@@ -767,22 +802,91 @@ class _NoResume extends PlaybackPositionStore {
   Future<int?> positionMsFor(String nodeId) async => null;
 }
 
-/// Plays one live stream through the relay.
-class LivePlayerScreen extends ConsumerWidget {
-  const LivePlayerScreen({super.key, required this.name, required this.stream});
+/// Plays a channel through the relay. When a stream fails it moves on to
+/// the channel's next one by itself; the pill at the top does the same by
+/// hand.
+class LivePlayerScreen extends ConsumerStatefulWidget {
+  const LivePlayerScreen({
+    super.key,
+    required this.name,
+    required this.streams,
+  });
 
   final String name;
-  final LiveStream stream;
+  final List<LiveStream> streams;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-        backgroundColor: Colors.black,
-        body: MediaView(
-          nodeId: 'live:${stream.url.hashCode}',
-          name: name,
-          video: true,
-          playbackStore: _NoResume(ref.watch(databaseProvider)),
-          openStream: () => ref.read(liveProxyProvider).open(stream),
-        ),
-      );
+  ConsumerState<LivePlayerScreen> createState() => _LivePlayerScreenState();
+}
+
+class _LivePlayerScreenState extends ConsumerState<LivePlayerScreen> {
+  int _index = 0;
+
+  /// False for one frame between streams: there is one native player, so
+  /// the old view has to let go before the new one asks for it.
+  bool _showing = true;
+  bool _controls = true;
+
+  void _go(int index) {
+    if (!mounted || index >= widget.streams.length) return;
+    setState(() => _showing = false);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() {
+        _index = index;
+        _showing = true;
+      });
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final stream = widget.streams[_index];
+    final total = widget.streams.length;
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (_showing)
+            MediaView(
+              key: ValueKey(_index),
+              nodeId: 'live:${stream.url.hashCode}',
+              name: widget.name,
+              video: true,
+              playbackStore: _NoResume(ref.watch(databaseProvider)),
+              openStream: () => ref.read(liveProxyProvider).open(stream),
+              onControlsVisibilityChanged: (visible) {
+                if (mounted && visible != _controls) {
+                  setState(() => _controls = visible);
+                }
+              },
+              // The last stream keeps its error on screen.
+              onFailed: () => _go(_index + 1),
+            )
+          else
+            const Center(child: CircularProgressIndicator()),
+          if (total > 1 && _controls)
+            SafeArea(
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 56),
+                  child: FilledButton.tonalIcon(
+                    key: const ValueKey('live-next-stream'),
+                    onPressed: () => _go((_index + 1) % total),
+                    icon: const Icon(Icons.skip_next_rounded),
+                    label: Text(
+                      '${l10n.liveStreamOf(_index + 1, total)} · '
+                      '${l10n.liveNextStream}',
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }

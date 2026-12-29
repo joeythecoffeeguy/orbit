@@ -1685,5 +1685,8 @@
   "liveSearch": "Search channels",
   "liveFavourite": "Favourite",
   "liveChannelCount": "{count} channels", "@liveChannelCount": {"placeholders": {"count": {"type": "int"}}},
-  "liveCatalogCount": "{count} lists", "@liveCatalogCount": {"placeholders": {"count": {"type": "int"}}}
+  "liveCatalogCount": "{count} lists", "@liveCatalogCount": {"placeholders": {"count": {"type": "int"}}},
+  "liveStreamOf": "Stream {index} of {total}", "@liveStreamOf": {"placeholders": {"index": {"type": "int"}, "total": {"type": "int"}}},
+  "liveNextStream": "Next stream",
+  "liveEverything": "Everything"
 }

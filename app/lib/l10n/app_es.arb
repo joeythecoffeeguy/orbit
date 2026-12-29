@@ -942,5 +942,8 @@
   "liveSearch": "Buscar canales",
   "liveFavourite": "Favorito",
   "liveChannelCount": "{count} canales",
-  "liveCatalogCount": "{count} listas"
+  "liveCatalogCount": "{count} listas",
+  "liveStreamOf": "Emisión {index} de {total}",
+  "liveNextStream": "Siguiente emisión",
+  "liveEverything": "Todo junto"
 }

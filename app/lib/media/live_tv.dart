@@ -29,11 +29,20 @@ class LiveChannel {
     this.group,
     this.url,
     this.headers = const {},
+    this.wide = false,
+    this.also = const [],
   });
 
   final String id;
   final String name;
   final String type;
+
+  /// Whether [logo] is a picture that fills its frame rather than a logo.
+  final bool wide;
+
+  /// The same channel under other lists of its add-on, whose streams are
+  /// offered with this one's.
+  final List<({String type, String id})> also;
   final String? logo;
   final String? group;
   final String? url;
@@ -47,7 +56,24 @@ class LiveChannel {
         if (group != null) 'group': group,
         if (url != null) 'url': url,
         if (headers.isNotEmpty) 'headers': headers,
+        if (wide) 'wide': true,
+        if (also.isNotEmpty)
+          'also': [
+            for (final other in also) {'type': other.type, 'id': other.id},
+          ],
       };
+
+  LiveChannel withAlso(List<({String type, String id})> others) => LiveChannel(
+        id: id,
+        name: name,
+        type: type,
+        logo: logo,
+        group: group,
+        url: url,
+        headers: headers,
+        wide: wide,
+        also: others,
+      );
 
   static LiveChannel fromJson(Map<String, dynamic> json) => LiveChannel(
         id: '${json['id']}',
@@ -57,6 +83,11 @@ class LiveChannel {
         group: json['group'] as String?,
         url: json['url'] as String?,
         headers: _stringMap(json['headers']),
+        wide: json['wide'] == true,
+        also: [
+          for (final other in json['also'] as List? ?? const [])
+            if (other is Map) (type: '${other['type']}', id: '${other['id']}'),
+        ],
       );
 }
 
@@ -300,7 +331,11 @@ List<LiveChannel> parseCatalog(String body) {
             '${meta['id']}',
         name: _text(meta['name']) ?? '${meta['id']}',
         type: _text(meta['type']) ?? 'tv',
-        logo: _text(meta['logo']) ?? _text(meta['poster']),
+        logo: _text(meta['poster']) ??
+            _text(meta['background']) ??
+            _text(meta['logo']),
+        wide:
+            _text(meta['poster']) != null || _text(meta['background']) != null,
         group: switch (meta['genres']) {
           final List genres when genres.isNotEmpty => '${genres.first}',
           _ => null,
@@ -334,6 +369,33 @@ List<LiveStream> parseStreams(String body) {
     );
   }
   return streams;
+}
+
+final _notLetters = RegExp(r'[^\p{L}\p{N}]+', unicode: true);
+
+/// Folds channels with the same name into one, in first-seen order,
+/// preferring the entry that has a picture.
+List<LiveChannel> mergeChannels(Iterable<LiveChannel> channels) {
+  final byName = <String, List<LiveChannel>>{};
+  for (final channel in channels) {
+    final key = channel.name.toLowerCase().replaceAll(_notLetters, ' ').trim();
+    byName.putIfAbsent(key.isEmpty ? channel.id : key, () => []).add(channel);
+  }
+  return [
+    for (final same in byName.values)
+      () {
+        final main = same.firstWhere(
+          (c) => c.logo != null,
+          orElse: () => same.first,
+        );
+        final seen = {'${main.type}\n${main.id}'};
+        return main.withAlso([
+          for (final other in same)
+            if (seen.add('${other.type}\n${other.id}'))
+              (type: other.type, id: other.id),
+        ]);
+      }(),
+  ];
 }
 
 final _attribute = RegExp(r'([A-Za-z-]+)="([^"]*)"');
@@ -639,6 +701,24 @@ class LiveTv extends ChangeNotifier {
     }
   }
 
+  /// Every list of an add-on as one, each channel once: a channel that
+  /// appears under several lists keeps them all, so its streams can be
+  /// gathered from each.
+  Future<List<LiveChannel>> everything(LiveSource source) async {
+    var failed = 0;
+    final pages = await Future.wait([
+      for (final catalog in source.catalogs)
+        channels(source, catalog).catchError((Object _) {
+          failed++;
+          return const <LiveChannel>[];
+        }),
+    ]);
+    if (failed == source.catalogs.length && failed > 0) {
+      throw const LiveTvException(LiveTvProblem.offline);
+    }
+    return mergeChannels(pages.expand((page) => page));
+  }
+
   /// The ways to play [channel].
   Future<List<LiveStream>> streams(
     LiveSource source,
@@ -648,33 +728,41 @@ class LiveTv extends ChangeNotifier {
     if (direct != null) {
       return [LiveStream(url: direct, headers: channel.headers)];
     }
-    final found = <LiveStream>[];
+    final refs = [(type: channel.type, id: channel.id), ...channel.also];
+    final answers = await Future.wait([
+      for (final ref in refs.take(12)) _streamsOf(source, ref.type, ref.id),
+    ]);
+    final seen = <String>{};
+    return [
+      for (final answer in answers)
+        for (final stream in answer)
+          if (seen.add(stream.url)) stream,
+    ];
+  }
+
+  Future<List<LiveStream>> _streamsOf(
+    LiveSource source,
+    String type,
+    String id,
+  ) async {
     try {
-      found.addAll(
-        parseStreams(
-          await _get(_resourceUrl(source, 'stream', channel.type, channel.id)),
-        ),
-      );
-    } on FormatException {
-      // Treated as no streams; the video below may still have some.
-    }
-    if (found.isNotEmpty) return found;
-    try {
+      final found =
+          parseStreams(await _get(_resourceUrl(source, 'stream', type, id)));
+      if (found.isNotEmpty) return found;
       // Some add-ons file the streams under a video of the channel.
       final meta = jsonDecode(
-        await _get(_resourceUrl(source, 'meta', channel.type, channel.id)),
+        await _get(_resourceUrl(source, 'meta', type, id)),
       );
-      final videos = (meta is Map ? meta['meta'] : null) is Map
-          ? (meta as Map)['meta']['videos']
-          : null;
+      final inner = meta is Map ? meta['meta'] : null;
+      final videos = inner is Map ? inner['videos'] : null;
       final video = videos is List && videos.isNotEmpty ? videos.first : null;
-      final id = video is Map ? _text(video['id']) : null;
-      if (id == null || id == channel.id) return const [];
+      final videoId = video is Map ? _text(video['id']) : null;
+      if (videoId == null || videoId == id) return const [];
       return parseStreams(
-        await _get(_resourceUrl(source, 'stream', channel.type, id)),
+        await _get(_resourceUrl(source, 'stream', type, videoId)),
       );
     } on Object {
-      // The channel was reached but has nothing more to offer.
+      // This list has nothing for the channel; the others may.
       return const [];
     }
   }

@@ -942,5 +942,8 @@
   "liveSearch": "चैनल खोजें",
   "liveFavourite": "पसंदीदा",
   "liveChannelCount": "{count} चैनल",
-  "liveCatalogCount": "{count} सूचियाँ"
+  "liveCatalogCount": "{count} सूचियाँ",
+  "liveStreamOf": "स्ट्रीम {index} / {total}",
+  "liveNextStream": "अगली स्ट्रीम",
+  "liveEverything": "सब कुछ"
 }

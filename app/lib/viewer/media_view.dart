@@ -167,7 +167,11 @@ class MediaView extends ConsumerStatefulWidget {
     this.controller,
     this.externalSubtitles,
     this.video,
+    this.onFailed,
   });
+
+  /// Told when the media could not be opened or stopped with an error.
+  final VoidCallback? onFailed;
 
   final String nodeId;
   final String name;
@@ -634,6 +638,7 @@ class _MediaViewState extends ConsumerState<MediaView>
         _stage = _MediaStage.error;
         _errorDetail = _describeError(error);
       });
+      widget.onFailed?.call();
     }
   }
 
@@ -823,6 +828,7 @@ class _MediaViewState extends ConsumerState<MediaView>
     if (!mounted) return;
     setState(() => _stage = _MediaStage.error);
     _notifyChromeVisibility(true);
+    widget.onFailed?.call();
   }
 
   void _release() {

@@ -3106,4 +3106,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String liveCatalogCount(int count) {
     return '$count lists';
   }
+
+  @override
+  String liveStreamOf(int index, int total) {
+    return 'Stream $index of $total';
+  }
+
+  @override
+  String get liveNextStream => 'Next stream';
+
+  @override
+  String get liveEverything => 'Everything';
 }

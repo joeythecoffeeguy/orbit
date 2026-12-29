@@ -5754,6 +5754,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} lists'**
   String liveCatalogCount(int count);
+
+  /// No description provided for @liveStreamOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Stream {index} of {total}'**
+  String liveStreamOf(int index, int total);
+
+  /// No description provided for @liveNextStream.
+  ///
+  /// In en, this message translates to:
+  /// **'Next stream'**
+  String get liveNextStream;
+
+  /// No description provided for @liveEverything.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything'**
+  String get liveEverything;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -555,7 +555,8 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    expect(find.text('Harbour News'), findsOneWidget);
+    // Without a picture the name is on the tile as well as under it.
+    expect(find.text('Harbour News'), findsNWidgets(2));
     // A channel with nothing to play says so and stays on the page.
     await tester.tap(find.byKey(const ValueKey('live-channel-0')));
     await tester.pumpAndSettle();

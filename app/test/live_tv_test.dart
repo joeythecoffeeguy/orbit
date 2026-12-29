@@ -232,6 +232,85 @@ rtmp://cdn.example.org/three
     reopened.dispose();
   });
 
+  test('the lists of an add-on fold into one, and so do their streams',
+      () async {
+    final db = OrbitDatabase.memory();
+    addTearDown(db.close);
+    Future<String> fetch(Uri url) async {
+      final path = Uri.decodeFull(url.path);
+      if (path.endsWith('/manifest.json')) {
+        return jsonEncode({
+          'name': 'Two lists',
+          'resources': ['catalog', 'stream'],
+          'catalogs': [
+            {'type': 'tv', 'id': 'a', 'name': 'A'},
+            {'type': 'tv', 'id': 'b', 'name': 'B'},
+            {'type': 'tv', 'id': 'down', 'name': 'Down'},
+          ],
+        });
+      }
+      Map<String, Object> meta(String id, String name, [String? poster]) => {
+            'id': id,
+            'type': 'tv',
+            'name': name,
+            if (poster != null) 'poster': poster
+          };
+      if (path.endsWith('/catalog/tv/a.json')) {
+        return jsonEncode({
+          'metas': [meta('a1', '🔴 Cup Final'), meta('a2', 'Only in A')],
+        });
+      }
+      if (path.endsWith('/catalog/tv/b.json')) {
+        return jsonEncode({
+          'metas': [meta('b1', 'Cup  final', 'https://example.org/cup.png')],
+        });
+      }
+      Map<String, Object> stream(String url) => {'url': url};
+      if (path.endsWith('/stream/tv/a1.json')) {
+        return jsonEncode({
+          'streams': [
+            stream('https://x.example/1'),
+            stream('https://x.example/2')
+          ],
+        });
+      }
+      if (path.endsWith('/stream/tv/b1.json')) {
+        return jsonEncode({
+          'streams': [
+            stream('https://x.example/2'),
+            stream('https://x.example/3')
+          ],
+        });
+      }
+      throw const HttpException('down');
+    }
+
+    final live = LiveTv(db: db, fetch: fetch);
+    addTearDown(live.dispose);
+    final source =
+        await live.addLink('https://addon.example.org/manifest.json');
+    // One list being down does not hide the others.
+    final all = await live.everything(source);
+    expect(all.map((c) => c.name), ['Cup  final', 'Only in A']);
+    // The entry with a picture is the one shown; the other is kept with it.
+    final cup = all.first;
+    expect(cup.logo, 'https://example.org/cup.png');
+    expect(cup.wide, isTrue);
+    expect(cup.also, [(type: 'tv', id: 'a1')]);
+    final streams = await live.streams(source, cup);
+    expect(streams.map((s) => s.url), [
+      'https://x.example/2',
+      'https://x.example/3',
+      'https://x.example/1',
+    ]);
+    // A favourite remembers every list it came from.
+    final kept = LiveChannel.fromJson(
+      (jsonDecode(jsonEncode(cup.toJson())) as Map).cast<String, dynamic>(),
+    );
+    expect(kept.also, cup.also);
+    expect(kept.wide, isTrue);
+  });
+
   test('playlist addresses are pointed back at the relay', () {
     final out = rewritePlaylist(
       '#EXTM3U\n'
