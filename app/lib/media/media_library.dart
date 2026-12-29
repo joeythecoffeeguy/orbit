@@ -25,6 +25,9 @@ enum MediaProblem { noToken, badToken, offline, telegram }
 /// A saved position in one item.
 typedef Resume = ({MediaItem item, int positionMs, int updatedAt});
 
+/// The chat id of an entry that stands for an add-on stream.
+const addonChat = 0;
+
 /// The share of a video after which it counts as watched.
 const watchedAt = 0.9;
 
@@ -101,6 +104,9 @@ class MediaLibrary extends ChangeNotifier {
         (json['watched'] as Map<String, dynamic>? ?? const {}).cast(),
       );
       _watchlist.addAll((json['watchlist'] as List? ?? const []).cast());
+      _addonPlays.addAll(
+        (json['addonPlays'] as Map<String, dynamic>? ?? const {}).cast(),
+      );
     }
     await reloadPositions();
   }
@@ -114,6 +120,7 @@ class MediaLibrary extends ChangeNotifier {
           'rows': {for (final e in rows.entries) e.key.name: e.value},
           'watched': _watched,
           'watchlist': [..._watchlist],
+          'addonPlays': _addonPlays,
         }),
       );
 
@@ -313,6 +320,47 @@ class MediaLibrary extends ChangeNotifier {
 
   bool isWatchedKey(String key) => _watched.containsKey(key);
 
+  /// What was started from an add-on: where its place is kept, to its
+  /// title and episode, written `key|season|episode`.
+  final Map<String, String> _addonPlays = {};
+
+  /// Remembers that a title was started from an add-on, so it can be
+  /// offered again where it was left.
+  Future<void> noteAddonPlay(
+    String nodeId,
+    String titleKey, {
+    int? season,
+    int? episode,
+  }) async {
+    _addonPlays.remove(nodeId);
+    _addonPlays[nodeId] = '$titleKey|${season ?? ''}|${episode ?? ''}';
+    while (_addonPlays.length > 40) {
+      _addonPlays.remove(_addonPlays.keys.first);
+    }
+    await _save();
+  }
+
+  /// The movie or show an add-on lists, matched on TMDB and remembered.
+  /// Null when there is no key, no answer, or no match.
+  Future<TitleInfo?> resolveAddonTitle({
+    required String type,
+    required String id,
+    required String name,
+  }) async {
+    try {
+      final found = await tmdb?.resolve(
+        type == 'movie' ? MediaKind.movie : MediaKind.tv,
+        id,
+        name,
+      );
+      if (found == null) return null;
+      remember(found);
+      return titles[found.key];
+    } on Object {
+      return null;
+    }
+  }
+
   /// Marks by key, for something played that is not a file in a channel.
   Future<void> setWatchedKey(String key, bool watched) async {
     if (watched) {
@@ -384,6 +432,35 @@ class MediaLibrary extends ChangeNotifier {
       if (total > 0 && row.positionMs >= total * watchedAt) continue;
       found.add(
         (item: item, positionMs: row.positionMs, updatedAt: row.updatedAt),
+      );
+    }
+    for (final play in _addonPlays.entries) {
+      final parts = play.value.split('|');
+      final season = int.tryParse(parts[1]);
+      final episode = int.tryParse(parts[2]);
+      if (!titles.containsKey(parts[0]) ||
+          isWatchedKey(
+            watchKeyOf(parts[0], season: season, episode: episode),
+          )) {
+        continue;
+      }
+      final row = await _db.playbackPositionFor(play.key);
+      if (row == null || row.positionMs <= 5000) continue;
+      found.add(
+        (
+          // Not a file in a channel: playing it asks the add-ons again.
+          item: MediaItem(
+            chatId: addonChat,
+            messageId: 0,
+            fileName: '',
+            size: 0,
+            titleKey: parts[0],
+            season: season,
+            episode: episode,
+          ),
+          positionMs: row.positionMs,
+          updatedAt: row.updatedAt,
+        ),
       );
     }
     final started = {for (final r in found) r.item.titleKey};

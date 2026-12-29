@@ -102,6 +102,36 @@ class TmdbClient {
   Future<List<Airing>> airings(MediaKind kind, int id) async =>
       parseAirings(kind, await _get('${kind.name}/$id'));
 
+  /// The title an add-on names: an IMDb id (`tt…`), `tmdb:<id>`, or
+  /// failing those the best match for its name.
+  Future<TitleInfo?> resolve(MediaKind kind, String id, String name) async {
+    if (id.startsWith('tt')) {
+      final json = await _get('find/${id.split(':').first}', {
+        'external_source': 'imdb_id',
+      });
+      for (final other in [kind, ...MediaKind.values]) {
+        final found = _titles(
+          {'results': json['${other.name}_results']},
+          other,
+        );
+        if (found.isNotEmpty) return found.first;
+      }
+      return null;
+    }
+    final number = id.startsWith('tmdb:')
+        ? int.tryParse(id.substring(5).split(':').first)
+        : null;
+    if (number != null) {
+      return _titles(
+        {
+          'results': [await _get('${kind.name}/$number')],
+        },
+        kind,
+      ).firstOrNull;
+    }
+    return name.isEmpty ? null : (await find(kind, name)).firstOrNull;
+  }
+
   /// The movies and shows a person appeared in.
   Future<List<TitleInfo>> personTitles(int personId) async =>
       parsePersonTitles(await _get('person/$personId/combined_credits'));

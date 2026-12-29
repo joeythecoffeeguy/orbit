@@ -187,6 +187,12 @@ class _MediaHomeScreenState extends ConsumerState<MediaHomeScreen> {
                     onTap: () => _open(const LiveTvScreen()),
                   ),
                   MusicPillTab(
+                    key: const ValueKey('media-discover'),
+                    label: l10n.discoverTitle,
+                    selected: false,
+                    onTap: () => _open(const MediaDiscoverScreen()),
+                  ),
+                  MusicPillTab(
                     key: const ValueKey('media-calendar'),
                     label: l10n.calendarTitle,
                     selected: false,

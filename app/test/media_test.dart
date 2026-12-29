@@ -472,6 +472,15 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
+    // Discover has nothing to list until an add-on brings lists.
+    final discover = find.byKey(const ValueKey('media-discover'));
+    await tester.ensureVisible(discover);
+    await tester.tap(discover);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('discover-empty')), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
     final downloads = find.byKey(const ValueKey('media-downloads'));
     await tester.ensureVisible(downloads);
     await tester.tap(downloads);

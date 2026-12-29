@@ -131,3 +131,10 @@ Ported in idea from Nuvio (GPL-3), written fresh in Dart.
 - Downloads fetch a stream that is a single file into the app's own
   storage, one at a time, resuming with a range request. HLS playlists
   are refused. Finished files are served to the player by the relay.
+- Discover lists the `movie` and `series` catalogs of the add-ons. A
+  title is matched to TMDB by its IMDb id, a `tmdb:` id, or its name,
+  and then opens the ordinary title page.
+- A title started from an add-on is remembered by its playback id and
+  offered in Continue watching; playing it asks the add-ons again.
+- Streams are listed best picture first by what their names say
+  (2160p … 480p); this and playing the first one unasked are options.

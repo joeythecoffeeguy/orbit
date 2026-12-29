@@ -1712,5 +1712,10 @@
   "calendarTomorrow": "Tomorrow",
   "calendarRecent": "Recently aired",
   "calendarEpisode": "S{season} E{episode}", "@calendarEpisode": {"placeholders": {"season": {"type": "int"}, "episode": {"type": "int"}}},
-  "calendarMovie": "Movie release"
+  "calendarMovie": "Movie release",
+  "discoverTitle": "Discover",
+  "discoverEmpty": "Add an add-on with movie or series lists to browse them here.",
+  "discoverNotFound": "Couldn't match this title on TMDB.",
+  "addonBestFirst": "Best picture first",
+  "addonAutoPlay": "Play the first stream straight away"
 }

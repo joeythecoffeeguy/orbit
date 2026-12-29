@@ -165,6 +165,11 @@ class _StreamsSheetState extends ConsumerState<_StreamsSheet> {
           _streams = found.streams;
           _others = found.others;
         });
+        final live = ref.read(liveTvProvider);
+        final kept = ref.read(mediaDownloadsProvider).forNode(_nodeId);
+        if (live.autoPlay && found.streams.isNotEmpty && kept == null) {
+          _play(found.streams.first.stream);
+        }
       }),
     );
   }
@@ -175,9 +180,19 @@ class _StreamsSheetState extends ConsumerState<_StreamsSheet> {
     final name = _name;
     final node = _nodeId;
     final watch = _watchKey;
+    final library = ref.read(mediaLibraryProvider);
     navigator.pop();
     unawaited(
-      navigator.push(
+      library.noteAddonPlay(
+        node,
+        widget.title.key,
+        season: widget.season,
+        episode: widget.episode,
+      ),
+    );
+    unawaited(
+      navigator
+          .push<void>(
         MaterialPageRoute<void>(
           builder: (_) => AddonPlayerScreen(
             name: name,
@@ -186,7 +201,12 @@ class _StreamsSheetState extends ConsumerState<_StreamsSheet> {
             open: () => proxy.open(stream),
           ),
         ),
-      ),
+      )
+          .then((_) async {
+        // The player saves its place while closing.
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        await library.reloadPositions();
+      }),
     );
   }
 
@@ -534,6 +554,321 @@ class MediaDownloadsScreen extends ConsumerWidget {
                               () => downloads.retry(download.id),
                             _ => null,
                           },
+                        ),
+                    ],
+                  ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// The movie and series lists of the add-ons, to browse and search. A
+/// title opens its own page once matched on TMDB.
+class MediaDiscoverScreen extends ConsumerStatefulWidget {
+  const MediaDiscoverScreen({super.key});
+
+  @override
+  ConsumerState<MediaDiscoverScreen> createState() =>
+      _MediaDiscoverScreenState();
+}
+
+class _MediaDiscoverScreenState extends ConsumerState<MediaDiscoverScreen> {
+  ({LiveSource source, LiveCatalog catalog})? _chosen;
+  String? _genre;
+  String _query = '';
+  List<LiveChannel> _loaded = const [];
+  bool _loading = false;
+  bool _more = false;
+  bool _failed = false;
+  int _request = 0;
+
+  List<({LiveSource source, LiveCatalog catalog})> _lists(LiveTv live) => [
+        for (final source in live.sources)
+          for (final catalog in source.titleCatalogs)
+            (source: source, catalog: catalog),
+      ];
+
+  @override
+  void initState() {
+    super.initState();
+    final live = ref.read(liveTvProvider);
+    unawaited(
+      live.load().then((_) {
+        if (!mounted) return;
+        final first = _lists(live).firstOrNull;
+        if (first != null) _choose(first);
+      }),
+    );
+  }
+
+  void _choose(({LiveSource source, LiveCatalog catalog}) list) {
+    setState(() {
+      _chosen = list;
+      _genre = null;
+    });
+    unawaited(_fetch());
+  }
+
+  Future<void> _fetch({bool next = false}) async {
+    final chosen = _chosen;
+    if (chosen == null) return;
+    final request = ++_request;
+    setState(() {
+      _loading = true;
+      _failed = false;
+      if (!next) _loaded = const [];
+    });
+    var found = const <LiveChannel>[];
+    var failed = false;
+    try {
+      found = await ref.read(liveTvProvider).channels(
+            chosen.source,
+            chosen.catalog,
+            genre: _genre,
+            search: chosen.catalog.searchable ? _query : null,
+            skip: next ? _loaded.length : 0,
+          );
+    } on Object {
+      failed = true;
+    }
+    if (!mounted || request != _request) return;
+    final known = {for (final c in _loaded) c.id};
+    final fresh = [
+      for (final c in found)
+        if (known.add(c.id)) c,
+    ];
+    setState(() {
+      _loading = false;
+      _failed = failed;
+      _loaded = [..._loaded, ...fresh];
+      _more = chosen.catalog.paged && fresh.isNotEmpty;
+    });
+  }
+
+  Future<void> _open(LiveChannel entry) async {
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final notFound = context.l10n.discoverNotFound;
+    setState(() => _loading = true);
+    final title = await ref.read(mediaLibraryProvider).resolveAddonTitle(
+          type: entry.type,
+          id: entry.id,
+          name: entry.name,
+        );
+    if (!mounted) return;
+    setState(() => _loading = false);
+    if (title == null) {
+      messenger.showSnackBar(SnackBar(content: Text(notFound)));
+      return;
+    }
+    await navigator.push(mediaRoute(MediaDetailScreen(titleKey: title.key)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final live = ref.watch(liveTvProvider);
+    final lists = _lists(live);
+    final chosen = _chosen;
+    return MediaTheme(
+      child: Builder(
+        builder: (context) {
+          final theme = Theme.of(context);
+          final scheme = theme.colorScheme;
+          Widget row(List<Widget> children) => SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: Row(children: children),
+              );
+          var shown = _loaded;
+          if (_query.isNotEmpty && !(chosen?.catalog.searchable ?? false)) {
+            final needle = _query.toLowerCase();
+            shown = [
+              for (final c in _loaded)
+                if (c.name.toLowerCase().contains(needle)) c,
+            ];
+          }
+          return MediaSheetScaffold(
+            title: l10n.discoverTitle,
+            busy: _loading,
+            actions: [
+              MusicRoundButton(
+                key: const ValueKey('discover-addons'),
+                icon: Icons.extension_rounded,
+                tooltip: l10n.addonManage,
+                onPressed: () => Navigator.of(context)
+                    .push(mediaRoute(const LiveSourcesScreen())),
+              ),
+            ],
+            child: lists.isEmpty
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(36),
+                      child: Text(
+                        l10n.discoverEmpty,
+                        key: const ValueKey('discover-empty'),
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyLarge
+                            ?.copyWith(color: scheme.onSurfaceVariant),
+                      ),
+                    ),
+                  )
+                : CustomScrollView(
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SizedBox(height: 14),
+                            row([
+                              for (final (index, list) in lists.indexed)
+                                MusicPillTab(
+                                  key: ValueKey('discover-list-$index'),
+                                  label: [
+                                    list.catalog.name,
+                                    if (list.catalog.type == 'movie')
+                                      l10n.mediaKindMovies
+                                    else
+                                      l10n.mediaSeries,
+                                  ].join(' · ').toUpperCase(),
+                                  selected: list == chosen,
+                                  onTap: () => _choose(list),
+                                ),
+                            ]),
+                            if (chosen != null &&
+                                chosen.catalog.genres.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: row([
+                                  for (final genre in [
+                                    null,
+                                    ...chosen.catalog.genres,
+                                  ])
+                                    Padding(
+                                      padding: const EdgeInsets.only(right: 8),
+                                      child: ChoiceChip(
+                                        label: Text(genre ?? l10n.liveAll),
+                                        selected: genre == _genre,
+                                        onSelected: (_) {
+                                          setState(() => _genre = genre);
+                                          unawaited(_fetch());
+                                        },
+                                      ),
+                                    ),
+                                ]),
+                              ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
+                              child: MediaSearchField(
+                                key: const ValueKey('discover-search'),
+                                hint: l10n.mediaSearch,
+                                onChanged: (text) {
+                                  if (chosen?.catalog.searchable ?? false) {
+                                    return;
+                                  }
+                                  setState(() => _query = text.trim());
+                                },
+                                onSubmitted: (text) {
+                                  setState(() => _query = text.trim());
+                                  if (chosen?.catalog.searchable ?? false) {
+                                    unawaited(_fetch());
+                                  }
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (_failed)
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.all(28),
+                            child: Text(
+                              l10n.liveOffline,
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ),
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
+                        sliver: SliverGrid.builder(
+                          gridDelegate:
+                              const SliverGridDelegateWithMaxCrossAxisExtent(
+                            maxCrossAxisExtent: 140,
+                            crossAxisSpacing: 10,
+                            mainAxisSpacing: 10,
+                            childAspectRatio: 0.52,
+                          ),
+                          itemCount: shown.length,
+                          itemBuilder: (context, index) {
+                            final entry = shown[index];
+                            final picture = entry.logo;
+                            return Material(
+                              key: ValueKey('discover-title-$index'),
+                              color: scheme.surfaceContainerHigh,
+                              borderRadius: BorderRadius.circular(22),
+                              clipBehavior: Clip.antiAlias,
+                              child: InkWell(
+                                onTap: () => _open(entry),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    AspectRatio(
+                                      aspectRatio: 2 / 3,
+                                      child: picture == null
+                                          ? const Icon(Icons.movie_rounded)
+                                          : Image.network(
+                                              picture,
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (_, __, ___) =>
+                                                  const Icon(
+                                                Icons.movie_rounded,
+                                              ),
+                                            ),
+                                    ),
+                                    Expanded(
+                                      child: Padding(
+                                        padding: const EdgeInsets.fromLTRB(
+                                          10,
+                                          6,
+                                          10,
+                                          6,
+                                        ),
+                                        child: Text(
+                                          entry.name,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                            height: 1.2,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      if (_more)
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(60, 0, 60, 32),
+                            child: MediaPill(
+                              key: const ValueKey('discover-more'),
+                              icon: Icons.expand_more_rounded,
+                              label: l10n.liveMore,
+                              height: 56,
+                              onPressed:
+                                  _loading ? null : () => _fetch(next: true),
+                            ),
+                          ),
                         ),
                     ],
                   ),

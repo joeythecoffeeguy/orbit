@@ -72,17 +72,39 @@ void main() {
     );
     expect(other.streamsFor('series'), isFalse);
 
-    // Nothing for live TV and nothing for titles: not a source.
+    // Lists of titles alone are kept for the Discover page.
+    final lists = parse(
+      {
+        'name': 'Lists',
+        'resources': ['catalog'],
+        'catalogs': [
+          {'type': 'movie', 'id': 'top', 'name': 'Top'},
+          {'type': 'other', 'id': 'misc', 'name': 'Misc'},
+        ],
+      },
+      'https://lists.example.org/manifest.json',
+    );
+    expect(lists.titleCatalogs.single.name, 'Top');
+    expect(lists.isLive, isFalse);
+    expect(lists.streamsFor('movie'), isFalse);
+    expect(
+      LiveSource.fromJson(
+        (jsonDecode(jsonEncode(lists.toJson())) as Map).cast<String, dynamic>(),
+      ).titleCatalogs.single.id,
+      'top',
+    );
+
+    // Nothing for live TV, titles or lists: not a source.
     expect(
       () => parse(
-        ({
-          'name': 'Lists',
+        {
+          'name': 'Nothing',
           'resources': ['catalog'],
           'catalogs': [
-            {'type': 'movie', 'id': 'top', 'name': 'Top'},
+            {'type': 'other', 'id': 'misc', 'name': 'Misc'},
           ],
-        }),
-        'https://lists.example.org/manifest.json',
+        },
+        'https://nothing.example.org/manifest.json',
       ),
       throwsA(isA<LiveTvException>()),
     );
@@ -114,7 +136,7 @@ void main() {
           {'name': 'again', 'url': 'https://files.example.org/a.mp4'},
           {'name': 'torrent', 'infoHash': 'abc'},
           if (url.host == 'two.example.org')
-            {'name': '720p', 'url': 'https://files.example.org/b.mp4'},
+            {'name': '2160p', 'url': 'https://files.example.org/b.mp4'},
         ],
       });
     }
@@ -129,11 +151,21 @@ void main() {
     expect(live.liveSources, isEmpty);
 
     final movie = await live.titleStreams('tt0000001');
-    expect(movie.streams.map((s) => s.stream.name), ['1080p', '720p']);
-    expect(movie.streams.first.stream.fileName, 'A.Film.1080p.mkv');
-    expect(movie.streams.last.source.name, 'two.example.org');
+    expect(movie.streams.map((s) => s.stream.name), ['2160p', '1080p']);
+    expect(movie.streams.last.stream.fileName, 'A.Film.1080p.mkv');
+    expect(movie.streams.first.source.name, 'two.example.org');
     expect(movie.others, 2);
     expect(asked, contains('one.example.org/stream/movie/tt0000001.json'));
+
+    // Best picture first is the default and can be switched off.
+    expect(streamPicture(const LiveStream(url: 'u', name: 'WEB 4K HDR')), 5);
+    expect(streamPicture(const LiveStream(url: 'u', name: 'x1080px')), 0);
+    await live.setOptions(bestFirst: false, autoPlay: true);
+    final reopened = LiveTv(db: db, fetch: fetch);
+    addTearDown(reopened.dispose);
+    await reopened.load();
+    expect(reopened.bestFirst, isFalse);
+    expect(reopened.autoPlay, isTrue);
 
     await live.titleStreams('tt0000002', season: 2, episode: 5);
     expect(asked, contains('two.example.org/stream/series/tt0000002:2:5.json'));
@@ -212,6 +244,66 @@ void main() {
     expect(calls, 2);
     await library.calendar(now: now, refresh: true);
     expect(calls, 4);
+  });
+
+  test('an add-on title is matched on TMDB and offered where it was left',
+      () async {
+    final db = OrbitDatabase.memory();
+    addTearDown(db.close);
+    final asked = <String>[];
+    Future<Map<String, dynamic>> tmdb(Uri url, Map<String, String> _) async {
+      asked.add(url.path.substring(3));
+      if (url.path.contains('/find/')) {
+        return {
+          'movie_results': <Object>[],
+          'tv_results': [
+            {'id': 7, 'name': 'Show', 'first_air_date': '2024-05-01'},
+          ],
+        };
+      }
+      if (url.path.endsWith('/movie/5')) return {'id': 5, 'title': 'Film'};
+      if (url.path.contains('/search/')) {
+        return {
+          'results': [
+            {'id': 6, 'title': 'Named'},
+          ],
+        };
+      }
+      return {'results': <Object>[]};
+    }
+
+    final library = MediaLibrary(
+      db: db,
+      source: _NoSource(),
+      tmdb: (token) => TmdbClient(token: token, fetch: tmdb),
+    );
+    addTearDown(library.dispose);
+    Future<String?> resolve(String type, String id) async =>
+        (await library.resolveAddonTitle(type: type, id: id, name: 'Named'))
+            ?.key;
+    expect(await resolve('series', 'tt123'), isNull);
+    await library.setToken('token');
+    asked.clear();
+    // An IMDb id filed under the other kind is still found.
+    expect(await resolve('movie', 'tt123:1:2'), 'tv:7');
+    expect(asked.single, 'find/tt123');
+    expect(await resolve('movie', 'tmdb:5'), 'movie:5');
+    expect(await resolve('movie', 'custom-9'), 'movie:6');
+    expect(library.titles['tv:7']!.year, 2024);
+
+    // Started from an add-on and left part-way: offered again.
+    const node = 'addon:tv:7:s1e2';
+    await library.noteAddonPlay(node, 'tv:7', season: 1, episode: 2);
+    await db.savePlaybackPosition(node, 60000, 1);
+    await library.reloadPositions();
+    final resume = library.continueWatching.single;
+    expect(resume.item.chatId, addonChat);
+    expect(resume.item.titleKey, 'tv:7');
+    expect(resume.item.episode, 2);
+    expect(resume.positionMs, 60000);
+    // Once watched it is no longer offered.
+    await library.setWatchedKey('tv:7:s1e2', true);
+    expect(library.continueWatching, isEmpty);
   });
 
   test('downloads keep a file, carry on, and refuse playlists', () async {

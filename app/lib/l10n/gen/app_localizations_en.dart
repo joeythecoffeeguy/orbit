@@ -3193,4 +3193,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calendarMovie => 'Movie release';
+
+  @override
+  String get discoverTitle => 'Discover';
+
+  @override
+  String get discoverEmpty => 'Add an add-on with movie or series lists to browse them here.';
+
+  @override
+  String get discoverNotFound => 'Couldn\'t match this title on TMDB.';
+
+  @override
+  String get addonBestFirst => 'Best picture first';
+
+  @override
+  String get addonAutoPlay => 'Play the first stream straight away';
 }

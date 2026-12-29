@@ -141,7 +141,11 @@ class LiveSource {
     this.channels = const [],
     this.streamTypes = const [],
     this.idPrefixes = const [],
+    this.titleCatalogs = const [],
   });
+
+  /// Its lists of movies and series, for the Discover page.
+  final List<LiveCatalog> titleCatalogs;
 
   final String id;
   final String name;
@@ -189,6 +193,8 @@ class LiveSource {
         'channels': [for (final c in channels) c.toJson()],
         if (streamTypes.isNotEmpty) 'streamTypes': streamTypes,
         if (idPrefixes.isNotEmpty) 'idPrefixes': idPrefixes,
+        if (titleCatalogs.isNotEmpty)
+          'titleCatalogs': [for (final c in titleCatalogs) c.toJson()],
       };
 
   static LiveSource fromJson(Map<String, dynamic> json) => LiveSource(
@@ -207,6 +213,10 @@ class LiveSource {
         ],
         streamTypes: [for (final t in json['streamTypes'] as List? ?? []) '$t'],
         idPrefixes: [for (final p in json['idPrefixes'] as List? ?? []) '$p'],
+        titleCatalogs: [
+          for (final c in json['titleCatalogs'] as List? ?? const [])
+            LiveCatalog.fromJson((c as Map).cast<String, dynamic>()),
+        ],
       );
 }
 
@@ -325,7 +335,11 @@ LiveSource parseManifest(Map<String, dynamic> json, Uri base, String link) {
   ];
   final titles =
       streamTypes.contains('movie') || streamTypes.contains('series');
-  if (live.isEmpty && !titles) {
+  final lists = [
+    for (final c in catalogs)
+      if (c.type == 'movie' || c.type == 'series') c,
+  ];
+  if (live.isEmpty && !titles && lists.isEmpty) {
     throw const LiveTvException(LiveTvProblem.unreadable);
   }
   return LiveSource(
@@ -337,6 +351,7 @@ LiveSource parseManifest(Map<String, dynamic> json, Uri base, String link) {
     catalogs: live,
     streamTypes: streamTypes,
     idPrefixes: idPrefixes,
+    titleCatalogs: lists,
   );
 }
 
@@ -434,6 +449,25 @@ List<LiveStream> parseStreams(String body) {
     );
   }
   return streams;
+}
+
+final _picture = RegExp(
+  r'(?<![0-9a-z])(2160p?|4k|uhd|1440p|1080p?|720p?|480p?)(?![0-9a-z])',
+  caseSensitive: false,
+);
+
+/// How sharp a stream says it is, from 0 (unsaid) to 5 (2160p).
+int streamPicture(LiveStream stream) {
+  final said = _picture
+      .firstMatch('${stream.name} ${stream.fileName ?? ''} ${stream.detail}')
+      ?.group(1)
+      ?.toLowerCase();
+  if (said == null) return 0;
+  if (said.startsWith('2160') || said == '4k' || said == 'uhd') return 5;
+  if (said.startsWith('1440')) return 4;
+  if (said.startsWith('1080')) return 3;
+  if (said.startsWith('720')) return 2;
+  return 1;
 }
 
 final _notLetters = RegExp(r'[^\p{L}\p{N}]+', unicode: true);
@@ -648,6 +682,23 @@ class LiveTv extends ChangeNotifier {
           if (source.isLive) source,
       ];
 
+  static const _optionsKey = 'media.streamoptions';
+
+  /// Whether streams are listed best picture first, and whether the first
+  /// one starts without asking.
+  bool bestFirst = true;
+  bool autoPlay = false;
+
+  Future<void> setOptions({bool? bestFirst, bool? autoPlay}) async {
+    this.bestFirst = bestFirst ?? this.bestFirst;
+    this.autoPlay = autoPlay ?? this.autoPlay;
+    _changed(save: false);
+    await _db.setSetting(
+      _optionsKey,
+      jsonEncode({'bestFirst': this.bestFirst, 'autoPlay': this.autoPlay}),
+    );
+  }
+
   /// Whether any add-on finds streams for movies or shows.
   bool get findsTitles =>
       _sources.any((s) => s.streamsFor('movie') || s.streamsFor('series'));
@@ -678,14 +729,20 @@ class LiveTv extends ChangeNotifier {
           }(),
     ]);
     final seen = <String>{};
-    return (
-      streams: [
-        for (final answer in answers)
-          for (final found in answer)
-            if (seen.add(found.stream.url)) found,
-      ],
-      others: others,
-    );
+    final streams = [
+      for (final answer in answers)
+        for (final found in answer)
+          if (seen.add(found.stream.url)) found,
+    ];
+    if (bestFirst) {
+      // A stable sort: equal pictures stay in the add-ons' own order.
+      final order = {for (final (i, s) in streams.indexed) s: i};
+      streams.sort((a, b) {
+        final byPicture = streamPicture(b.stream) - streamPicture(a.stream);
+        return byPicture != 0 ? byPicture : order[a]! - order[b]!;
+      });
+    }
+    return (streams: streams, others: others);
   }
 
   List<({LiveSource source, LiveChannel channel})> get favourites => [
@@ -700,6 +757,16 @@ class LiveTv extends ChangeNotifier {
   Future<void> load() => _loading ??= _load();
 
   Future<void> _load() async {
+    try {
+      final options = await _db.getSetting(_optionsKey);
+      if (options != null) {
+        final json = jsonDecode(options) as Map;
+        bestFirst = json['bestFirst'] != false;
+        autoPlay = json['autoPlay'] == true;
+      }
+    } on Object {
+      // The defaults stand.
+    }
     final raw = await _db.getSetting(_settingKey);
     if (raw == null) return;
     try {

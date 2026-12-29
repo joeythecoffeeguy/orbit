@@ -699,7 +699,9 @@ class _LiveSourcesScreenState extends ConsumerState<LiveSourcesScreen> {
               ),
               title: source.name,
               subtitle: source.isAddon
-                  ? l10n.liveCatalogCount(source.catalogs.length)
+                  ? l10n.liveCatalogCount(
+                      source.catalogs.length + source.titleCatalogs.length,
+                    )
                   : l10n.liveChannelCount(source.channels.length),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -720,6 +722,22 @@ class _LiveSourcesScreenState extends ConsumerState<LiveSourcesScreen> {
                 ],
               ),
             ),
+          if (live.findsTitles) ...[
+            SwitchListTile(
+              key: const ValueKey('addon-best-first'),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 28),
+              title: Text(l10n.addonBestFirst),
+              value: live.bestFirst,
+              onChanged: (on) => live.setOptions(bestFirst: on),
+            ),
+            SwitchListTile(
+              key: const ValueKey('addon-auto-play'),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 28),
+              title: Text(l10n.addonAutoPlay),
+              value: live.autoPlay,
+              onChanged: (on) => live.setOptions(autoPlay: on),
+            ),
+          ],
           MediaSectionTitle(l10n.liveAddSource),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14),

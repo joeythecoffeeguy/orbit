@@ -27,6 +27,20 @@ Future<void> playMediaItem(
   MediaItem item,
 ) async {
   final library = ref.read(mediaLibraryProvider);
+  final title = library.titles[item.titleKey];
+  if (item.chatId == addonChat && title != null) {
+    final details = await library.detailsFor(title.key);
+    if (!context.mounted) return;
+    await showTitleStreams(
+      context,
+      ref,
+      title: title,
+      imdbId: details?.imdbId,
+      season: item.season,
+      episode: item.episode,
+    );
+    return;
+  }
   await Navigator.of(context).push(
     MaterialPageRoute<void>(builder: (_) => MediaPlayerScreen(item: item)),
   );

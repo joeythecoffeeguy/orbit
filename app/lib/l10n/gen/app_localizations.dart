@@ -5916,6 +5916,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Movie release'**
   String get calendarMovie;
+
+  /// No description provided for @discoverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discover'**
+  String get discoverTitle;
+
+  /// No description provided for @discoverEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an add-on with movie or series lists to browse them here.'**
+  String get discoverEmpty;
+
+  /// No description provided for @discoverNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t match this title on TMDB.'**
+  String get discoverNotFound;
+
+  /// No description provided for @addonBestFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Best picture first'**
+  String get addonBestFirst;
+
+  /// No description provided for @addonAutoPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play the first stream straight away'**
+  String get addonAutoPlay;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -969,5 +969,10 @@
   "calendarTomorrow": "Mañana",
   "calendarRecent": "Emitido hace poco",
   "calendarEpisode": "T{season} E{episode}",
-  "calendarMovie": "Estreno de película"
+  "calendarMovie": "Estreno de película",
+  "discoverTitle": "Descubrir",
+  "discoverEmpty": "Añade un complemento con listas de películas o series para explorarlas aquí.",
+  "discoverNotFound": "No se encontró este título en TMDB.",
+  "addonBestFirst": "Mejor imagen primero",
+  "addonAutoPlay": "Reproducir la primera emisión al instante"
 }

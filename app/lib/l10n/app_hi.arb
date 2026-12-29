@@ -969,5 +969,10 @@
   "calendarTomorrow": "कल",
   "calendarRecent": "हाल में प्रसारित",
   "calendarEpisode": "S{season} E{episode}",
-  "calendarMovie": "फ़िल्म रिलीज़"
+  "calendarMovie": "फ़िल्म रिलीज़",
+  "discoverTitle": "खोजें",
+  "discoverEmpty": "यहाँ ब्राउज़ करने के लिए फ़िल्मों या सीरीज़ की सूचियों वाला ऐड-ऑन जोड़ें।",
+  "discoverNotFound": "यह शीर्षक TMDB पर नहीं मिला।",
+  "addonBestFirst": "सबसे अच्छी तस्वीर पहले",
+  "addonAutoPlay": "पहली स्ट्रीम तुरंत चलाएँ"
 }
