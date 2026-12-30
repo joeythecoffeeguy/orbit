@@ -374,6 +374,11 @@ class OrbitMedia3Player extends ChangeNotifier {
   /// Saves the picture showing now to the phone's Pictures folder.
   Future<bool> saveFrame() async => (await _invoke<bool>('saveFrame')) ?? false;
 
+  /// A small picture of the video near [at], or null when none can be read
+  /// right now.
+  Future<Uint8List?> previewFrame(Duration at) =>
+      _invoke<Uint8List>('previewFrame', {'ms': at.inMilliseconds});
+
   /// The sound presets this phone offers, by name.
   Future<List<String>> equalizerPresets() async {
     final found = await _invoke<List<Object?>>('eqPresets');

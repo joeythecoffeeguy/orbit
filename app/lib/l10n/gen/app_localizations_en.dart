@@ -4106,4 +4106,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get changes066 => 'Player look options in Media settings, Playback: a progress line while the buttons are hidden, seek bar margins, the style of the volume and brightness read-out, and the speed on the picture.';
+
+  @override
+  String get playerScrubStyle => 'While seeking, show';
+
+  @override
+  String get playerScrubTime => 'Time only';
+
+  @override
+  String get playerScrubFrame => 'One picture';
+
+  @override
+  String get playerScrubStrip => 'Picture strip';
+
+  @override
+  String get playerFrameStep => 'Frame-by-frame buttons';
+
+  @override
+  String get changes067 => 'While seeking, the player can show a picture of where you are going, or a strip of pictures. Frame-by-frame buttons can be turned on in Media settings, Playback.';
 }

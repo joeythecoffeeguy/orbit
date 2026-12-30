@@ -7620,6 +7620,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Player look options in Media settings, Playback: a progress line while the buttons are hidden, seek bar margins, the style of the volume and brightness read-out, and the speed on the picture.'**
   String get changes066;
+
+  /// No description provided for @playerScrubStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'While seeking, show'**
+  String get playerScrubStyle;
+
+  /// No description provided for @playerScrubTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time only'**
+  String get playerScrubTime;
+
+  /// No description provided for @playerScrubFrame.
+  ///
+  /// In en, this message translates to:
+  /// **'One picture'**
+  String get playerScrubFrame;
+
+  /// No description provided for @playerScrubStrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture strip'**
+  String get playerScrubStrip;
+
+  /// No description provided for @playerFrameStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame-by-frame buttons'**
+  String get playerFrameStep;
+
+  /// No description provided for @changes067.
+  ///
+  /// In en, this message translates to:
+  /// **'While seeking, the player can show a picture of where you are going, or a strip of pictures. Frame-by-frame buttons can be turned on in Media settings, Playback.'**
+  String get changes067;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

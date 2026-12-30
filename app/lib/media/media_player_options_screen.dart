@@ -167,6 +167,26 @@ class _State extends ConsumerState<MediaPlayerOptionsScreen> {
                   options.copyWith(hudStyle: options.hudStyle + by),
                 ),
               ),
+              MediaStepRow(
+                id: 'player-scrub-style',
+                icon: Icons.photo_library_outlined,
+                title: l10n.playerScrubStyle,
+                value: [
+                  l10n.playerScrubTime,
+                  l10n.playerScrubFrame,
+                  l10n.playerScrubStrip,
+                ][options.scrubStyle],
+                onStep: (by) => _set(
+                  options.copyWith(scrubStyle: options.scrubStyle + by),
+                ),
+              ),
+              MediaSwitchRow(
+                key: const ValueKey('player-frame-step'),
+                icon: Icons.skip_next_outlined,
+                title: l10n.playerFrameStep,
+                value: options.frameStep,
+                onChanged: (on) => _set(options.copyWith(frameStep: on)),
+              ),
               MediaSwitchRow(
                 key: const ValueKey('player-speed-pill'),
                 icon: Icons.speed_rounded,

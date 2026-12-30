@@ -4106,4 +4106,22 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get changes066 => 'Opciones de aspecto del reproductor en Ajustes de Media, Reproducción: línea de progreso con los botones ocultos, márgenes de la barra, estilo del indicador de volumen y brillo, y la velocidad sobre la imagen.';
+
+  @override
+  String get playerScrubStyle => 'Al buscar, mostrar';
+
+  @override
+  String get playerScrubTime => 'Solo el tiempo';
+
+  @override
+  String get playerScrubFrame => 'Una imagen';
+
+  @override
+  String get playerScrubStrip => 'Tira de imágenes';
+
+  @override
+  String get playerFrameStep => 'Botones fotograma a fotograma';
+
+  @override
+  String get changes067 => 'Al buscar, el reproductor puede mostrar una imagen de adónde vas o una tira de imágenes. Los botones fotograma a fotograma se activan en Ajustes de Media, Reproducción.';
 }

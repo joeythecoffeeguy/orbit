@@ -11,7 +11,6 @@ import 'package:path/path.dart' as p;
 import '../l10n/l10n.dart';
 import '../main.dart';
 import '../ui/clean_surfaces.dart';
-import '../ui/liquid_glass.dart';
 import '../ui/orbit_feedback.dart';
 import '../ui/orbit_icons.dart';
 import '../ui/theme.dart';
@@ -695,6 +694,7 @@ class _MediaViewState extends ConsumerState<MediaView>
     _playbackSaveTimer?.cancel();
     _playbackSaveTimer = null;
     _sleepTimer?.cancel();
+    _previewTick.dispose();
     if (_player != null) unawaited(_savePosition(force: true));
     if (_fullscreen) {
       unawaited(
@@ -3316,36 +3316,127 @@ class _MediaViewState extends ConsumerState<MediaView>
     );
   }
 
+  /// Pictures of the video read while seeking, by ten-second step.
+  final Map<int, Uint8List> _previews = {};
+  final ValueNotifier<int> _previewTick = ValueNotifier(0);
+  static const _previewStep = 10000;
+
+  /// Asks for the pictures the seek preview is about to show. Only one is
+  /// read at a time; the rest are asked for again as the drag goes on.
+  void _wantPreviews(double draft) {
+    final style = PlayerOptions.current.scrubStyle;
+    final player = _player;
+    if (style == 0 || player == null) return;
+    final at = draft ~/ _previewStep;
+    final wanted = style == 2 ? [at, at - 1, at + 1, at - 2, at + 2] : [at];
+    for (final step in wanted) {
+      if (step < 0 || _previews.containsKey(step)) continue;
+      unawaited(
+        player
+            .previewFrame(Duration(milliseconds: step * _previewStep))
+            .then((bytes) {
+          if (!mounted || bytes == null || bytes.isEmpty) return;
+          if (_previews.length > 80) _previews.remove(_previews.keys.first);
+          _previews[step] = bytes;
+          _previewTick.value++;
+        }).catchError((Object _) {}),
+      );
+      return;
+    }
+  }
+
+  Widget _previewTile(int step, {double? width, double height = 90}) {
+    final bytes = _previews[step];
+    return SizedBox(
+      width: width,
+      height: height,
+      child: bytes == null
+          ? const ColoredBox(color: Color(0xFF15171A))
+          : Image.memory(
+              bytes,
+              fit: BoxFit.cover,
+              gaplessPlayback: true,
+              errorBuilder: (_, __, ___) =>
+                  const ColoredBox(color: Color(0xFF15171A)),
+            ),
+    );
+  }
+
   Widget _scrubPreview() {
     return Positioned.fill(
       child: IgnorePointer(
         child: ValueListenableBuilder<double?>(
           valueListenable: _seekDraft,
           builder: (context, draft, _) {
-            if (draft == null || !_scrubbing) return const SizedBox.shrink();
-            return Center(
-              child: _OneShotTransition(
-                scale: 0.96,
-                child: GlassSurface(
-                  key: const ValueKey('media-scrub-preview'),
-                  borderRadius: BorderRadius.circular(OrbitRadii.large),
-                  blur: 0,
-                  tint: OrbitViewerColors.menu,
-                  opacity: 0.84,
-                  border: Border.all(color: OrbitViewerColors.divider),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: OrbitSpacing.four,
-                    vertical: OrbitSpacing.two,
+            if (draft == null) return const SizedBox.shrink();
+            final style = PlayerOptions.current.scrubStyle;
+            _wantPreviews(draft);
+            final at = draft ~/ _previewStep;
+            final time = Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              decoration: BoxDecoration(
+                color: _onVideoPanel,
+                borderRadius: BorderRadius.circular(OrbitRadii.full),
+              ),
+              child: Text(
+                _formatMediaTime(Duration(milliseconds: draft.round())),
+                style: orbitTabularStyle(
+                  TextStyle(
+                    color: OrbitViewerColors.text,
+                    fontSize: style == 0 ? 22 : 15,
+                    fontWeight: FontWeight.w700,
                   ),
-                  child: Text(
-                    _formatMediaTime(Duration(milliseconds: draft.round())),
-                    style: orbitTabularStyle(
-                      const TextStyle(
-                        color: OrbitViewerColors.text,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                ),
+              ),
+            );
+            return Center(
+              child: KeyedSubtree(
+                key: const ValueKey('media-scrub-preview'),
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _previewTick,
+                  builder: (context, _, __) => Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (style == 1 && _previews.containsKey(at))
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: ClipRRect(
+                            key: const ValueKey('media-scrub-frame'),
+                            borderRadius: BorderRadius.circular(8),
+                            child: _previewTile(at, width: 160),
+                          ),
+                        ),
+                      if (style == 2)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+                          child: ClipRRect(
+                            key: const ValueKey('media-scrub-strip'),
+                            borderRadius: BorderRadius.circular(8),
+                            child: Row(
+                              children: [
+                                for (var by = -2; by <= 2; by++) ...[
+                                  if (by > -2) const SizedBox(width: 2),
+                                  Expanded(
+                                    child: DecoratedBox(
+                                      position: DecorationPosition.foreground,
+                                      decoration: BoxDecoration(
+                                        border: by == 0
+                                            ? Border.all(
+                                                color: OrbitViewerColors.text,
+                                                width: 2,
+                                              )
+                                            : null,
+                                      ),
+                                      child: _previewTile(at + by, height: 56),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      time,
+                    ],
                   ),
                 ),
               ),
@@ -3650,10 +3741,17 @@ class _MediaViewState extends ConsumerState<MediaView>
 
   /// Previous, play and next in the middle of the picture.
   Widget _flowTransport() {
-    final gap = widget.docked ? 20.0 : 36.0;
+    final step = PlayerOptions.current.frameStep;
+    final gap = widget.docked ? (step ? 6.0 : 20.0) : 36.0;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (step)
+          _flowSkip(
+            'media-frame-back',
+            Icons.chevron_left_rounded,
+            () => unawaited(_stepFrame(-1)),
+          ),
         _flowSkip(
           'media-previous',
           Icons.skip_previous_rounded,
@@ -3663,8 +3761,28 @@ class _MediaViewState extends ConsumerState<MediaView>
         _videoPlayToggle(),
         SizedBox(width: gap),
         _flowSkip('media-next', Icons.skip_next_rounded, widget.onNext),
+        if (step)
+          _flowSkip(
+            'media-frame-on',
+            Icons.chevron_right_rounded,
+            () => unawaited(_stepFrame(1)),
+          ),
       ],
     );
+  }
+
+  /// Pauses and moves one frame back or on (a 24th of a second).
+  Future<void> _stepFrame(int by) async {
+    final player = _player;
+    if (player == null) return;
+    _pokeControls();
+    final state = _playerState.value;
+    if (state.playing) await player.pause();
+    final target = _clampDuration(
+      state.position + Duration(milliseconds: 42 * by),
+      state.duration > Duration.zero ? state.duration : state.position,
+    );
+    await player.seekTo(target);
   }
 
   void _cycleSleep() {

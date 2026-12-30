@@ -19,6 +19,8 @@ class PlayerOptions {
     this.idleProgress = true,
     this.hudStyle = 0,
     this.speedPill = false,
+    this.scrubStyle = 1,
+    this.frameStep = false,
   });
 
   static const settingKey = 'viewer.playerOptions';
@@ -70,6 +72,13 @@ class PlayerOptions {
   /// Shows the speed beside the quality on the picture.
   final bool speedPill;
 
+  /// What shows while seeking: 0 the time alone, 1 one picture, 2 a strip
+  /// of pictures.
+  final int scrubStyle;
+
+  /// Shows buttons that move one frame back or on.
+  final bool frameStep;
+
   PlayerOptions copyWith({
     bool? autoNext,
     int? countdown,
@@ -85,6 +94,8 @@ class PlayerOptions {
     bool? idleProgress,
     int? hudStyle,
     bool? speedPill,
+    int? scrubStyle,
+    bool? frameStep,
   }) =>
       PlayerOptions(
         autoNext: autoNext ?? this.autoNext,
@@ -101,6 +112,8 @@ class PlayerOptions {
         idleProgress: idleProgress ?? this.idleProgress,
         hudStyle: (hudStyle ?? this.hudStyle).clamp(0, 2),
         speedPill: speedPill ?? this.speedPill,
+        scrubStyle: (scrubStyle ?? this.scrubStyle).clamp(0, 2),
+        frameStep: frameStep ?? this.frameStep,
       );
 
   String encode() => jsonEncode({
@@ -118,6 +131,8 @@ class PlayerOptions {
         'idleProgress': idleProgress,
         'hudStyle': hudStyle,
         'speedPill': speedPill,
+        'scrubStyle': scrubStyle,
+        'frameStep': frameStep,
       });
 
   static PlayerOptions parse(String? saved) {
@@ -144,6 +159,9 @@ class PlayerOptions {
         idleProgress: json['idleProgress'] != false,
         hudStyle: json['hudStyle'] is int ? json['hudStyle'] as int : null,
         speedPill: json['speedPill'] == true,
+        scrubStyle:
+            json['scrubStyle'] is int ? json['scrubStyle'] as int : null,
+        frameStep: json['frameStep'] == true,
       );
     } on FormatException {
       return const PlayerOptions();

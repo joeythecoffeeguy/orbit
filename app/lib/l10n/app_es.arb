@@ -1254,5 +1254,11 @@
   "playerHudBar": "Barra",
   "playerHudNumber": "Solo número",
   "playerSpeedPill": "Mostrar velocidad sobre la imagen",
-  "changes066": "Opciones de aspecto del reproductor en Ajustes de Media, Reproducción: línea de progreso con los botones ocultos, márgenes de la barra, estilo del indicador de volumen y brillo, y la velocidad sobre la imagen."
+  "changes066": "Opciones de aspecto del reproductor en Ajustes de Media, Reproducción: línea de progreso con los botones ocultos, márgenes de la barra, estilo del indicador de volumen y brillo, y la velocidad sobre la imagen.",
+  "playerScrubStyle": "Al buscar, mostrar",
+  "playerScrubTime": "Solo el tiempo",
+  "playerScrubFrame": "Una imagen",
+  "playerScrubStrip": "Tira de imágenes",
+  "playerFrameStep": "Botones fotograma a fotograma",
+  "changes067": "Al buscar, el reproductor puede mostrar una imagen de adónde vas o una tira de imágenes. Los botones fotograma a fotograma se activan en Ajustes de Media, Reproducción."
 }

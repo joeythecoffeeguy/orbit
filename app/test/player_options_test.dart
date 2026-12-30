@@ -121,6 +121,8 @@ void main() {
       'player-seek-inset-more',
       'player-hud-style-more',
       'player-speed-pill',
+      'player-scrub-style-more',
+      'player-frame-step',
     ]) {
       await tester.ensureVisible(find.byKey(ValueKey(key)));
       await tester.pumpAndSettle();
@@ -143,6 +145,8 @@ void main() {
     expect(saved.seekInset, 2);
     expect(saved.hudStyle, 1);
     expect(saved.speedPill, isTrue);
+    expect(saved.scrubStyle, 2);
+    expect(saved.frameStep, isTrue);
     expect(saved.autoSubtitles, isFalse);
   });
 }

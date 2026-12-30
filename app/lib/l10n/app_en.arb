@@ -2060,5 +2060,11 @@
   "playerHudBar": "Bar",
   "playerHudNumber": "Number only",
   "playerSpeedPill": "Show speed on the picture",
-  "changes066": "Player look options in Media settings, Playback: a progress line while the buttons are hidden, seek bar margins, the style of the volume and brightness read-out, and the speed on the picture."
+  "changes066": "Player look options in Media settings, Playback: a progress line while the buttons are hidden, seek bar margins, the style of the volume and brightness read-out, and the speed on the picture.",
+  "playerScrubStyle": "While seeking, show",
+  "playerScrubTime": "Time only",
+  "playerScrubFrame": "One picture",
+  "playerScrubStrip": "Picture strip",
+  "playerFrameStep": "Frame-by-frame buttons",
+  "changes067": "While seeking, the player can show a picture of where you are going, or a strip of pictures. Frame-by-frame buttons can be turned on in Media settings, Playback."
 }

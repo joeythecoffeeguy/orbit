@@ -395,6 +395,7 @@ class OrbitMedia3Bridge(
             "eqPresets" -> result.success(eqPresets())
             "setStable" -> result.success(setStable(call.argument<Boolean>("on") == true))
             "saveFrame" -> saveFrame(result)
+            "previewFrame" -> previewFrame(parseInt(call.argument<Any>("ms")) ?: 0, result)
             "setEq" -> result.success(setEq(parseInt(call.argument<Any>("preset")) ?: -1))
             "startBackground" -> startBackground(result)
             "stopBackground" -> {
@@ -1139,6 +1140,62 @@ class OrbitMedia3Bridge(
         }
     }
 
+    private val previewWorker = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val previewBusy = java.util.concurrent.atomic.AtomicBoolean(false)
+    private var previewRetriever: android.media.MediaMetadataRetriever? = null
+    private var previewUrl: String? = null
+
+    /** A small picture of the video near [ms], for the seek preview. */
+    private fun previewFrame(ms: Int, result: MethodChannel.Result) {
+        val url = currentUrl
+        // One at a time: a drag asks far more often than frames can be read.
+        if (url == null || !previewBusy.compareAndSet(false, true)) {
+            result.success(null)
+            return
+        }
+        previewWorker.execute {
+            var bytes: ByteArray? = null
+            try {
+                var retriever = previewRetriever
+                if (retriever == null || previewUrl != url) {
+                    try { retriever?.release() } catch (_: Throwable) {}
+                    retriever = android.media.MediaMetadataRetriever()
+                    retriever.setDataSource(url, HashMap<String, String>())
+                    previewRetriever = retriever
+                    previewUrl = url
+                }
+                val atUs = ms.toLong() * 1000L
+                val option = android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC
+                val frame = if (android.os.Build.VERSION.SDK_INT >= 27) {
+                    retriever.getScaledFrameAtTime(atUs, option, 320, 180)
+                } else {
+                    retriever.getFrameAtTime(atUs, option)
+                }
+                if (frame != null) {
+                    val out = java.io.ByteArrayOutputStream()
+                    frame.compress(android.graphics.Bitmap.CompressFormat.JPEG, 70, out)
+                    frame.recycle()
+                    bytes = out.toByteArray()
+                }
+            } catch (_: Throwable) {
+                bytes = null
+            } finally {
+                previewBusy.set(false)
+            }
+            mainHandler.post {
+                try { result.success(bytes) } catch (_: Throwable) {}
+            }
+        }
+    }
+
+    private fun dropPreview() {
+        previewWorker.execute {
+            try { previewRetriever?.release() } catch (_: Throwable) {}
+            previewRetriever = null
+            previewUrl = null
+        }
+    }
+
     /** Saves the picture on screen now to the phone's Pictures folder. */
     private fun saveFrame(result: MethodChannel.Result) {
         val exo = player
@@ -1201,6 +1258,7 @@ class OrbitMedia3Bridge(
 
     private fun releasePlayerInternal() {
         dropAudioEffects()
+        dropPreview()
         dropPip()
         stopTicker()
         tickerRunning = false

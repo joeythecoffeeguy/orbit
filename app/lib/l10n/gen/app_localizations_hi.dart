@@ -4106,4 +4106,22 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get changes066 => 'मीडिया सेटिंग्स, प्लेबैक में प्लेयर के रूप के विकल्प: बटन छिपे होने पर प्रगति रेखा, सीक बार के हाशिये, आवाज़ और चमक के सूचक की शैली, और तस्वीर पर गति।';
+
+  @override
+  String get playerScrubStyle => 'खोजते समय दिखाएँ';
+
+  @override
+  String get playerScrubTime => 'केवल समय';
+
+  @override
+  String get playerScrubFrame => 'एक तस्वीर';
+
+  @override
+  String get playerScrubStrip => 'तस्वीरों की पट्टी';
+
+  @override
+  String get playerFrameStep => 'फ़्रेम-दर-फ़्रेम बटन';
+
+  @override
+  String get changes067 => 'खोजते समय प्लेयर उस जगह की तस्वीर या तस्वीरों की पट्टी दिखा सकता है। फ़्रेम-दर-फ़्रेम बटन मीडिया सेटिंग्स, प्लेबैक में चालू किए जा सकते हैं।';
 }

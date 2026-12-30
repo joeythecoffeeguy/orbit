@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -315,6 +316,20 @@ class _FakeMedia3Player extends OrbitMedia3Player {
   }
 
   bool? skipSilence;
+  final previews = <Duration>[];
+
+  /// A one-pixel picture.
+  static final _pixel = base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA'
+    '60e6kgAAAABJRU5ErkJggg==',
+  );
+
+  @override
+  Future<Uint8List?> previewFrame(Duration at) async {
+    previews.add(at);
+    return _pixel;
+  }
+
   bool? stable;
   int frames = 0;
 
@@ -961,6 +976,10 @@ void main() {
     expect(find.byKey(const ValueKey('media-scrub-preview')), findsOneWidget);
     await scrub.moveBy(const Offset(100, 0));
     await tester.pump();
+    await tester.pump();
+    // The picture for where the drag is heading shows above the time.
+    expect(player.previews, isNotEmpty);
+    expect(find.byKey(const ValueKey('media-scrub-frame')), findsOneWidget);
     await scrub.up();
     await tester.pump();
     expect(player.state.position.inSeconds, inInclusiveRange(15, 30));
@@ -1295,6 +1314,7 @@ void main() {
       expect(rect.left, greaterThanOrEqualTo(-0.5), reason: key);
       expect(rect.right, lessThanOrEqualTo(400.5), reason: key);
     }
+    expect(find.byKey(const ValueKey('media-frame-on')), findsNothing);
     // No lock or mute on the small picture; the bar reaches both edges.
     expect(find.byKey(const ValueKey('media-lock-button')), findsNothing);
     expect(find.byKey(const ValueKey('media-mute')), findsNothing);
@@ -1331,6 +1351,66 @@ void main() {
     final sheet =
         tester.getRect(find.byKey(const ValueKey('media-more-sheet')));
     expect(sheet.top, greaterThanOrEqualTo(box.bottom));
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('frame buttons pause and move a frame; a strip shows on seek',
+      (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    PlayerOptions.current = const PlayerOptions(frameStep: true, scrubStyle: 2);
+    addTearDown(() => PlayerOptions.current = const PlayerOptions());
+    final service = _service();
+    final player = _FakeMedia3Player();
+    await tester.pumpWidget(
+      _app(
+        Scaffold(
+          body: Column(
+            children: [
+              SizedBox(
+                height: 225,
+                child: MediaView(
+                  nodeId: 'node-1',
+                  name: 'clip.mp4',
+                  media3PlayerFactory: () => player,
+                  docked: true,
+                  onBack: () {},
+                ),
+              ),
+            ],
+          ),
+        ),
+        service,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await player.seekTo(const Duration(seconds: 10));
+    await tester.pump();
+    final box = tester.getRect(find.byType(MediaView));
+    for (final key in const ['media-frame-back', 'media-frame-on']) {
+      final rect = tester.getRect(find.byKey(ValueKey(key)));
+      expect(rect.left, greaterThanOrEqualTo(0), reason: key);
+      expect(rect.right, lessThanOrEqualTo(box.right), reason: key);
+    }
+    await tester.tap(find.byKey(const ValueKey('media-frame-on')));
+    await tester.pump();
+    expect(player.state.playing, isFalse);
+    expect(player.seekCalls.last, const Duration(milliseconds: 10042));
+    await tester.tap(find.byKey(const ValueKey('media-frame-back')));
+    await tester.pump();
+    expect(player.seekCalls.last, const Duration(milliseconds: 10000));
+
+    final scrub = await tester.startGesture(const Offset(150, 62));
+    await scrub.moveBy(const Offset(60, 0));
+    await tester.pump();
+    await scrub.moveBy(const Offset(60, 0));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const ValueKey('media-scrub-strip')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await scrub.up();
+    await tester.pump();
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
