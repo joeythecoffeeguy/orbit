@@ -42,6 +42,7 @@ enum _GestureHudKind {
   speed,
   fit,
   info,
+  sleep,
 }
 
 class _GestureHud {
@@ -178,10 +179,35 @@ class MediaView extends ConsumerStatefulWidget {
     this.externalSubtitles,
     this.video,
     this.onFailed,
+    this.onBack,
+    this.title,
+    this.subtitle,
+    this.onPrevious,
+    this.onNext,
+    this.onFullscreen,
+    this.docked = false,
   });
 
   /// Told when the media could not be opened or stopped with an error.
   final VoidCallback? onFailed;
+
+  /// Leaves the player. Given, the video draws its own buttons along the top
+  /// of the picture, with previous and next beside play.
+  final VoidCallback? onBack;
+
+  /// Shown beside the back button when the video fills the screen.
+  final String? title;
+  final String? subtitle;
+
+  /// Moves to the video before or after this one; null dims the button.
+  final VoidCallback? onPrevious;
+  final VoidCallback? onNext;
+
+  /// Asked for by the fullscreen button when the page handles it.
+  final VoidCallback? onFullscreen;
+
+  /// Whether the video sits in a small box at the top of a page.
+  final bool docked;
 
   final String nodeId;
   final String name;
@@ -1981,11 +2007,22 @@ class _MediaViewState extends ConsumerState<MediaView>
 
   Future<void> _showMoreSheet() async {
     _cancelAutoHide();
+    final under = _flow && widget.docked;
+    final box = context.findRenderObject();
+    final screen = MediaQuery.sizeOf(context).height;
+    final below = under && box is RenderBox && box.hasSize
+        ? screen - box.localToGlobal(Offset(0, box.size.height)).dy
+        : null;
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: OrbitViewerColors.menu,
       elevation: 0,
       isScrollControlled: true,
+      // Docked, the sheet stops under the picture, which stays clear.
+      barrierColor: under ? Colors.transparent : null,
+      constraints: below != null && below > 200
+          ? BoxConstraints(maxHeight: below)
+          : null,
       shape: const RoundedRectangleBorder(),
       builder: (sheetContext) =>
           StatefulBuilder(builder: (sheetContext, refresh) {
@@ -2126,7 +2163,7 @@ class _MediaViewState extends ConsumerState<MediaView>
                       : l10n.mediaFullscreen,
                   onTap: () {
                     close();
-                    _toggleFullscreen();
+                    (widget.onFullscreen ?? _toggleFullscreen)();
                   },
                 ),
                 _settingHeader(l10n.mediaSectionControls),
@@ -2902,9 +2939,10 @@ class _MediaViewState extends ConsumerState<MediaView>
                 Center(
                   child: _OneShotTransition(
                     scale: 0.96,
-                    child: _videoPlayToggle(),
+                    child: _flow ? _flowTransport() : _videoPlayToggle(),
                   ),
                 ),
+              if (!_locked && _controlsVisible && _flow) _flowTopBar(context),
               if (!_locked && _controlsVisible)
                 Positioned(
                   left: 0,
@@ -3157,6 +3195,7 @@ class _MediaViewState extends ConsumerState<MediaView>
       _GestureHudKind.speed => OrbitGlyph.fastForward,
       _GestureHudKind.fit => OrbitGlyph.fit,
       _GestureHudKind.info => OrbitGlyph.rotate,
+      _GestureHudKind.sleep => OrbitGlyph.moon,
     };
   }
 
@@ -3374,10 +3413,217 @@ class _MediaViewState extends ConsumerState<MediaView>
     );
   }
 
+  bool get _flow => widget.onBack != null;
+
+  Widget _flowSkip(String id, IconData icon, VoidCallback? onPressed) {
+    return Opacity(
+      opacity: onPressed == null ? 0.35 : 1,
+      child: IconButton(
+        key: ValueKey(id),
+        onPressed: onPressed,
+        iconSize: 36,
+        color: OrbitViewerColors.text,
+        disabledColor: OrbitViewerColors.text,
+        icon: Icon(icon),
+      ),
+    );
+  }
+
+  /// Previous, play and next in the middle of the picture.
+  Widget _flowTransport() {
+    final gap = widget.docked ? 20.0 : 36.0;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _flowSkip(
+          'media-previous',
+          Icons.skip_previous_rounded,
+          widget.onPrevious,
+        ),
+        SizedBox(width: gap),
+        _videoPlayToggle(),
+        SizedBox(width: gap),
+        _flowSkip('media-next', Icons.skip_next_rounded, widget.onNext),
+      ],
+    );
+  }
+
+  void _cycleSleep() {
+    const steps = [0, 15, 30, 45, 60, 90];
+    final l10n = context.l10n;
+    _setSleep(steps[(steps.indexOf(_sleepMinutes) + 1) % steps.length]);
+    final value = _sleepMinutes == 0
+        ? l10n.mediaSettingOff
+        : l10n.mediaSleepMinutes(_sleepMinutes);
+    _showHud(
+      _GestureHud(
+        kind: _GestureHudKind.sleep,
+        label: '${l10n.mediaSleepTimer}: $value',
+      ),
+    );
+    _pokeControls();
+  }
+
+  /// Back on the left; subtitles, sleep timer and settings on the right.
+  Widget _flowTopBar(BuildContext context) {
+    final docked = widget.docked;
+    final l10n = context.l10n;
+    final title = widget.title;
+    final subtitle = widget.subtitle;
+    final side = docked ? 4.0 : 20.0;
+    return Positioned(
+      top: 0,
+      left: 0,
+      right: 0,
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(side, docked ? 0 : 6, side, 0),
+          child: Row(
+            children: [
+              _overlayIconButton(
+                key: const ValueKey('media-back'),
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                glyph: OrbitGlyph.chevronDown,
+                iconSize: 24,
+                size: 40,
+                glass: false,
+                onPressed: widget.onBack!,
+              ),
+              if (!docked && title != null)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: OrbitViewerColors.text,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        if (subtitle != null && subtitle.isNotEmpty)
+                          Text(
+                            subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: OrbitViewerColors.text.withOpacity(0.7),
+                              fontSize: 12,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                const Spacer(),
+              _tracksButton(context),
+              _overlayIconButton(
+                key: const ValueKey('media-sleep'),
+                tooltip: l10n.mediaSleepTimer,
+                glyph: OrbitGlyph.moon,
+                iconSize: 22,
+                size: 40,
+                glass: false,
+                onPressed: _cycleSleep,
+              ),
+              if (!docked)
+                _overlayIconButton(
+                  key: const ValueKey('media-lock-button'),
+                  tooltip: l10n.mediaLockControls,
+                  glyph: OrbitGlyph.lock,
+                  iconSize: 22,
+                  size: 40,
+                  glass: false,
+                  onPressed: _lockControls,
+                ),
+              _overlayIconButton(
+                key: const ValueKey('media-more'),
+                semanticsId: 'media-more',
+                tooltip: l10n.mediaPlayerSettings,
+                glyph: OrbitGlyph.settings,
+                iconSize: 22,
+                size: 40,
+                glass: false,
+                onPressed: () => unawaited(_showMoreSheet()),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Time on the left, picture quality and fullscreen on the right.
+  Widget _flowPillRow(BuildContext context) {
+    final l10n = context.l10n;
+    return Row(
+      key: const ValueKey('media-controls-cluster'),
+      children: [
+        const SizedBox(width: 8),
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: _timePill(context),
+          ),
+        ),
+        ValueListenableBuilder<Size>(
+          valueListenable: _videoDimensions,
+          builder: (context, size, _) {
+            final label = MediaViewQuality.label(size);
+            if (label == null) return const SizedBox.shrink();
+            return Container(
+              key: const ValueKey('media-quality'),
+              height: 28,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                color: _onVideo,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                label,
+                style: const TextStyle(
+                  color: OrbitViewerColors.text,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            );
+          },
+        ),
+        _overlayIconButton(
+          key: const ValueKey('media-fullscreen-button'),
+          tooltip:
+              widget.docked ? l10n.mediaFullscreen : l10n.mediaExitFullscreen,
+          glyph:
+              widget.docked ? OrbitGlyph.fullscreen : OrbitGlyph.fullscreenExit,
+          iconSize: 18,
+          size: 32,
+          glass: false,
+          onVideo: true,
+          onPressed: widget.onFullscreen ?? _toggleFullscreen,
+        ),
+      ],
+    );
+  }
+
   Widget _videoControls(BuildContext context) {
     final landscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
-    final side = landscape ? 28.0 : 4.0;
+    final docked = _flow && widget.docked;
+    final side = docked
+        ? 0.0
+        : landscape
+            ? 28.0
+            : 4.0;
     return GestureDetector(
       key: const ValueKey('media-controls'),
       behavior: HitTestBehavior.opaque,
@@ -3391,15 +3637,37 @@ class _MediaViewState extends ConsumerState<MediaView>
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(side, 0, side, landscape ? 2 : 8),
+          padding: EdgeInsets.fromLTRB(
+            side,
+            0,
+            side,
+            docked
+                ? 0
+                : landscape
+                    ? 2
+                    : 8,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _pillRow(context),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: _liveSeekBar(context, onDark: true, compact: true),
-              ),
+              if (_flow)
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: docked ? 4 : 0),
+                  child: _flowPillRow(context),
+                )
+              else
+                _pillRow(context),
+              if (docked)
+                // Flush with the bottom edge of the picture.
+                Transform.translate(
+                  offset: const Offset(0, 10),
+                  child: _liveSeekBar(context, onDark: true, compact: true),
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: _liveSeekBar(context, onDark: true, compact: true),
+                ),
             ],
           ),
         ),
@@ -3443,31 +3711,33 @@ class _MediaViewState extends ConsumerState<MediaView>
         color: _onVideo,
         borderRadius: BorderRadius.circular(14),
       ),
-      alignment: Alignment.center,
-      child: ValueListenableBuilder<OrbitPlayerState>(
-        valueListenable: _playerState,
-        builder: (context, state, _) => ValueListenableBuilder<double?>(
-          valueListenable: _seekDraft,
-          builder: (context, draft, _) => MediaQuery.withClampedTextScaling(
-            maxScaleFactor: 1.25,
-            child: Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: _formatMediaTime(_seekPosition(state, draft)),
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  TextSpan(
-                    text: ' / ${_formatMediaTime(state.duration)}',
-                    style: TextStyle(
-                      color: OrbitViewerColors.text.withOpacity(0.7),
+      child: Center(
+        widthFactor: 1,
+        child: ValueListenableBuilder<OrbitPlayerState>(
+          valueListenable: _playerState,
+          builder: (context, state, _) => ValueListenableBuilder<double?>(
+            valueListenable: _seekDraft,
+            builder: (context, draft, _) => MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.25,
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: _formatMediaTime(_seekPosition(state, draft)),
+                      style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
-                  ),
-                ],
+                    TextSpan(
+                      text: ' / ${_formatMediaTime(state.duration)}',
+                      style: TextStyle(
+                        color: OrbitViewerColors.text.withOpacity(0.7),
+                      ),
+                    ),
+                  ],
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: base,
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: base,
             ),
           ),
         ),
@@ -3608,10 +3878,10 @@ class _MediaViewState extends ConsumerState<MediaView>
       semanticsId: 'media-tracks',
       tooltip: context.l10n.mediaTracksTitle,
       glyph: OrbitGlyph.subtitles,
-      iconSize: 20,
-      size: 36,
+      iconSize: _flow ? 22 : 20,
+      size: _flow ? 40 : 36,
       glass: false,
-      onVideo: true,
+      onVideo: !_flow,
       onPressed: () => unawaited(_showTracksSheet()),
     );
   }
@@ -4085,24 +4355,31 @@ class _MediaViewState extends ConsumerState<MediaView>
       // On the picture: a thick rounded track, and a thumb only while the
       // bar is being dragged.
       final held = draft != null;
+      final flush = _flow && widget.docked;
       return SliderTheme(
         data: SliderTheme.of(context).copyWith(
-          trackHeight: held ? 8 : 5,
+          trackHeight: held ? 8 : (flush ? 4 : 5),
           activeTrackColor: accent,
           inactiveTrackColor: OrbitViewerColors.textMuted.withOpacity(0.32),
           secondaryActiveTrackColor:
               OrbitViewerColors.textMuted.withOpacity(0.56),
           thumbColor: OrbitViewerColors.text,
-          thumbShape: RoundSliderThumbShape(
-            enabledThumbRadius: held ? 8 : 0,
-            elevation: 0,
-            pressedElevation: 0,
-          ),
-          overlayShape: const RoundSliderOverlayShape(overlayRadius: 20),
+          thumbShape: flush
+              ? _FlushThumb(held ? 7 : 0)
+              : RoundSliderThumbShape(
+                  enabledThumbRadius: held ? 8 : 0,
+                  elevation: 0,
+                  pressedElevation: 0,
+                ),
+          overlayShape: flush
+              ? SliderComponentShape.noOverlay
+              : const RoundSliderOverlayShape(overlayRadius: 20),
           overlayColor: accent.withOpacity(0.18),
-          trackShape: const RoundedRectSliderTrackShape(),
+          trackShape: flush
+              ? const RectangularSliderTrackShape()
+              : const RoundedRectSliderTrackShape(),
         ),
-        child: SizedBox(height: 32, child: slider),
+        child: SizedBox(height: flush ? 24 : 32, child: slider),
       );
     }
     return SliderTheme(
@@ -4138,6 +4415,15 @@ class _MediaViewState extends ConsumerState<MediaView>
     if (position > duration) return duration;
     return position;
   }
+}
+
+/// A seek handle that takes no room, so the bar reaches both edges.
+class _FlushThumb extends RoundSliderThumbShape {
+  const _FlushThumb(double radius)
+      : super(enabledThumbRadius: radius, elevation: 0, pressedElevation: 0);
+
+  @override
+  Size getPreferredSize(bool isEnabled, bool isDiscrete) => Size.zero;
 }
 
 /// Short one-shot fade/slide/scale for controls that appear on demand.
@@ -4234,5 +4520,19 @@ class _SubtitleStepper extends StatelessWidget {
         ),
       ],
     );
+  }
+}
+
+/// What a picture's size is usually called.
+abstract final class MediaViewQuality {
+  static String? label(Size size) {
+    final w = math.max(size.width, size.height);
+    final h = math.min(size.width, size.height);
+    if (w <= 0 || h <= 0) return null;
+    if (w >= 3800 || h >= 2100) return '4K';
+    if (w >= 2500 || h >= 1400) return 'QHD';
+    if (w >= 1900 || h >= 1000) return 'FHD';
+    if (w >= 1200 || h >= 700) return 'HD';
+    return 'SD';
   }
 }

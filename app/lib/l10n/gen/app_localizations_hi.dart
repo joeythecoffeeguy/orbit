@@ -4043,4 +4043,10 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get mediaEqualizer => 'इक्वलाइज़र';
+
+  @override
+  String get mediaAbout => 'परिचय';
+
+  @override
+  String get changes064 => 'प्लेयर पेज नया है: वीडियो ऊपर रहता है और उसके बटन तस्वीर पर (वापस, सबटाइटल, स्लीप टाइमर, सेटिंग्स, पिछला और अगला, क्वालिटी, फ़ुलस्क्रीन), और नीचे शीर्षक, देखा और वॉचलिस्ट बटन, आगे क्या है, कहानी और कलाकार।';
 }

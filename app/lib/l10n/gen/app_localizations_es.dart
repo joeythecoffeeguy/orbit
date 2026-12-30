@@ -4043,4 +4043,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get mediaEqualizer => 'Ecualizador';
+
+  @override
+  String get mediaAbout => 'Sinopsis';
+
+  @override
+  String get changes064 => 'La página del reproductor es nueva: el vídeo queda arriba con sus botones sobre la imagen (atrás, subtítulos, temporizador, ajustes, anterior y siguiente, calidad, pantalla completa), y debajo el título, los botones de visto y lista, lo siguiente, la sinopsis y el reparto.';
 }

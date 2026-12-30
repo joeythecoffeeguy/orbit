@@ -1205,6 +1205,109 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('docked on a page, the video carries its own buttons',
+      (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final service = _service();
+    final player = _FakeMedia3Player();
+    var back = 0;
+    var next = 0;
+    var full = 0;
+    await tester.pumpWidget(
+      _app(
+        Scaffold(
+          backgroundColor: Colors.black,
+          body: Column(
+            children: [
+              SizedBox(
+                height: 225,
+                child: MediaView(
+                  nodeId: 'node-1',
+                  name: 'clip.mp4',
+                  media3PlayerFactory: () => player,
+                  docked: true,
+                  onBack: () => back++,
+                  onNext: () => next++,
+                  onFullscreen: () => full++,
+                ),
+              ),
+              const Expanded(child: SizedBox()),
+            ],
+          ),
+        ),
+        service,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final box = tester.getRect(find.byType(MediaView));
+    expect(box.height, 225);
+    for (final key in const [
+      'media-back',
+      'media-tracks',
+      'media-sleep',
+      'media-more',
+      'media-previous',
+      'media-play',
+      'media-next',
+      'media-time',
+      'media-fullscreen-button',
+      'media-seek',
+    ]) {
+      final rect = tester.getRect(find.byKey(ValueKey(key)));
+      expect(rect.top, greaterThanOrEqualTo(box.top - 0.5), reason: key);
+      expect(rect.left, greaterThanOrEqualTo(-0.5), reason: key);
+      expect(rect.right, lessThanOrEqualTo(400.5), reason: key);
+    }
+    // No lock or mute on the small picture; the bar reaches both edges.
+    expect(find.byKey(const ValueKey('media-lock-button')), findsNothing);
+    expect(find.byKey(const ValueKey('media-mute')), findsNothing);
+    final seek = tester.getRect(find.byKey(const ValueKey('media-seek')));
+    expect(seek.left, 0);
+    expect(seek.right, 400);
+    // Top row above play, play above the time.
+    final play = tester.getRect(find.byKey(const ValueKey('media-play')));
+    expect(
+      tester.getRect(find.byKey(const ValueKey('media-back'))).bottom,
+      lessThanOrEqualTo(play.top),
+    );
+    expect(
+      tester.getRect(find.byKey(const ValueKey('media-time'))).top,
+      greaterThanOrEqualTo(play.bottom - 1),
+    );
+    // Previous has nowhere to go, so it does nothing.
+    await tester.tap(find.byKey(const ValueKey('media-previous')));
+    await tester.tap(find.byKey(const ValueKey('media-next')));
+    await tester.tap(find.byKey(const ValueKey('media-fullscreen-button')));
+    await tester.tap(find.byKey(const ValueKey('media-back')));
+    expect([back, next, full], [1, 1, 1]);
+    await tester.tap(find.byKey(const ValueKey('media-sleep')));
+    await tester.pump();
+    expect(find.text('Sleep timer: 15 min'), findsOneWidget);
+    for (var i = 0; i < 5; i++) {
+      await tester.tap(find.byKey(const ValueKey('media-sleep')));
+      await tester.pump();
+    }
+    expect(find.text('Sleep timer: Off'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    // Settings open under the picture and leave it clear.
+    await _openMore(tester);
+    final sheet =
+        tester.getRect(find.byKey(const ValueKey('media-more-sheet')));
+    expect(sheet.top, greaterThanOrEqualTo(box.bottom));
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  test('picture sizes get their usual names', () {
+    expect(MediaViewQuality.label(const Size(3840, 1600)), '4K');
+    expect(MediaViewQuality.label(const Size(1920, 800)), 'FHD');
+    expect(MediaViewQuality.label(const Size(1080, 1920)), 'FHD');
+    expect(MediaViewQuality.label(const Size(1280, 720)), 'HD');
+    expect(MediaViewQuality.label(const Size(640, 360)), 'SD');
+    expect(MediaViewQuality.label(Size.zero), isNull);
+  });
+
   testWidgets('video controls survive 200 percent text', (tester) async {
     _useView(tester, textScale: 2.0);
     final service = _service();

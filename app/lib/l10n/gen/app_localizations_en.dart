@@ -4043,4 +4043,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mediaEqualizer => 'Equalizer';
+
+  @override
+  String get mediaAbout => 'About';
+
+  @override
+  String get changes064 => 'The player page looks new: the video sits at the top with its buttons on the picture (back, subtitles, sleep timer, settings, previous and next, quality, fullscreen), and the title, watched and watchlist buttons, what\'s next, the story and the cast sit underneath.';
 }

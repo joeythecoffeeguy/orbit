@@ -7494,6 +7494,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Equalizer'**
   String get mediaEqualizer;
+
+  /// No description provided for @mediaAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get mediaAbout;
+
+  /// No description provided for @changes064.
+  ///
+  /// In en, this message translates to:
+  /// **'The player page looks new: the video sits at the top with its buttons on the picture (back, subtitles, sleep timer, settings, previous and next, quality, fullscreen), and the title, watched and watchlist buttons, what\'s next, the story and the cast sit underneath.'**
+  String get changes064;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
