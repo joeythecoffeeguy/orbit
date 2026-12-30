@@ -415,6 +415,12 @@ class OrbitMedia3Bridge(
             val audioLanguage = languageArg(call, "audioLanguage") ?: "en"
             val textLanguage = languageArg(call, "subtitleLanguage")
             val renderers = DelayedRenderersFactory(appContext, subtitleDelayUs, audioDelayUs)
+            // Sound the phone cannot decode itself is decoded in software, so
+            // the wanted language is not skipped for one the phone can play.
+            renderers.setExtensionRendererMode(
+                DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON,
+            )
+            renderers.setEnableDecoderFallback(true)
             val exo = ExoPlayer.Builder(appContext, renderers)
                 .setMediaSourceFactory(orbitStreamMediaSourceFactory())
                 .setLoadControl(orbitStreamLoadControl(buffer))
@@ -900,6 +906,7 @@ class OrbitMedia3Bridge(
                         "label" to format.label,
                         "codec" to (format.sampleMimeType ?: format.codecs ?: ""),
                         "selected" to selected,
+                        "supported" to group.isTrackSupported(trackIndex),
                     )
                     target.add(entry)
                     if (selected) {

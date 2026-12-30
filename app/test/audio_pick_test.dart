@@ -2,12 +2,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit/viewer/media_tracks.dart';
 
 MediaTrack _track(int index,
-        {String? language, String? label, bool on = false}) =>
+        {String? language,
+        String? label,
+        bool on = false,
+        bool plays = true}) =>
     MediaTrack(
       index: index,
       groupIndex: index,
       trackIndex: 0,
       selected: on,
+      supported: plays,
       language: language,
       label: label,
     );
@@ -63,6 +67,14 @@ void main() {
       pickAudioTrack(tracks, 'en', 'Film.Hindi.Tamil.English.mkv'),
       isNull,
     );
+    expect(pickAudioTrack(tracks, 'en', 'Film.mkv'), isNull);
+  });
+
+  test('a track the phone cannot play is not switched to', () {
+    final tracks = [
+      _track(0, language: 'fr', on: true),
+      _track(1, language: 'en', plays: false),
+    ];
     expect(pickAudioTrack(tracks, 'en', 'Film.mkv'), isNull);
   });
 

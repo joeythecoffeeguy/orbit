@@ -108,6 +108,8 @@ configurations.all {
 dependencies {
     implementation "androidx.core:core:1.13.1"
     implementation "androidx.media3:media3-exoplayer:1.8.1"
+    // Software sound decoders (AC-3, E-AC-3, DTS, TrueHD) for phones without them. GPL-3.
+    implementation "org.jellyfin.media3:media3-ffmpeg-decoder:1.8.0+1"
     // Live TV streams are HLS.
     implementation "androidx.media3:media3-exoplayer-hls:1.8.1"
     implementation "androidx.media3:media3-session:1.8.1"

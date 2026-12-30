@@ -1953,7 +1953,9 @@ void main() {
       _videoApp(service, player, externalSubtitles: subtitles),
     );
     await tester.pumpAndSettle();
-    await tester.pump(const Duration(seconds: 2));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
     await tester.pumpAndSettle();
     expect(subtitles.lists, 1);
     expect(find.text('English subtitles added'), findsOneWidget);

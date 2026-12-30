@@ -393,9 +393,17 @@ class _MediaViewState extends ConsumerState<MediaView>
 
   /// Puts the sound in the person's language when the file starts on
   /// another one, then sees to subtitles.
-  Future<void> _autoTracks(PlayerOptions options) async {
+  Future<void> _autoTracks(PlayerOptions options, [int tries = 0]) async {
     final player = _player;
     if (!mounted || player == null || _stage != _MediaStage.ready) return;
+    if (player.state.audioTracks.isEmpty && tries < 3) {
+      // A slow source has not said what is in the file yet.
+      _autoSubtitleTimer = Timer(
+        const Duration(seconds: 1),
+        () => unawaited(_autoTracks(options, tries + 1)),
+      );
+      return;
+    }
     var fixed = false;
     final better = pickAudioTrack(
       player.state.audioTracks,

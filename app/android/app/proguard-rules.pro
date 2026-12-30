@@ -23,3 +23,6 @@
 -dontwarn org.ietf.jgss.**
 -dontwarn org.slf4j.**
 -dontwarn javax.naming.**
+
+# Found by name when the player looks for software decoders.
+-keep class androidx.media3.decoder.ffmpeg.** { *; }

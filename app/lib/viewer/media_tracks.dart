@@ -129,6 +129,7 @@ MediaTrack? pickAudioTrack(
   String? spoken(MediaTrack track) =>
       languageName(track.language) ?? _languageInTitle(track.label);
   bool extra(MediaTrack track) =>
+      !track.supported ||
       (track.label ?? '').toLowerCase().contains('commentary');
   final playing = tracks.where((track) => track.selected).firstOrNull;
   if (playing != null && spoken(playing) == target && !extra(playing)) {
@@ -143,7 +144,7 @@ MediaTrack? pickAudioTrack(
   final listed = languagesInName(fileName);
   final at = listed.indexOf(target);
   if (listed.length != tracks.length || at < 0) return null;
-  return tracks[at].selected ? null : tracks[at];
+  return tracks[at].selected || !tracks[at].supported ? null : tracks[at];
 }
 
 /// Metadata for one embedded audio or subtitle track.
@@ -153,6 +154,7 @@ class MediaTrack {
     required this.groupIndex,
     required this.trackIndex,
     required this.selected,
+    this.supported = true,
     this.language,
     this.label,
     this.codec,
@@ -171,6 +173,9 @@ class MediaTrack {
   final String? label;
   final String? codec;
   final bool selected;
+
+  /// Whether this phone can play the track at all.
+  final bool supported;
 
   /// The language first, then whatever the uploader's title adds to it.
   String get displayName {
@@ -201,6 +206,7 @@ class MediaTrack {
       label: _readString(map['label']),
       codec: _readString(map['codec']),
       selected: map['selected'] == true,
+      supported: map['supported'] != false,
     );
   }
 }
