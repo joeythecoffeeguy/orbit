@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
@@ -245,6 +246,7 @@ class MediaLibrary extends ChangeNotifier {
     }
     final kinds = {for (final c in channels) c.chatId: c.kind};
     final searched = <String, TitleInfo?>{};
+    final sameNames = <String, List<TitleInfo>>{};
     try {
       for (var index = 0; index < items.length; index++) {
         final item = items[index];
@@ -267,14 +269,39 @@ class MediaLibrary extends ChangeNotifier {
             exact: exact,
           );
         }
-        final title = searched[query];
-        if (title == null) continue;
+        var title = searched[query];
+        var seconds = item.durationSeconds;
+        if (title != null && kind == MediaKind.movie && parsed.year == null) {
+          // Two movies can share a name; how long the file plays tells
+          // them apart.
+          final twins =
+              sameNames[parsed.title] ??= await client.sameName(parsed.title);
+          if (twins.length > 1) {
+            final Object lengths = source;
+            if (seconds <= 0 && lengths is MediaLengthSource) {
+              seconds = await lengths.videoSeconds(item);
+            }
+            final pick = await _byRuntime(client, twins, seconds);
+            if (pick.known) title = pick.title;
+          }
+        }
+        if (title == null) {
+          // Left for review, with its length kept for the next look.
+          final at = items.indexWhere((i) => i.id == item.id);
+          if (at >= 0 && seconds > 0 && items[at].durationSeconds <= 0) {
+            items[at] = items[at].withDuration(seconds);
+          }
+          continue;
+        }
         // The library can change while TMDB answers: a channel may be
         // removed, or the file matched by hand.
         final at = items.indexWhere((i) => i.id == item.id);
         if (at < 0 || items[at].titleKey != null) continue;
         titles[title.key] = title;
-        items[at] = item.matched(
+        items[at] = (seconds > 0 && item.durationSeconds <= 0
+                ? item.withDuration(seconds)
+                : item)
+            .matched(
           title.key,
           season: parsed.season,
           episode: parsed.episode,
@@ -299,6 +326,74 @@ class MediaLibrary extends ChangeNotifier {
     } on TmdbException catch (error) {
       problem = error.badToken ? MediaProblem.badToken : MediaProblem.offline;
     }
+  }
+
+  final _runtimes = <String, int?>{};
+
+  /// Which of [twins], movies with one name, plays as long as the file.
+  /// `known` is false when the lengths cannot settle it; a null title with
+  /// `known` means none of them fits and the file is left for review.
+  Future<({bool known, TitleInfo? title})> _byRuntime(
+    TmdbClient client,
+    List<TitleInfo> twins,
+    int seconds,
+  ) async {
+    if (seconds <= 0) return (known: false, title: null);
+    final minutes = seconds / 60;
+    // Listed runtimes are rounded and cuts differ by a few minutes.
+    final slack = max(5.0, minutes * 0.06);
+    TitleInfo? best;
+    var bestGap = double.infinity;
+    for (final twin in twins) {
+      if (!_runtimes.containsKey(twin.key)) {
+        _runtimes[twin.key] =
+            (await client.details(twin.kind, twin.tmdbId)).runtimeMinutes;
+      }
+      final runtime = _runtimes[twin.key];
+      // A movie with no listed length could be the one: nothing is sure.
+      if (runtime == null || runtime <= 0) return (known: false, title: null);
+      final gap = (runtime - minutes).abs();
+      if (gap < bestGap) {
+        bestGap = gap;
+        best = twin;
+      }
+    }
+    return (known: true, title: bestGap <= slack ? best : null);
+  }
+
+  /// Keeps how long [item] plays once the player knows, and files a movie
+  /// under its namesake when the length shows the first guess was wrong.
+  Future<void> learnDuration(MediaItem item, int seconds) async {
+    final at = items.indexWhere((i) => i.id == item.id);
+    if (at < 0 || seconds <= 0 || items[at].durationSeconds > 0) return;
+    items[at] = items[at].withDuration(seconds);
+    final current = titles[items[at].titleKey];
+    final client = tmdb;
+    try {
+      if (client != null &&
+          current != null &&
+          current.kind == MediaKind.movie &&
+          parseMedia(item.fileName, item.caption).year == null) {
+        final twins = await client.sameName(current.name);
+        if (twins.length > 1 && twins.any((t) => t.key == current.key)) {
+          final pick = await _byRuntime(client, twins, seconds);
+          final better = pick.title;
+          final now = items.indexWhere((i) => i.id == item.id);
+          if (pick.known &&
+              better != null &&
+              better.key != current.key &&
+              now >= 0 &&
+              items[now].titleKey == current.key) {
+            titles[better.key] = better;
+            items[now] = items[now].matched(better.key);
+          }
+        }
+      }
+    } on Object {
+      // The length is still kept; the match waits for the next sync.
+    }
+    await _save();
+    _notify();
   }
 
   /// Titles to choose from when matching by hand. Null without a TMDB key.

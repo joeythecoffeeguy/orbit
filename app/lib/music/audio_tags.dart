@@ -365,6 +365,33 @@ Future<({int start, int end})?> _box(
   return null;
 }
 
+/// How long an MP4, M4V or MOV file plays, in seconds, read from its
+/// header alone. Zero when the file is another kind or does not say.
+Future<int> readMp4Seconds(RangeRead read, int size) async {
+  final file = _File(read, size);
+  try {
+    final head = await file.bytes(0, 12);
+    if (head.length < 12 || latin1.decode(head.sublist(4, 8)) != 'ftyp') {
+      return 0;
+    }
+    final moov = await _box(file, 0, size, 'moov');
+    if (moov == null) return 0;
+    final mvhd = await _box(file, moov.start, moov.end, 'mvhd');
+    if (mvhd == null) return 0;
+    final body = await file.bytes(mvhd.start, 32);
+    if (body.length < 20) return 0;
+    // Version 1 keeps its times in eight bytes, version 0 in four.
+    final long = body[0] == 1;
+    if (long && body.length < 32) return 0;
+    final scale = _be(body, long ? 20 : 12, 4);
+    final length = _be(body, long ? 24 : 16, long ? 8 : 4);
+    if (scale <= 0 || length <= 0) return 0;
+    return length ~/ scale;
+  } on Object {
+    return 0;
+  }
+}
+
 Future<AudioTags?> _mp4(_File file) async {
   final moov = await _box(file, 0, file.size, 'moov');
   if (moov == null) return null;

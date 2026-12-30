@@ -88,6 +88,16 @@ class TmdbClient {
     return exact ? null : results.first;
   }
 
+  /// The movies that carry exactly the name [title], best known first.
+  Future<List<TitleInfo>> sameName(String title) async {
+    String plain(String s) =>
+        s.toLowerCase().replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '');
+    return [
+      for (final result in await find(MediaKind.movie, title))
+        if (plain(result.name) == plain(title)) result,
+    ].take(5).toList();
+  }
+
   /// Cast, trailers, runtime, genres and the IMDb id of one title.
   Future<TitleDetails> details(MediaKind kind, int id) async =>
       TitleDetails.parse(

@@ -1480,6 +1480,27 @@ class MediaStorage extends ChangeNotifier {
   Future<MediaStreamHandle> open(int chat, int number, String name) async =>
       serveRange(await _file(chat, number, name));
 
+  /// How long a video plays, from its header. Zero when it does not say.
+  Future<int> videoSeconds(MediaItem item) async {
+    try {
+      final file = await _file(item.chatId, item.messageId, item.fileName);
+      return await readMp4Seconds(
+        (start, length) async {
+          final bytes = BytesBuilder(copy: false);
+          final end = min(start + length, file.length);
+          if (start >= end) return Uint8List(0);
+          await for (final chunk in file.read(start, end)) {
+            bytes.add(chunk);
+          }
+          return bytes.takeBytes();
+        },
+        file.length,
+      );
+    } on Object {
+      return 0;
+    }
+  }
+
   Future<AudioTags?> readTags(Track track) async {
     final file = await _file(track.chatId, track.messageId, track.fileName);
     return readAudioTags(
@@ -1498,7 +1519,8 @@ class MediaStorage extends ChangeNotifier {
 }
 
 /// Telegram's channels and the connected storages, as one source.
-class CombinedSource implements MediaChannelSource, MusicSource {
+class CombinedSource
+    implements MediaChannelSource, MusicSource, MediaLengthSource {
   CombinedSource(this.telegram, this.storage);
 
   final MediaChannelSource telegram;
@@ -1522,6 +1544,10 @@ class CombinedSource implements MediaChannelSource, MusicSource {
       isStorageChat(item.chatId)
           ? storage.open(item.chatId, item.messageId, item.fileName)
           : telegram.openStream(item);
+
+  @override
+  Future<int> videoSeconds(MediaItem item) async =>
+      isStorageChat(item.chatId) ? storage.videoSeconds(item) : 0;
 
   @override
   Future<List<Track>> fetchTracks(int chatId, {String? username}) =>

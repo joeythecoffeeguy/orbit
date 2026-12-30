@@ -160,11 +160,17 @@ class _MediaPlayerScreenState extends ConsumerState<MediaPlayerScreen> {
     }
   }
 
+  var _lengthKept = false;
+
   void _onProgress(Duration position, Duration duration, bool completed) {
     final item = _item;
     if (item == null || duration <= Duration.zero || !mounted) return;
     _shareProgress(item, position);
     final library = ref.read(mediaLibraryProvider);
+    if (!_lengthKept && item.durationSeconds <= 0 && duration.inSeconds > 60) {
+      _lengthKept = true;
+      unawaited(library.learnDuration(item, duration.inSeconds));
+    }
     if (!_marked &&
         (completed ||
             position.inMilliseconds >= duration.inMilliseconds * watchedAt)) {

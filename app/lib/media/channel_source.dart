@@ -35,6 +35,12 @@ abstract class MediaChannelSource {
   Future<MediaStreamHandle> openStream(MediaItem item);
 }
 
+/// A source that can say how long a video plays without playing it.
+abstract class MediaLengthSource {
+  /// Seconds of [item], or zero when the file does not say.
+  Future<int> videoSeconds(MediaItem item);
+}
+
 /// Reads songs out of the same channels and groups.
 abstract class MusicSource {
   /// Songs in [chatId], newest first and without album details.

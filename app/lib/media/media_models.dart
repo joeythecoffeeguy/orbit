@@ -66,6 +66,19 @@ class MediaItem {
   /// Stable id, also used for the saved playback position.
   String get id => 'media:$chatId:$messageId';
 
+  MediaItem withDuration(int seconds) => MediaItem(
+        chatId: chatId,
+        messageId: messageId,
+        fileName: fileName,
+        caption: caption,
+        size: size,
+        durationSeconds: seconds,
+        date: date,
+        titleKey: titleKey,
+        season: season,
+        episode: episode,
+      );
+
   MediaItem matched(String? key, {int? season, int? episode}) => MediaItem(
         chatId: chatId,
         messageId: messageId,
