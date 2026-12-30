@@ -315,6 +315,18 @@ class _FakeMedia3Player extends OrbitMedia3Player {
   }
 
   bool? skipSilence;
+  bool? stable;
+  int frames = 0;
+
+  @override
+  Future<void> setStableVolume(bool on) async => stable = on;
+
+  @override
+  Future<bool> saveFrame() async {
+    frames++;
+    return true;
+  }
+
   int? boost;
   int? equalizer;
 
@@ -863,6 +875,8 @@ void main() {
     await _tapMoreAction(tester, 'media-fullscreen');
     await _openMore(tester);
     expect(find.byTooltip('Exit fullscreen'), findsOneWidget);
+    await tester.ensureVisible(find.byTooltip('Exit fullscreen'));
+    await tester.pump();
     await tester.tap(find.byTooltip('Exit fullscreen'));
     await tester.pumpAndSettle();
     await _openMore(tester);
@@ -1184,6 +1198,23 @@ void main() {
     await tester.tapAt(const Offset(200, 20));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.byKey(const ValueKey('media-set-stable')));
+    await tester.pump();
+    expect(player.stable, isTrue);
+    await tester.tap(find.byKey(const ValueKey('media-set-stable')));
+    await tester.pump();
+    expect(player.stable, isFalse);
+    await tester.tap(find.byKey(const ValueKey('media-set-ambient')));
+    await tester.tap(find.byKey(const ValueKey('media-set-stats')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('media-ambient')), findsOneWidget);
+    expect(find.byKey(const ValueKey('media-stats')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('media-set-ambient')));
+    await tester.tap(find.byKey(const ValueKey('media-set-stats')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('media-ambient')), findsNothing);
+    expect(find.byKey(const ValueKey('media-stats')), findsNothing);
+
     // Put back what stays for the next video.
     await tester.tap(find.byKey(const ValueKey('media-set-loop')));
     await tester.tap(find.byKey(const ValueKey('media-set-silence')));
@@ -1202,6 +1233,10 @@ void main() {
     expect(player.boost, 0);
     expect(player.skipSilence, isFalse);
     expect(player.equalizer, -1);
+    await tester.tap(find.byKey(const ValueKey('media-set-frame')));
+    await tester.pumpAndSettle();
+    expect(player.frames, 1);
+    expect(find.text('Saved to Pictures'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

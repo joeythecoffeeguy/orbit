@@ -4049,4 +4049,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get changes064 => 'The player page looks new: the video sits at the top with its buttons on the picture (back, subtitles, sleep timer, settings, previous and next, quality, fullscreen), and the title, watched and watchlist buttons, what\'s next, the story and the cast sit underneath.';
+
+  @override
+  String get mediaSaveFrame => 'Save this frame';
+
+  @override
+  String get mediaFrameSaved => 'Saved to Pictures';
+
+  @override
+  String get mediaFrameFailed => 'Could not save this frame';
+
+  @override
+  String get mediaStableVolume => 'Stable volume';
+
+  @override
+  String get mediaAmbient => 'Ambient glow';
+
+  @override
+  String get mediaStats => 'Stats';
+
+  @override
+  String get changes065 => 'Live TV and add-on streams now use the new player. Player settings gain Save this frame, Stable volume, Ambient glow and Stats; tap the time to see what is left.';
 }

@@ -60,6 +60,8 @@ class _AddonPlayerScreenState extends ConsumerState<AddonPlayerScreen> {
           name: widget.name,
           video: true,
           openStream: widget.open,
+          onBack: () => Navigator.of(context).maybePop(),
+          title: widget.name,
           onProgress: (position, duration, completed) {
             final key = widget.watchKey;
             if (key == null || _marked || duration <= Duration.zero) return;

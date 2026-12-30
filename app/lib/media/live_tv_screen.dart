@@ -846,6 +846,12 @@ class _LivePlayerScreenState extends ConsumerState<LivePlayerScreen> {
               name: widget.name,
               video: true,
               playbackStore: _NoResume(ref.watch(databaseProvider)),
+              onBack: () => Navigator.of(context).maybePop(),
+              title: widget.name,
+              subtitle: total > 1 ? l10n.liveStreamOf(_index + 1, total) : null,
+              onPrevious:
+                  total > 1 ? () => _go((_index - 1 + total) % total) : null,
+              onNext: total > 1 ? () => _go((_index + 1) % total) : null,
               openStream: () => ref.read(liveProxyProvider).open(stream),
               onControlsVisibilityChanged: (visible) {
                 if (mounted && visible != _controls) {
@@ -862,7 +868,7 @@ class _LivePlayerScreenState extends ConsumerState<LivePlayerScreen> {
               child: Align(
                 alignment: Alignment.topCenter,
                 child: Padding(
-                  padding: const EdgeInsets.only(top: 56),
+                  padding: const EdgeInsets.only(top: 64),
                   child: FilledButton.tonalIcon(
                     key: const ValueKey('live-next-stream'),
                     onPressed: () => _go((_index + 1) % total),

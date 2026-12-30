@@ -4049,4 +4049,25 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get changes064 => 'La página del reproductor es nueva: el vídeo queda arriba con sus botones sobre la imagen (atrás, subtítulos, temporizador, ajustes, anterior y siguiente, calidad, pantalla completa), y debajo el título, los botones de visto y lista, lo siguiente, la sinopsis y el reparto.';
+
+  @override
+  String get mediaSaveFrame => 'Guardar este fotograma';
+
+  @override
+  String get mediaFrameSaved => 'Guardado en Imágenes';
+
+  @override
+  String get mediaFrameFailed => 'No se pudo guardar el fotograma';
+
+  @override
+  String get mediaStableVolume => 'Volumen estable';
+
+  @override
+  String get mediaAmbient => 'Brillo ambiental';
+
+  @override
+  String get mediaStats => 'Estadísticas';
+
+  @override
+  String get changes065 => 'La TV en directo y los streams de complementos usan ahora el nuevo reproductor. Los ajustes ganan Guardar este fotograma, Volumen estable, Brillo ambiental y Estadísticas; toca el tiempo para ver lo que queda.';
 }

@@ -4049,4 +4049,25 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get changes064 => 'प्लेयर पेज नया है: वीडियो ऊपर रहता है और उसके बटन तस्वीर पर (वापस, सबटाइटल, स्लीप टाइमर, सेटिंग्स, पिछला और अगला, क्वालिटी, फ़ुलस्क्रीन), और नीचे शीर्षक, देखा और वॉचलिस्ट बटन, आगे क्या है, कहानी और कलाकार।';
+
+  @override
+  String get mediaSaveFrame => 'यह फ़्रेम सहेजें';
+
+  @override
+  String get mediaFrameSaved => 'Pictures में सहेजा गया';
+
+  @override
+  String get mediaFrameFailed => 'यह फ़्रेम सहेजा नहीं जा सका';
+
+  @override
+  String get mediaStableVolume => 'स्थिर आवाज़';
+
+  @override
+  String get mediaAmbient => 'एम्बिएंट चमक';
+
+  @override
+  String get mediaStats => 'आँकड़े';
+
+  @override
+  String get changes065 => 'लाइव टीवी और ऐड-ऑन स्ट्रीम अब नया प्लेयर इस्तेमाल करते हैं। सेटिंग्स में फ़्रेम सहेजना, स्थिर आवाज़, एम्बिएंट चमक और आँकड़े जुड़े; बचा समय देखने के लिए समय पर टैप करें।';
 }

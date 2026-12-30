@@ -7506,6 +7506,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The player page looks new: the video sits at the top with its buttons on the picture (back, subtitles, sleep timer, settings, previous and next, quality, fullscreen), and the title, watched and watchlist buttons, what\'s next, the story and the cast sit underneath.'**
   String get changes064;
+
+  /// No description provided for @mediaSaveFrame.
+  ///
+  /// In en, this message translates to:
+  /// **'Save this frame'**
+  String get mediaSaveFrame;
+
+  /// No description provided for @mediaFrameSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to Pictures'**
+  String get mediaFrameSaved;
+
+  /// No description provided for @mediaFrameFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save this frame'**
+  String get mediaFrameFailed;
+
+  /// No description provided for @mediaStableVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Stable volume'**
+  String get mediaStableVolume;
+
+  /// No description provided for @mediaAmbient.
+  ///
+  /// In en, this message translates to:
+  /// **'Ambient glow'**
+  String get mediaAmbient;
+
+  /// No description provided for @mediaStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Stats'**
+  String get mediaStats;
+
+  /// No description provided for @changes065.
+  ///
+  /// In en, this message translates to:
+  /// **'Live TV and add-on streams now use the new player. Player settings gain Save this frame, Stable volume, Ambient glow and Stats; tap the time to see what is left.'**
+  String get changes065;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

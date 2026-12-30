@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -1701,6 +1702,10 @@ class _MediaViewState extends ConsumerState<MediaView>
   static int _boostDb = 0;
   static int _eqPreset = -1;
   static String? _eqName;
+  static bool _stable = false;
+  static bool _ambient = false;
+  static bool _stats = false;
+  static bool _remaining = false;
 
   int _sleepMinutes = 0;
   Timer? _sleepTimer;
@@ -1709,6 +1714,7 @@ class _MediaViewState extends ConsumerState<MediaView>
     if (_skipSilence) unawaited(player.setSkipSilence(true));
     if (_boostDb > 0) unawaited(player.setBoost(_boostDb));
     if (_eqPreset >= 0) unawaited(player.setEqualizer(_eqPreset));
+    if (_stable) unawaited(player.setStableVolume(true));
   }
 
   void _setSleep(int minutes) {
@@ -1724,6 +1730,69 @@ class _MediaViewState extends ConsumerState<MediaView>
         SnackBar(content: Text(context.l10n.mediaSleepDone)),
       );
     });
+  }
+
+  Future<void> _saveFrame() async {
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final saved = await _player?.saveFrame() ?? false;
+    messenger?.showSnackBar(
+      SnackBar(
+        content: Text(saved ? l10n.mediaFrameSaved : l10n.mediaFrameFailed),
+      ),
+    );
+  }
+
+  /// Facts about what is playing, in the corner of the picture.
+  Widget _statsOverlay() {
+    return Positioned(
+      left: 12,
+      top: 52,
+      child: IgnorePointer(
+        child: SafeArea(
+          child: Container(
+            key: const ValueKey('media-stats'),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: _onVideoPanel,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: ValueListenableBuilder<OrbitPlayerState>(
+              valueListenable: _playerState,
+              builder: (context, state, _) => ValueListenableBuilder<Size>(
+                valueListenable: _videoDimensions,
+                builder: (context, size, _) {
+                  final ahead = state.buffered - state.position;
+                  final quality = MediaViewQuality.label(size);
+                  final lines = [
+                    '${size.width.round()} × ${size.height.round()}'
+                        '${quality == null ? '' : ' · $quality'}',
+                    '${formatPlaybackSpeed(_speed)} · '
+                        '${ahead.isNegative ? 0 : ahead.inSeconds} s buffered',
+                    widget.name,
+                  ];
+                  return ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 240),
+                    child: Text(
+                      lines.join('\n'),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: orbitTabularStyle(
+                        const TextStyle(
+                          color: OrbitViewerColors.text,
+                          fontSize: 11,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _showSpeedSheet() async {
@@ -2097,6 +2166,17 @@ class _MediaViewState extends ConsumerState<MediaView>
                     _setSleep(steps[(at + 1) % steps.length]);
                   }),
                 ),
+                if (_isVideo)
+                  _settingRow(
+                    id: 'media-set-frame',
+                    glyph: OrbitGlyph.image,
+                    label: l10n.mediaSaveFrame,
+                    value: '',
+                    onTap: () {
+                      close();
+                      unawaited(_saveFrame());
+                    },
+                  ),
                 _settingHeader(l10n.mediaSectionSound),
                 if (_isVideo)
                   _settingRow(
@@ -2140,7 +2220,39 @@ class _MediaViewState extends ConsumerState<MediaView>
                     _showEqualizerSheet().then((_) => refresh(() {})),
                   ),
                 ),
+                _settingRow(
+                  id: 'media-set-stable',
+                  glyph: OrbitGlyph.balance,
+                  label: l10n.mediaStableVolume,
+                  on: _stable,
+                  onTap: () => refresh(() {
+                    _stable = !_stable;
+                    unawaited(player?.setStableVolume(_stable));
+                  }),
+                ),
                 _settingHeader(l10n.mediaSectionDisplay),
+                if (_isVideo)
+                  _settingRow(
+                    id: 'media-set-ambient',
+                    glyph: OrbitGlyph.contrast,
+                    label: l10n.mediaAmbient,
+                    on: _ambient,
+                    onTap: () {
+                      refresh(() => _ambient = !_ambient);
+                      setState(() {});
+                    },
+                  ),
+                if (_isVideo)
+                  _settingRow(
+                    id: 'media-set-stats',
+                    glyph: OrbitGlyph.details,
+                    label: l10n.mediaStats,
+                    on: _stats,
+                    onTap: () {
+                      refresh(() => _stats = !_stats);
+                      setState(() {});
+                    },
+                  ),
                 _moreActionRow(
                   rowKey: const ValueKey('media-fit'),
                   semanticsId: 'media-fit',
@@ -2902,10 +3014,40 @@ class _MediaViewState extends ConsumerState<MediaView>
             ? const SizedBox.expand()
             : ValueListenableBuilder<Size>(
                 valueListenable: _videoDimensions,
-                builder: (context, dimensions, _) => _videoSurface(
-                  textureId,
-                  dimensions,
-                ),
+                builder: (context, dimensions, _) => _ambient
+                    ? Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          // The same picture, blown up and blurred, fills
+                          // the bars around it.
+                          ClipRect(
+                            key: const ValueKey('media-ambient'),
+                            child: ImageFiltered(
+                              imageFilter: ui.ImageFilter.blur(
+                                sigmaX: 40,
+                                sigmaY: 40,
+                                tileMode: TileMode.clamp,
+                              ),
+                              child: FittedBox(
+                                fit: BoxFit.cover,
+                                clipBehavior: Clip.hardEdge,
+                                child: SizedBox(
+                                  width: dimensions.width > 0
+                                      ? dimensions.width
+                                      : 16,
+                                  height: dimensions.height > 0
+                                      ? dimensions.height
+                                      : 9,
+                                  child: Texture(textureId: textureId),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const ColoredBox(color: Color(0x73000000)),
+                          _videoSurface(textureId, dimensions),
+                        ],
+                      )
+                    : _videoSurface(textureId, dimensions),
               ),
       ),
     );
@@ -2933,6 +3075,7 @@ class _MediaViewState extends ConsumerState<MediaView>
               _gestureLayer(size),
               _bufferingOverlay(),
               _cueOverlay(),
+              if (_stats && _isVideo) _statsOverlay(),
               if (_locked) _unlockButton(context),
               if (!_locked && _controlsVisible) _controlsScrim(),
               if (!_locked && _controlsVisible)
@@ -3603,8 +3746,9 @@ class _MediaViewState extends ConsumerState<MediaView>
           key: const ValueKey('media-fullscreen-button'),
           tooltip:
               widget.docked ? l10n.mediaFullscreen : l10n.mediaExitFullscreen,
-          glyph:
-              widget.docked ? OrbitGlyph.fullscreen : OrbitGlyph.fullscreenExit,
+          glyph: (widget.onFullscreen == null ? !_fullscreen : widget.docked)
+              ? OrbitGlyph.fullscreen
+              : OrbitGlyph.fullscreenExit,
           iconSize: 18,
           size: 32,
           glass: false,
@@ -3703,40 +3847,48 @@ class _MediaViewState extends ConsumerState<MediaView>
             fontWeight: FontWeight.w500,
           ),
     );
-    return Container(
-      key: const ValueKey('media-time'),
-      height: 28,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: _onVideo,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Center(
-        widthFactor: 1,
-        child: ValueListenableBuilder<OrbitPlayerState>(
-          valueListenable: _playerState,
-          builder: (context, state, _) => ValueListenableBuilder<double?>(
-            valueListenable: _seekDraft,
-            builder: (context, draft, _) => MediaQuery.withClampedTextScaling(
-              maxScaleFactor: 1.25,
-              child: Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(
-                      text: _formatMediaTime(_seekPosition(state, draft)),
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    TextSpan(
-                      text: ' / ${_formatMediaTime(state.duration)}',
-                      style: TextStyle(
-                        color: OrbitViewerColors.text.withOpacity(0.7),
+    return GestureDetector(
+      onTap: () {
+        setState(() => _remaining = !_remaining);
+        _pokeControls();
+      },
+      child: Container(
+        key: const ValueKey('media-time'),
+        height: 28,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: _onVideo,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Center(
+          widthFactor: 1,
+          child: ValueListenableBuilder<OrbitPlayerState>(
+            valueListenable: _playerState,
+            builder: (context, state, _) => ValueListenableBuilder<double?>(
+              valueListenable: _seekDraft,
+              builder: (context, draft, _) => MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.25,
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: _remaining && state.duration > Duration.zero
+                            ? '-${_formatMediaTime(state.duration - _seekPosition(state, draft))}'
+                            : _formatMediaTime(_seekPosition(state, draft)),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
-                    ),
-                  ],
+                      TextSpan(
+                        text: ' / ${_formatMediaTime(state.duration)}',
+                        style: TextStyle(
+                          color: OrbitViewerColors.text.withOpacity(0.7),
+                        ),
+                      ),
+                    ],
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: base,
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: base,
               ),
             ),
           ),

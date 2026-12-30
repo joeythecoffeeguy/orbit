@@ -393,6 +393,8 @@ class OrbitMedia3Bridge(
             }
             "setBoost" -> result.success(setBoost(parseInt(call.argument<Any>("db")) ?: 0))
             "eqPresets" -> result.success(eqPresets())
+            "setStable" -> result.success(setStable(call.argument<Boolean>("on") == true))
+            "saveFrame" -> saveFrame(result)
             "setEq" -> result.success(setEq(parseInt(call.argument<Any>("preset")) ?: -1))
             "startBackground" -> startBackground(result)
             "stopBackground" -> {
@@ -1106,7 +1108,91 @@ class OrbitMedia3Bridge(
         }
     }
 
+    private var dynamics: android.media.audiofx.DynamicsProcessing? = null
+
+    /** Holds loud moments down and lifts the rest, so the volume stays even. */
+    private fun setStable(on: Boolean): Boolean {
+        if (android.os.Build.VERSION.SDK_INT < 28) return false
+        val exo = player ?: return false
+        return try {
+            if (!on) {
+                dynamics?.enabled = false
+                return true
+            }
+            val effect = dynamics ?: run {
+                val config = android.media.audiofx.DynamicsProcessing.Config.Builder(
+                    android.media.audiofx.DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
+                    2, false, 0, false, 0, false, 0, true,
+                ).build()
+                android.media.audiofx.DynamicsProcessing(0, exo.audioSessionId, config).also {
+                    val limiter = android.media.audiofx.DynamicsProcessing.Limiter(
+                        true, true, 0, 1f, 60f, 10f, -14f, 8f,
+                    )
+                    it.setLimiterAllChannelsTo(limiter)
+                    dynamics = it
+                }
+            }
+            effect.enabled = true
+            true
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    /** Saves the picture on screen now to the phone's Pictures folder. */
+    private fun saveFrame(result: MethodChannel.Result) {
+        val exo = player
+        val url = currentUrl
+        if (exo == null || url == null || android.os.Build.VERSION.SDK_INT < 29) {
+            result.success(false)
+            return
+        }
+        val atUs = exo.currentPosition * 1000L
+        Thread {
+            var saved = false
+            val retriever = android.media.MediaMetadataRetriever()
+            try {
+                retriever.setDataSource(url, HashMap<String, String>())
+                val frame = retriever.getFrameAtTime(
+                    atUs,
+                    android.media.MediaMetadataRetriever.OPTION_CLOSEST,
+                )
+                if (frame != null) {
+                    val values = android.content.ContentValues().apply {
+                        put(
+                            android.provider.MediaStore.Images.Media.DISPLAY_NAME,
+                            "Orbit-" + System.currentTimeMillis() + ".jpg",
+                        )
+                        put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                        put(
+                            android.provider.MediaStore.Images.Media.RELATIVE_PATH,
+                            android.os.Environment.DIRECTORY_PICTURES + "/Orbit",
+                        )
+                    }
+                    val resolver = appContext.contentResolver
+                    val target = resolver.insert(
+                        android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                        values,
+                    )
+                    if (target != null) {
+                        resolver.openOutputStream(target)?.use {
+                            saved = frame.compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, it)
+                        }
+                    }
+                    frame.recycle()
+                }
+            } catch (_: Throwable) {
+                saved = false
+            } finally {
+                try { retriever.release() } catch (_: Throwable) {}
+            }
+            mainHandler.post { result.success(saved) }
+        }.start()
+    }
+
     private fun dropAudioEffects() {
+        try { dynamics?.release() } catch (_: Throwable) {}
+        dynamics = null
         try { loudness?.release() } catch (_: Throwable) {}
         try { equalizer?.release() } catch (_: Throwable) {}
         loudness = null

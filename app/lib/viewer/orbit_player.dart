@@ -366,6 +366,14 @@ class OrbitMedia3Player extends ChangeNotifier {
     await _invoke<bool>('setBoost', {'db': db});
   }
 
+  /// Keeps loud and quiet moments closer together.
+  Future<void> setStableVolume(bool on) async {
+    await _invoke<bool>('setStable', {'on': on});
+  }
+
+  /// Saves the picture showing now to the phone's Pictures folder.
+  Future<bool> saveFrame() async => (await _invoke<bool>('saveFrame')) ?? false;
+
   /// The sound presets this phone offers, by name.
   Future<List<String>> equalizerPresets() async {
     final found = await _invoke<List<Object?>>('eqPresets');
