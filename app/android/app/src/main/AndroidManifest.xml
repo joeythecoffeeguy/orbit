@@ -9,6 +9,7 @@
     <!-- Vault keys, metadata, and plaintext import staging never leave the
          device through Android backup or device transfer. -->
     <application
+        android:appCategory="game"
         android:enableOnBackInvokedCallback="true"
         android:label="Orbit Media"
         android:name="${applicationName}"
@@ -38,6 +39,9 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+                <!-- Shows Orbit on an Android Auto screen while the car is
+                     parked. Android Auto closes it when the car moves. -->
+                <category android:name="android.intent.category.CAR_LAUNCHER"/>
             </intent-filter>
             <!-- Brings Orbit back to the front after a storage sign-in in the browser. -->
             <intent-filter>
