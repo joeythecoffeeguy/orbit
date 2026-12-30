@@ -391,10 +391,40 @@ class _MediaViewState extends ConsumerState<MediaView>
     _externalSubtitle = null;
   }
 
+  /// Puts the sound in the person's language when the file starts on
+  /// another one, then sees to subtitles.
+  Future<void> _autoTracks(PlayerOptions options) async {
+    final player = _player;
+    if (!mounted || player == null || _stage != _MediaStage.ready) return;
+    var fixed = false;
+    final better = pickAudioTrack(
+      player.state.audioTracks,
+      options.audioLanguage,
+      widget.name,
+    );
+    if (better != null) {
+      final added = context.l10n.mediaAudioSwitched(
+        languageName(options.audioLanguage) ?? '',
+      );
+      try {
+        fixed = await player.selectAudioTrack(better);
+      } on Object {
+        // The sound stays as the file had it.
+      }
+      if (fixed && mounted) _showSnack(added);
+    }
+    if (options.autoSubtitles && widget.externalSubtitles != null) {
+      await _autoSubtitles(options, audioFixed: fixed);
+    }
+  }
+
   /// Turns subtitles on by themselves when the video needs them: a
   /// subtitle language is chosen, or the sound is in another language than
   /// the person's. The file's own are used first, then ones from outside.
-  Future<void> _autoSubtitles(PlayerOptions options) async {
+  Future<void> _autoSubtitles(
+    PlayerOptions options, {
+    bool audioFixed = false,
+  }) async {
     final player = _player;
     final provider = widget.externalSubtitles;
     if (!mounted || player == null || provider == null) return;
@@ -406,6 +436,8 @@ class _MediaViewState extends ConsumerState<MediaView>
         languageName(chosen ? options.subtitleLanguage : options.audioLanguage);
     if (target == null) return;
     if (!chosen) {
+      // The sound was just put right; nothing is left to translate.
+      if (audioFixed) return;
       final heard = state.audioTracks
           .where((track) => track.selected)
           .map((track) => languageName(track.language))
@@ -770,14 +802,12 @@ class _MediaViewState extends ConsumerState<MediaView>
       if (_isVideo) _armAutoHide();
       if (_isVideo) {
         unawaited(player.setAutoPip(options.autoPip));
-        if (options.autoSubtitles && widget.externalSubtitles != null) {
-          // The file's own tracks are known a moment after it starts.
-          _autoSubtitleTimer?.cancel();
-          _autoSubtitleTimer = Timer(
-            const Duration(milliseconds: 1500),
-            () => unawaited(_autoSubtitles(options)),
-          );
-        }
+        // The file's own tracks are known a moment after it starts.
+        _autoSubtitleTimer?.cancel();
+        _autoSubtitleTimer = Timer(
+          const Duration(milliseconds: 1500),
+          () => unawaited(_autoTracks(options)),
+        );
       }
     } on Object catch (error) {
       final stale = !mounted || attempt != _attempt;

@@ -3989,4 +3989,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get changes061 => 'चलते वीडियो से बाहर जाने पर पिक्चर-इन-पिक्चर, और सबटाइटल अपने आप मिलते हैं';
+
+  @override
+  String mediaAudioSwitched(String language) {
+    return 'ऑडियो $language में बदला गया';
+  }
 }

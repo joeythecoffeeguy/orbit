@@ -7398,6 +7398,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Picture-in-picture when you leave a playing video, and subtitles found automatically'**
   String get changes061;
+
+  /// No description provided for @mediaAudioSwitched.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio switched to {language}'**
+  String mediaAudioSwitched(String language);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

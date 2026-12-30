@@ -3989,4 +3989,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get changes061 => 'Picture-in-picture when you leave a playing video, and subtitles found automatically';
+
+  @override
+  String mediaAudioSwitched(String language) {
+    return 'Audio switched to $language';
+  }
 }

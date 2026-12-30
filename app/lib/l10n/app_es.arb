@@ -1217,5 +1217,6 @@
   "playerAutoSubtitles": "Buscar subtítulos automáticamente",
   "playerAutoSubtitlesNote": "Se buscan subtítulos cuando elegiste un idioma de subtítulos, o cuando el sonido está en otro idioma que tu idioma de audio, y el vídeo no trae los suyos.",
   "mediaSubtitlesAdded": "Subtítulos añadidos: {language}",
-  "changes061": "Imagen en imagen al salir de un vídeo en reproducción y subtítulos encontrados automáticamente"
+  "changes061": "Imagen en imagen al salir de un vídeo en reproducción y subtítulos encontrados automáticamente",
+  "mediaAudioSwitched": "Audio cambiado a {language}"
 }

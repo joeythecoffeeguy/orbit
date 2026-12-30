@@ -2020,5 +2020,7 @@
   "playerAutoSubtitlesNote": "Subtitles are looked up when you chose a subtitle language, or when the sound is in another language than your audio language, and the video has none of its own.",
   "mediaSubtitlesAdded": "{language} subtitles added",
   "@mediaSubtitlesAdded": {"placeholders": {"language": {"type": "String"}}},
-  "changes061": "Picture-in-picture when you leave a playing video, and subtitles found automatically"
+  "changes061": "Picture-in-picture when you leave a playing video, and subtitles found automatically",
+  "mediaAudioSwitched": "Audio switched to {language}",
+  "@mediaAudioSwitched": {"placeholders": {"language": {"type": "String"}}}
 }

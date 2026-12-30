@@ -3989,4 +3989,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get changes061 => 'Imagen en imagen al salir de un vídeo en reproducción y subtítulos encontrados automáticamente';
+
+  @override
+  String mediaAudioSwitched(String language) {
+    return 'Audio cambiado a $language';
+  }
 }

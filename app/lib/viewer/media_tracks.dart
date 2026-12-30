@@ -65,6 +65,87 @@ String? languageName(String? tag) {
   return null;
 }
 
+/// Short forms uploaders write in file names, safe to read there.
+const _nameHints = {
+  'eng': 'English',
+  'hin': 'Hindi',
+  'tam': 'Tamil',
+  'tel': 'Telugu',
+  'kor': 'Korean',
+  'jpn': 'Japanese',
+  'jap': 'Japanese',
+  'spa': 'Spanish',
+  'esp': 'Spanish',
+  'fre': 'French',
+  'ger': 'German',
+  'ita': 'Italian',
+  'rus': 'Russian',
+  'chi': 'Chinese',
+};
+
+List<String> _words(String text) => text
+    .toLowerCase()
+    .split(RegExp('[^a-z]+'))
+    .where((word) => word.isNotEmpty)
+    .toList();
+
+/// The language a track's title names, such as "ENG 5.1" or "Hindi DD".
+String? _languageInTitle(String? title) {
+  for (final word in _words(title ?? '')) {
+    for (final entry in _languages.entries) {
+      if (entry.key.toLowerCase() == word) return entry.key;
+      if (word.length == 3 && entry.value.contains(word)) return entry.key;
+    }
+  }
+  return null;
+}
+
+/// The languages a file name lists, in the order it lists them.
+List<String> languagesInName(String fileName) {
+  final found = <String>[];
+  for (final word in _words(fileName)) {
+    String? name = _nameHints[word];
+    if (name == null) {
+      for (final language in _languages.keys) {
+        if (language.toLowerCase() == word) name = language;
+      }
+    }
+    if (name != null && !found.contains(name)) found.add(name);
+  }
+  return found;
+}
+
+/// The audio track to switch to so the sound is in [wanted] (a code such
+/// as `en`), or null when the playing one is right or nothing better is
+/// known. Reads each track's language, then its title, and for files whose
+/// tracks say nothing, the order of languages in [fileName].
+MediaTrack? pickAudioTrack(
+  List<MediaTrack> tracks,
+  String wanted,
+  String fileName,
+) {
+  final target = languageName(wanted);
+  if (target == null || tracks.length < 2) return null;
+  String? spoken(MediaTrack track) =>
+      languageName(track.language) ?? _languageInTitle(track.label);
+  bool extra(MediaTrack track) =>
+      (track.label ?? '').toLowerCase().contains('commentary');
+  final playing = tracks.where((track) => track.selected).firstOrNull;
+  if (playing != null && spoken(playing) == target && !extra(playing)) {
+    return null;
+  }
+  for (final track in tracks) {
+    if (spoken(track) == target && !extra(track)) {
+      return track.selected ? null : track;
+    }
+  }
+  if (tracks.any((track) => spoken(track) != null)) return null;
+  final listed = languagesInName(fileName);
+  final at = listed.indexOf(target);
+  if (listed.length != tracks.length || at < 0) return null;
+  return tracks[at].selected ? null : tracks[at];
+}
+
 /// Metadata for one embedded audio or subtitle track.
 class MediaTrack {
   const MediaTrack({
