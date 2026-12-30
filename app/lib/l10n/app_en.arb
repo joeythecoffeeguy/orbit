@@ -2022,5 +2022,6 @@
   "@mediaSubtitlesAdded": {"placeholders": {"language": {"type": "String"}}},
   "changes061": "Picture-in-picture when you leave a playing video, and subtitles found automatically",
   "mediaAudioSwitched": "Audio switched to {language}",
-  "@mediaAudioSwitched": {"placeholders": {"language": {"type": "String"}}}
+  "@mediaAudioSwitched": {"placeholders": {"language": {"type": "String"}}},
+  "changes063": "New look for the video player: a round play button in the middle of the picture, the time and small round buttons just above a thicker seek bar, and a ring for volume and brightness."
 }

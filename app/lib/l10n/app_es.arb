@@ -1218,5 +1218,6 @@
   "playerAutoSubtitlesNote": "Se buscan subtítulos cuando elegiste un idioma de subtítulos, o cuando el sonido está en otro idioma que tu idioma de audio, y el vídeo no trae los suyos.",
   "mediaSubtitlesAdded": "Subtítulos añadidos: {language}",
   "changes061": "Imagen en imagen al salir de un vídeo en reproducción y subtítulos encontrados automáticamente",
-  "mediaAudioSwitched": "Audio cambiado a {language}"
+  "mediaAudioSwitched": "Audio cambiado a {language}",
+  "changes063": "Nuevo aspecto del reproductor de vídeo: un botón redondo de reproducción en el centro de la imagen, el tiempo y botones redondos pequeños justo encima de una barra de avance más gruesa, y un anillo para el volumen y el brillo."
 }

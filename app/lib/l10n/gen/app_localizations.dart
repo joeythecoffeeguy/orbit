@@ -7404,6 +7404,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Audio switched to {language}'**
   String mediaAudioSwitched(String language);
+
+  /// No description provided for @changes063.
+  ///
+  /// In en, this message translates to:
+  /// **'New look for the video player: a round play button in the middle of the picture, the time and small round buttons just above a thicker seek bar, and a ring for volume and brightness.'**
+  String get changes063;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

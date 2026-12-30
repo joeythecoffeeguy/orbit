@@ -3994,4 +3994,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String mediaAudioSwitched(String language) {
     return 'Audio switched to $language';
   }
+
+  @override
+  String get changes063 => 'New look for the video player: a round play button in the middle of the picture, the time and small round buttons just above a thicker seek bar, and a ring for volume and brightness.';
 }

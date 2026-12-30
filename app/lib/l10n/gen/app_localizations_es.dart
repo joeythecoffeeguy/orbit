@@ -3994,4 +3994,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String mediaAudioSwitched(String language) {
     return 'Audio cambiado a $language';
   }
+
+  @override
+  String get changes063 => 'Nuevo aspecto del reproductor de vídeo: un botón redondo de reproducción en el centro de la imagen, el tiempo y botones redondos pequeños justo encima de una barra de avance más gruesa, y un anillo para el volumen y el brillo.';
 }

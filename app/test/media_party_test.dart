@@ -334,6 +334,7 @@ void main() {
     expect(find.byKey(const ValueKey('settings-update')), findsOneWidget);
     await tester.tap(changes);
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('VERSION 0.58.0'), 200);
     expect(find.text('VERSION 0.58.0'), findsOneWidget);
     expect(
       find.text('Usenet playback with your own provider and indexer'),

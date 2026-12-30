@@ -1756,7 +1756,6 @@ void main() {
         tester.getRect(find.byKey(const ValueKey('media-controls-cluster')));
     expect(cluster.height, lessThanOrEqualTo(64));
     const primaryKeys = [
-      'media-play',
       'media-mute',
       'media-speed',
       'media-tracks',
@@ -1769,12 +1768,17 @@ void main() {
       final size = tester.getSize(finder);
       expect(size.height, greaterThanOrEqualTo(48), reason: key);
     }
-    final playCenter =
-        tester.getCenter(find.byKey(const ValueKey('media-play')));
-    expect(playCenter.dy, greaterThan(400));
+    expect(find.byKey(const ValueKey('media-time')), findsOneWidget);
+    // Play sits alone in the middle of the picture, on its own round disc.
+    final play = tester.getRect(find.byKey(const ValueKey('media-play')));
+    expect(play.width, greaterThanOrEqualTo(62));
+    final view = tester.getRect(find.byType(MediaView));
+    expect((play.center.dx - view.center.dx).abs(), lessThan(2));
+    expect((play.center.dy - view.center.dy).abs(), lessThan(2));
+    // The pills sit just above the seek bar.
     final seekTop =
         tester.getRect(find.byKey(const ValueKey('media-seek'))).top;
-    expect(cluster.top, greaterThan(seekTop));
+    expect(cluster.bottom, lessThanOrEqualTo(seekTop + 1));
 
     const secondaryKeys = [
       'media-fit',

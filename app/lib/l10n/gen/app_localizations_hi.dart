@@ -3994,4 +3994,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String mediaAudioSwitched(String language) {
     return 'ऑडियो $language में बदला गया';
   }
+
+  @override
+  String get changes063 => 'वीडियो प्लेयर का नया रूप: तस्वीर के बीच में गोल प्ले बटन, मोटी सीक बार के ठीक ऊपर समय और छोटे गोल बटन, और आवाज़ व चमक के लिए एक छल्ला।';
 }

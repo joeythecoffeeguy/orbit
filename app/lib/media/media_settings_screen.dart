@@ -274,6 +274,7 @@ class MediaChangesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final changes = [
+      ('0.63.0', l10n.changes063),
       ('0.61.0', l10n.changes061),
       ('0.60.0', l10n.changes060),
       ('0.59.0', l10n.changes059),
