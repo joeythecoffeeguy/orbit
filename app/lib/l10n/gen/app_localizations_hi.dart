@@ -3996,5 +3996,51 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get changes063 => 'वीडियो प्लेयर का नया रूप: तस्वीर के बीच में गोल प्ले बटन, मोटी सीक बार के ठीक ऊपर समय और छोटे गोल बटन, और आवाज़ व चमक के लिए एक छल्ला।';
+  String get changes063 => 'वीडियो प्लेयर का नया रूप: तस्वीर के बीच में गोल प्ले बटन, मोटी सीक बार के ठीक ऊपर समय और छोटे गोल बटन, और आवाज़ व चमक के लिए एक छल्ला। प्लेयर सेटिंग्स में अब स्लाइडर वाला स्पीड पेज, दोहराना, स्लीप टाइमर, चुप्पी छोड़ना, आवाज़ बढ़ाना और इक्वलाइज़र है।';
+
+  @override
+  String get mediaPlayerSettings => 'प्लेयर सेटिंग्स';
+
+  @override
+  String get mediaSectionPlayback => 'प्लेबैक';
+
+  @override
+  String get mediaSectionSound => 'आवाज़ और सबटाइटल';
+
+  @override
+  String get mediaSectionDisplay => 'डिस्प्ले';
+
+  @override
+  String get mediaSectionControls => 'कंट्रोल';
+
+  @override
+  String get mediaLoop => 'दोहराएँ';
+
+  @override
+  String get mediaSleepTimer => 'स्लीप टाइमर';
+
+  @override
+  String get mediaSettingOff => 'बंद';
+
+  @override
+  String mediaSleepMinutes(int minutes) {
+    return '$minutes मिनट';
+  }
+
+  @override
+  String get mediaSleepDone => 'स्लीप टाइमर ने वीडियो रोक दिया';
+
+  @override
+  String get mediaSkipSilence => 'चुप्पी छोड़ें';
+
+  @override
+  String get mediaVolumeBoost => 'आवाज़ बढ़ाएँ';
+
+  @override
+  String mediaBoostDb(int db) {
+    return '+$db dB';
+  }
+
+  @override
+  String get mediaEqualizer => 'इक्वलाइज़र';
 }

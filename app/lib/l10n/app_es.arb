@@ -1219,5 +1219,19 @@
   "mediaSubtitlesAdded": "Subtítulos añadidos: {language}",
   "changes061": "Imagen en imagen al salir de un vídeo en reproducción y subtítulos encontrados automáticamente",
   "mediaAudioSwitched": "Audio cambiado a {language}",
-  "changes063": "Nuevo aspecto del reproductor de vídeo: un botón redondo de reproducción en el centro de la imagen, el tiempo y botones redondos pequeños justo encima de una barra de avance más gruesa, y un anillo para el volumen y el brillo."
+  "changes063": "Nuevo aspecto del reproductor de vídeo: un botón redondo de reproducción en el centro de la imagen, el tiempo y botones redondos pequeños justo encima de una barra de avance más gruesa, y un anillo para el volumen y el brillo. Los ajustes del reproductor ahora tienen una página de velocidad con deslizador, repetición, temporizador de apagado, salto de silencios, aumento de volumen y ecualizador.",
+  "mediaPlayerSettings": "Ajustes del reproductor",
+  "mediaSectionPlayback": "Reproducción",
+  "mediaSectionSound": "Sonido y subtítulos",
+  "mediaSectionDisplay": "Pantalla",
+  "mediaSectionControls": "Controles",
+  "mediaLoop": "Repetir",
+  "mediaSleepTimer": "Temporizador de apagado",
+  "mediaSettingOff": "Desactivado",
+  "mediaSleepMinutes": "{minutes} min",
+  "mediaSleepDone": "El temporizador pausó el vídeo",
+  "mediaSkipSilence": "Saltar silencios",
+  "mediaVolumeBoost": "Aumento de volumen",
+  "mediaBoostDb": "+{db} dB",
+  "mediaEqualizer": "Ecualizador"
 }

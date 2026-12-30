@@ -667,6 +667,7 @@ class _MediaViewState extends ConsumerState<MediaView>
     _cancelHint();
     _playbackSaveTimer?.cancel();
     _playbackSaveTimer = null;
+    _sleepTimer?.cancel();
     if (_player != null) unawaited(_savePosition(force: true));
     if (_fullscreen) {
       unawaited(
@@ -810,6 +811,7 @@ class _MediaViewState extends ConsumerState<MediaView>
       if (_isVideo) _armAutoHide();
       if (_isVideo) {
         unawaited(player.setAutoPip(options.autoPip));
+        _applySound(player);
         // The file's own tracks are known a moment after it starts.
         _autoSubtitleTimer?.cancel();
         _autoSubtitleTimer = Timer(
@@ -971,7 +973,7 @@ class _MediaViewState extends ConsumerState<MediaView>
       _completed = true;
       changed = true;
       unawaited(_clearSavedPosition());
-      if (widget.loopVideo) unawaited(_restartForLoop());
+      if (widget.loopVideo || _loop) unawaited(_restartForLoop());
     } else if (!completed && _completed) {
       _completed = false;
       changed = true;
@@ -1667,6 +1669,316 @@ class _MediaViewState extends ConsumerState<MediaView>
     _pokeControls();
   }
 
+  // Kept while the app runs, so the next video sounds the same.
+  static bool _loop = false;
+  static bool _skipSilence = false;
+  static int _boostDb = 0;
+  static int _eqPreset = -1;
+  static String? _eqName;
+
+  int _sleepMinutes = 0;
+  Timer? _sleepTimer;
+
+  void _applySound(OrbitMedia3Player player) {
+    if (_skipSilence) unawaited(player.setSkipSilence(true));
+    if (_boostDb > 0) unawaited(player.setBoost(_boostDb));
+    if (_eqPreset >= 0) unawaited(player.setEqualizer(_eqPreset));
+  }
+
+  void _setSleep(int minutes) {
+    _sleepTimer?.cancel();
+    _sleepTimer = null;
+    _sleepMinutes = minutes;
+    if (minutes <= 0) return;
+    _sleepTimer = Timer(Duration(minutes: minutes), () {
+      if (!mounted) return;
+      _sleepMinutes = 0;
+      unawaited(_player?.pause());
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(content: Text(context.l10n.mediaSleepDone)),
+      );
+    });
+  }
+
+  Future<void> _showSpeedSheet() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: OrbitViewerColors.menu,
+      elevation: 0,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, refresh) {
+          void pick(double speed) {
+            final next = (speed.clamp(0.25, 4.0) * 20).round() / 20;
+            unawaited(_setSpeed(next).then((_) => refresh(() {})));
+            refresh(() {});
+          }
+
+          Widget step(String key, String text, double by) => IconButton(
+                key: ValueKey(key),
+                onPressed: () => pick(_speed + by),
+                style: IconButton.styleFrom(
+                  backgroundColor: OrbitViewerColors.menuRaised,
+                  foregroundColor: OrbitViewerColors.text,
+                  fixedSize: const Size.square(44),
+                ),
+                icon: Text(text, style: const TextStyle(fontSize: 22)),
+              );
+          return SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              key: const ValueKey('media-speed-sheet'),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    sheetContext.l10n.mediaPlaybackSpeed,
+                    style:
+                        Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
+                              color: OrbitViewerColors.text,
+                              fontWeight: FontWeight.w700,
+                            ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    formatPlaybackSpeed(_speed),
+                    key: const ValueKey('media-speed-value'),
+                    textAlign: TextAlign.center,
+                    style: orbitTabularStyle(
+                      const TextStyle(
+                        color: OrbitViewerColors.accent,
+                        fontSize: 40,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      step('media-speed-less', '−', -0.05),
+                      Expanded(
+                        child: SliderTheme(
+                          data: SliderTheme.of(sheetContext).copyWith(
+                            activeTrackColor: OrbitViewerColors.accent,
+                            inactiveTrackColor: OrbitViewerColors.menuRaised,
+                            thumbColor: OrbitViewerColors.accent,
+                          ),
+                          child: Slider(
+                            key: const ValueKey('media-speed-slider'),
+                            value: _speed.clamp(0.25, 4.0),
+                            min: 0.25,
+                            max: 4,
+                            divisions: 75,
+                            onChanged: pick,
+                          ),
+                        ),
+                      ),
+                      step('media-speed-more', '+', 0.05),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  for (final speed in const [
+                    0.5,
+                    0.75,
+                    1.0,
+                    1.25,
+                    1.5,
+                    1.75,
+                    2.0,
+                    3.0,
+                  ])
+                    InkWell(
+                      key: ValueKey('media-speed-preset-$speed'),
+                      onTap: () => pick(speed),
+                      child: _settingBody(
+                        label: formatPlaybackSpeed(speed),
+                        selected: speed == _speed,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _showEqualizerSheet() async {
+    final player = _player;
+    if (player == null) return;
+    final presets = await player.equalizerPresets();
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: OrbitViewerColors.menu,
+      elevation: 0,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, refresh) {
+          void pick(int index) {
+            _eqPreset = index;
+            _eqName = index < 0 ? null : presets[index];
+            unawaited(player.setEqualizer(index));
+            refresh(() {});
+          }
+
+          return SafeArea(
+            top: false,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.75,
+              ),
+              child: SingleChildScrollView(
+                key: const ValueKey('media-eq-sheet'),
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      sheetContext.l10n.mediaEqualizer,
+                      style:
+                          Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
+                                color: OrbitViewerColors.text,
+                                fontWeight: FontWeight.w700,
+                              ),
+                    ),
+                    const SizedBox(height: 12),
+                    InkWell(
+                      key: const ValueKey('media-eq-off'),
+                      onTap: () => pick(-1),
+                      child: _settingBody(
+                        label: sheetContext.l10n.mediaSettingOff,
+                        selected: _eqPreset < 0,
+                      ),
+                    ),
+                    for (var i = 0; i < presets.length; i++)
+                      InkWell(
+                        key: ValueKey('media-eq-$i'),
+                        onTap: () => pick(i),
+                        child: _settingBody(
+                          label: presets[i],
+                          selected: _eqPreset == i,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _settingHeader(String text) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 6),
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: OrbitViewerColors.accent,
+              fontWeight: FontWeight.w600,
+            ),
+      ),
+    );
+  }
+
+  /// One row of the player settings: icon, name, then its value, a switch
+  /// or a tick.
+  Widget _settingBody({
+    OrbitGlyph? glyph,
+    required String label,
+    String? value,
+    bool? on,
+    bool selected = false,
+  }) {
+    return Container(
+      constraints: const BoxConstraints(minHeight: 52),
+      margin: const EdgeInsets.only(bottom: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      decoration: BoxDecoration(
+        color: selected
+            ? OrbitViewerColors.accent.withOpacity(0.16)
+            : OrbitViewerColors.menuRaised,
+        borderRadius: BorderRadius.circular(OrbitRadii.small),
+      ),
+      child: Row(
+        children: [
+          if (glyph != null) ...[
+            OrbitIcon(glyph, size: 22, color: OrbitViewerColors.textMuted),
+            const SizedBox(width: 16),
+          ],
+          Expanded(
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    color: OrbitViewerColors.text,
+                  ),
+            ),
+          ),
+          if (value != null)
+            Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: Text(
+                value,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: OrbitViewerColors.textMuted,
+                    ),
+              ),
+            ),
+          if (on != null)
+            IgnorePointer(
+              child: Switch(
+                value: on,
+                onChanged: (_) {},
+                activeColor: OrbitViewerColors.accent,
+              ),
+            )
+          else if (selected)
+            const OrbitIcon(
+              OrbitGlyph.check,
+              size: 20,
+              color: OrbitViewerColors.accent,
+            )
+          else if (value != null)
+            const Padding(
+              padding: EdgeInsets.only(left: 4),
+              child: OrbitIcon(
+                OrbitGlyph.chevronRight,
+                size: 18,
+                color: OrbitViewerColors.textMuted,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _settingRow({
+    required String id,
+    required OrbitGlyph glyph,
+    required String label,
+    required VoidCallback onTap,
+    String? value,
+    bool? on,
+  }) {
+    return _semanticControl(
+      identifier: id,
+      label: label,
+      child: InkWell(
+        key: ValueKey(id),
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(OrbitRadii.small),
+        child: _settingBody(glyph: glyph, label: label, value: value, on: on),
+      ),
+    );
+  }
+
   Future<void> _showMoreSheet() async {
     _cancelAutoHide();
     await showModalBottomSheet<void>(
@@ -1674,15 +1986,12 @@ class _MediaViewState extends ConsumerState<MediaView>
       backgroundColor: OrbitViewerColors.menu,
       elevation: 0,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(OrbitRadii.sheet),
-        ),
-        side: BorderSide(color: OrbitViewerColors.divider),
-      ),
-      builder: (sheetContext) {
+      shape: const RoundedRectangleBorder(),
+      builder: (sheetContext) =>
+          StatefulBuilder(builder: (sheetContext, refresh) {
         final l10n = sheetContext.l10n;
         void close() => Navigator.of(sheetContext).pop();
+        final player = _player;
         return SafeArea(
           top: false,
           child: SingleChildScrollView(
@@ -1701,7 +2010,7 @@ class _MediaViewState extends ConsumerState<MediaView>
                   children: [
                     Expanded(
                       child: Text(
-                        l10n.viewerMoreTooltip,
+                        l10n.mediaPlayerSettings,
                         style: Theme.of(sheetContext)
                             .textTheme
                             .titleLarge
@@ -1721,7 +2030,80 @@ class _MediaViewState extends ConsumerState<MediaView>
                     ),
                   ],
                 ),
-                const SizedBox(height: OrbitSpacing.one),
+                _settingHeader(l10n.mediaSectionPlayback),
+                _settingRow(
+                  id: 'media-set-speed',
+                  glyph: OrbitGlyph.speed,
+                  label: l10n.mediaPlaybackSpeed,
+                  value: formatPlaybackSpeed(_speed),
+                  onTap: () => unawaited(
+                    _showSpeedSheet().then((_) => refresh(() {})),
+                  ),
+                ),
+                _settingRow(
+                  id: 'media-set-loop',
+                  glyph: OrbitGlyph.loop,
+                  label: l10n.mediaLoop,
+                  on: _loop,
+                  onTap: () => refresh(() => _loop = !_loop),
+                ),
+                _settingRow(
+                  id: 'media-set-sleep',
+                  glyph: OrbitGlyph.moon,
+                  label: l10n.mediaSleepTimer,
+                  value: _sleepMinutes == 0
+                      ? l10n.mediaSettingOff
+                      : l10n.mediaSleepMinutes(_sleepMinutes),
+                  onTap: () => refresh(() {
+                    const steps = [0, 15, 30, 45, 60, 90];
+                    final at = steps.indexOf(_sleepMinutes);
+                    _setSleep(steps[(at + 1) % steps.length]);
+                  }),
+                ),
+                _settingHeader(l10n.mediaSectionSound),
+                if (_isVideo)
+                  _settingRow(
+                    id: 'media-set-tracks',
+                    glyph: OrbitGlyph.subtitles,
+                    label: l10n.mediaTracksTitle,
+                    value: '',
+                    onTap: () {
+                      close();
+                      unawaited(_showTracksSheet());
+                    },
+                  ),
+                _settingRow(
+                  id: 'media-set-silence',
+                  glyph: OrbitGlyph.fastForward,
+                  label: l10n.mediaSkipSilence,
+                  on: _skipSilence,
+                  onTap: () => refresh(() {
+                    _skipSilence = !_skipSilence;
+                    unawaited(player?.setSkipSilence(_skipSilence));
+                  }),
+                ),
+                _settingRow(
+                  id: 'media-set-boost',
+                  glyph: OrbitGlyph.volume,
+                  label: l10n.mediaVolumeBoost,
+                  value: _boostDb == 0
+                      ? l10n.mediaSettingOff
+                      : l10n.mediaBoostDb(_boostDb),
+                  onTap: () => refresh(() {
+                    _boostDb = _boostDb >= 9 ? 0 : _boostDb + 3;
+                    unawaited(player?.setBoost(_boostDb));
+                  }),
+                ),
+                _settingRow(
+                  id: 'media-set-eq',
+                  glyph: OrbitGlyph.sliders,
+                  label: l10n.mediaEqualizer,
+                  value: _eqName ?? l10n.mediaSettingOff,
+                  onTap: () => unawaited(
+                    _showEqualizerSheet().then((_) => refresh(() {})),
+                  ),
+                ),
+                _settingHeader(l10n.mediaSectionDisplay),
                 _moreActionRow(
                   rowKey: const ValueKey('media-fit'),
                   semanticsId: 'media-fit',
@@ -1733,6 +2115,21 @@ class _MediaViewState extends ConsumerState<MediaView>
                   },
                 ),
                 _moreOrientationRow(close),
+                _moreActionRow(
+                  rowKey: const ValueKey('media-fullscreen'),
+                  semanticsId: 'media-fullscreen',
+                  glyph: _fullscreen
+                      ? OrbitGlyph.fullscreenExit
+                      : OrbitGlyph.fullscreen,
+                  label: _fullscreen
+                      ? l10n.mediaExitFullscreen
+                      : l10n.mediaFullscreen,
+                  onTap: () {
+                    close();
+                    _toggleFullscreen();
+                  },
+                ),
+                _settingHeader(l10n.mediaSectionControls),
                 _moreActionRow(
                   rowKey: const ValueKey('media-background'),
                   semanticsId: 'media-background',
@@ -1768,25 +2165,11 @@ class _MediaViewState extends ConsumerState<MediaView>
                     _lockControls();
                   },
                 ),
-                _moreActionRow(
-                  rowKey: const ValueKey('media-fullscreen'),
-                  semanticsId: 'media-fullscreen',
-                  glyph: _fullscreen
-                      ? OrbitGlyph.fullscreenExit
-                      : OrbitGlyph.fullscreen,
-                  label: _fullscreen
-                      ? l10n.mediaExitFullscreen
-                      : l10n.mediaFullscreen,
-                  onTap: () {
-                    close();
-                    _toggleFullscreen();
-                  },
-                ),
               ],
             ),
           ),
         );
-      },
+      }),
     );
     if (!mounted) return;
     _pokeControls();

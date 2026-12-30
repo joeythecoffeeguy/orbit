@@ -2023,5 +2023,21 @@
   "changes061": "Picture-in-picture when you leave a playing video, and subtitles found automatically",
   "mediaAudioSwitched": "Audio switched to {language}",
   "@mediaAudioSwitched": {"placeholders": {"language": {"type": "String"}}},
-  "changes063": "New look for the video player: a round play button in the middle of the picture, the time and small round buttons just above a thicker seek bar, and a ring for volume and brightness."
+  "changes063": "New look for the video player: a round play button in the middle of the picture, the time and small round buttons just above a thicker seek bar, and a ring for volume and brightness. Player settings now have a speed page with a slider, loop, a sleep timer, skip silence, volume boost and an equalizer.",
+  "mediaPlayerSettings": "Player settings",
+  "mediaSectionPlayback": "Playback",
+  "mediaSectionSound": "Sound and captions",
+  "mediaSectionDisplay": "Display",
+  "mediaSectionControls": "Controls",
+  "mediaLoop": "Loop",
+  "mediaSleepTimer": "Sleep timer",
+  "mediaSettingOff": "Off",
+  "mediaSleepMinutes": "{minutes} min",
+  "@mediaSleepMinutes": {"placeholders": {"minutes": {"type": "int"}}},
+  "mediaSleepDone": "Sleep timer paused the video",
+  "mediaSkipSilence": "Skip silence",
+  "mediaVolumeBoost": "Volume boost",
+  "mediaBoostDb": "+{db} dB",
+  "@mediaBoostDb": {"placeholders": {"db": {"type": "int"}}},
+  "mediaEqualizer": "Equalizer"
 }

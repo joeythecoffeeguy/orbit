@@ -314,6 +314,22 @@ class _FakeMedia3Player extends OrbitMedia3Player {
     return true;
   }
 
+  bool? skipSilence;
+  int? boost;
+  int? equalizer;
+
+  @override
+  Future<void> setSkipSilence(bool on) async => skipSilence = on;
+
+  @override
+  Future<void> setBoost(int db) async => boost = db;
+
+  @override
+  Future<List<String>> equalizerPresets() async => const ['Normal', 'Rock'];
+
+  @override
+  Future<void> setEqualizer(int preset) async => equalizer = preset;
+
   bool? autoPip;
 
   @override
@@ -468,6 +484,8 @@ Future<void> _closeMore(WidgetTester tester) async {
 
 Future<void> _tapMoreAction(WidgetTester tester, String key) async {
   await _openMore(tester);
+  await tester.ensureVisible(find.byKey(ValueKey(key)));
+  await tester.pump();
   await tester.tap(find.byKey(ValueKey(key)));
   await tester.pumpAndSettle();
 }
@@ -532,6 +550,8 @@ void main() {
     expect(player.state.playing, isFalse);
     expect(find.byTooltip('Play'), findsOneWidget);
 
+    await tester.ensureVisible(find.byKey(const ValueKey('media-background')));
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('media-background')));
     await tester.pump();
     await tester.pump();
@@ -848,6 +868,8 @@ void main() {
     await _openMore(tester);
     expect(find.byTooltip('Fullscreen'), findsOneWidget);
 
+    await tester.ensureVisible(find.byKey(const ValueKey('media-lock')));
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('media-lock')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('media-unlock')), findsOneWidget);
@@ -1109,6 +1131,80 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('player settings change speed, sound and the sleep timer',
+      (tester) async {
+    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final service = _service();
+    final player = _FakeMedia3Player();
+    await tester.pumpWidget(_videoApp(service, player));
+    await tester.pumpAndSettle();
+    await _openMore(tester);
+    expect(find.text('Player settings'), findsOneWidget);
+    for (final title in const [
+      'Playback',
+      'Sound and captions',
+      'Display',
+      'Controls',
+    ]) {
+      expect(find.text(title), findsOneWidget, reason: title);
+    }
+
+    await tester.tap(find.byKey(const ValueKey('media-set-silence')));
+    await tester.pump();
+    expect(player.skipSilence, isTrue);
+    await tester.tap(find.byKey(const ValueKey('media-set-boost')));
+    await tester.pump();
+    expect(player.boost, 3);
+    expect(find.text('+3 dB'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('media-set-sleep')));
+    await tester.pump();
+    expect(find.text('15 min'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('media-set-loop')));
+    await tester.pump();
+
+    await tester.tap(find.byKey(const ValueKey('media-set-eq')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('media-eq-1')));
+    await tester.pump();
+    expect(player.equalizer, 1);
+    await tester.tapAt(const Offset(200, 20));
+    await tester.pumpAndSettle();
+    expect(find.text('Rock'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('media-set-speed')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('media-speed-preset-1.75')));
+    await tester.pumpAndSettle();
+    expect(player.speedCalls.last, 1.75);
+    await tester.tap(find.byKey(const ValueKey('media-speed-more')));
+    await tester.pumpAndSettle();
+    expect(player.speedCalls.last, closeTo(1.8, 0.001));
+    await tester.tapAt(const Offset(200, 20));
+    await tester.pumpAndSettle();
+
+    // Put back what stays for the next video.
+    await tester.tap(find.byKey(const ValueKey('media-set-loop')));
+    await tester.tap(find.byKey(const ValueKey('media-set-silence')));
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.byKey(const ValueKey('media-set-boost')));
+    }
+    for (var i = 0; i < 5; i++) {
+      await tester.tap(find.byKey(const ValueKey('media-set-sleep')));
+    }
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('media-set-eq')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('media-eq-off')));
+    await tester.tapAt(const Offset(200, 20));
+    await tester.pumpAndSettle();
+    expect(player.boost, 0);
+    expect(player.skipSilence, isFalse);
+    expect(player.equalizer, -1);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('video controls survive 200 percent text', (tester) async {
     _useView(tester, textScale: 2.0);
     final service = _service();
@@ -1289,6 +1385,8 @@ void main() {
 
     await _openMore(tester);
     expect(find.byKey(const ValueKey('media-pip')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('media-pip')));
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('media-pip')));
     await tester.pumpAndSettle();
     expect(player.enterPipCalls, 1);
@@ -1327,6 +1425,8 @@ void main() {
 
     await _openMore(tester);
     expect(find.byKey(const ValueKey('media-pip')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('media-pip')));
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('media-pip')));
     await tester.pumpAndSettle();
     expect(player.enterPipCalls, 1);
@@ -1383,6 +1483,8 @@ void main() {
 
     await _openMore(tester);
     expect(find.byKey(const ValueKey('media-background')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('media-background')));
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('media-background')));
     await tester.pumpAndSettle();
     expect(player.startBackgroundCalls, 1);
@@ -1391,6 +1493,8 @@ void main() {
     await _openMore(tester);
     expect(find.byTooltip('Stop background playback'), findsOneWidget);
 
+    await tester.ensureVisible(find.byKey(const ValueKey('media-background')));
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('media-background')));
     await tester.pumpAndSettle();
     expect(player.stopBackgroundCalls, 1);
@@ -1550,6 +1654,9 @@ void main() {
 
     Future<void> choose(String modeName) async {
       await _openMore(tester);
+      await tester
+          .ensureVisible(find.byKey(const ValueKey('media-orientation')));
+      await tester.pump();
       await tester.tap(find.byKey(const ValueKey('media-orientation')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(ValueKey('media-orientation-$modeName')));
@@ -1716,6 +1823,8 @@ void main() {
     await _closeMore(tester);
 
     await _openMore(tester);
+    await tester.ensureVisible(find.byKey(const ValueKey('media-lock')));
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('media-lock')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('media-unlock')), findsOneWidget);
@@ -1819,6 +1928,8 @@ void main() {
       expect(find.byTooltip(entry.value), findsOneWidget, reason: entry.key);
     }
 
+    await tester.ensureVisible(find.byKey(const ValueKey('media-fit')));
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('media-fit')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('media-more-sheet')), findsNothing);

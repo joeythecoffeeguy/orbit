@@ -1219,5 +1219,19 @@
   "mediaSubtitlesAdded": "{language} सबटाइटल जोड़े गए",
   "changes061": "चलते वीडियो से बाहर जाने पर पिक्चर-इन-पिक्चर, और सबटाइटल अपने आप मिलते हैं",
   "mediaAudioSwitched": "ऑडियो {language} में बदला गया",
-  "changes063": "वीडियो प्लेयर का नया रूप: तस्वीर के बीच में गोल प्ले बटन, मोटी सीक बार के ठीक ऊपर समय और छोटे गोल बटन, और आवाज़ व चमक के लिए एक छल्ला।"
+  "changes063": "वीडियो प्लेयर का नया रूप: तस्वीर के बीच में गोल प्ले बटन, मोटी सीक बार के ठीक ऊपर समय और छोटे गोल बटन, और आवाज़ व चमक के लिए एक छल्ला। प्लेयर सेटिंग्स में अब स्लाइडर वाला स्पीड पेज, दोहराना, स्लीप टाइमर, चुप्पी छोड़ना, आवाज़ बढ़ाना और इक्वलाइज़र है।",
+  "mediaPlayerSettings": "प्लेयर सेटिंग्स",
+  "mediaSectionPlayback": "प्लेबैक",
+  "mediaSectionSound": "आवाज़ और सबटाइटल",
+  "mediaSectionDisplay": "डिस्प्ले",
+  "mediaSectionControls": "कंट्रोल",
+  "mediaLoop": "दोहराएँ",
+  "mediaSleepTimer": "स्लीप टाइमर",
+  "mediaSettingOff": "बंद",
+  "mediaSleepMinutes": "{minutes} मिनट",
+  "mediaSleepDone": "स्लीप टाइमर ने वीडियो रोक दिया",
+  "mediaSkipSilence": "चुप्पी छोड़ें",
+  "mediaVolumeBoost": "आवाज़ बढ़ाएँ",
+  "mediaBoostDb": "+{db} dB",
+  "mediaEqualizer": "इक्वलाइज़र"
 }

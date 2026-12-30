@@ -387,6 +387,13 @@ class OrbitMedia3Bridge(
                 result.success(true)
             }
             "isInPip" -> result.success(isInPipNow())
+            "setSkipSilence" -> {
+                player?.skipSilenceEnabled = call.argument<Boolean>("on") == true
+                result.success(player != null)
+            }
+            "setBoost" -> result.success(setBoost(parseInt(call.argument<Any>("db")) ?: 0))
+            "eqPresets" -> result.success(eqPresets())
+            "setEq" -> result.success(setEq(parseInt(call.argument<Any>("preset")) ?: -1))
             "startBackground" -> startBackground(result)
             "stopBackground" -> {
                 stopBackgroundInternal()
@@ -1047,7 +1054,67 @@ class OrbitMedia3Bridge(
         return if (texts.isEmpty()) emptyList() else texts
     }
 
+    private var loudness: android.media.audiofx.LoudnessEnhancer? = null
+    private var equalizer: android.media.audiofx.Equalizer? = null
+
+    /** Makes quiet sound louder by [db] decibels; 0 turns it off. */
+    private fun setBoost(db: Int): Boolean {
+        val exo = player ?: return false
+        return try {
+            val effect = loudness
+                ?: android.media.audiofx.LoudnessEnhancer(exo.audioSessionId).also { loudness = it }
+            effect.setTargetGain(db.coerceIn(0, 12) * 100)
+            effect.enabled = db > 0
+            true
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    private fun equalizerOrNull(): android.media.audiofx.Equalizer? {
+        val exo = player ?: return null
+        return try {
+            equalizer ?: android.media.audiofx.Equalizer(0, exo.audioSessionId).also { equalizer = it }
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    /** The sound presets this phone offers, by name. */
+    private fun eqPresets(): List<String> {
+        val effect = equalizerOrNull() ?: return emptyList()
+        return try {
+            (0 until effect.numberOfPresets.toInt()).map { effect.getPresetName(it.toShort()) }
+        } catch (_: Throwable) {
+            emptyList()
+        }
+    }
+
+    /** Uses one of [eqPresets]; -1 turns the equalizer off. */
+    private fun setEq(preset: Int): Boolean {
+        val effect = equalizerOrNull() ?: return false
+        return try {
+            if (preset < 0 || preset >= effect.numberOfPresets.toInt()) {
+                effect.enabled = false
+            } else {
+                effect.usePreset(preset.toShort())
+                effect.enabled = true
+            }
+            true
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    private fun dropAudioEffects() {
+        try { loudness?.release() } catch (_: Throwable) {}
+        try { equalizer?.release() } catch (_: Throwable) {}
+        loudness = null
+        equalizer = null
+    }
+
     private fun releasePlayerInternal() {
+        dropAudioEffects()
         dropPip()
         stopTicker()
         tickerRunning = false

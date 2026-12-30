@@ -3996,5 +3996,51 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get changes063 => 'New look for the video player: a round play button in the middle of the picture, the time and small round buttons just above a thicker seek bar, and a ring for volume and brightness.';
+  String get changes063 => 'New look for the video player: a round play button in the middle of the picture, the time and small round buttons just above a thicker seek bar, and a ring for volume and brightness. Player settings now have a speed page with a slider, loop, a sleep timer, skip silence, volume boost and an equalizer.';
+
+  @override
+  String get mediaPlayerSettings => 'Player settings';
+
+  @override
+  String get mediaSectionPlayback => 'Playback';
+
+  @override
+  String get mediaSectionSound => 'Sound and captions';
+
+  @override
+  String get mediaSectionDisplay => 'Display';
+
+  @override
+  String get mediaSectionControls => 'Controls';
+
+  @override
+  String get mediaLoop => 'Loop';
+
+  @override
+  String get mediaSleepTimer => 'Sleep timer';
+
+  @override
+  String get mediaSettingOff => 'Off';
+
+  @override
+  String mediaSleepMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get mediaSleepDone => 'Sleep timer paused the video';
+
+  @override
+  String get mediaSkipSilence => 'Skip silence';
+
+  @override
+  String get mediaVolumeBoost => 'Volume boost';
+
+  @override
+  String mediaBoostDb(int db) {
+    return '+$db dB';
+  }
+
+  @override
+  String get mediaEqualizer => 'Equalizer';
 }

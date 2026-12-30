@@ -7408,8 +7408,92 @@ abstract class AppLocalizations {
   /// No description provided for @changes063.
   ///
   /// In en, this message translates to:
-  /// **'New look for the video player: a round play button in the middle of the picture, the time and small round buttons just above a thicker seek bar, and a ring for volume and brightness.'**
+  /// **'New look for the video player: a round play button in the middle of the picture, the time and small round buttons just above a thicker seek bar, and a ring for volume and brightness. Player settings now have a speed page with a slider, loop, a sleep timer, skip silence, volume boost and an equalizer.'**
   String get changes063;
+
+  /// No description provided for @mediaPlayerSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Player settings'**
+  String get mediaPlayerSettings;
+
+  /// No description provided for @mediaSectionPlayback.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback'**
+  String get mediaSectionPlayback;
+
+  /// No description provided for @mediaSectionSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound and captions'**
+  String get mediaSectionSound;
+
+  /// No description provided for @mediaSectionDisplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Display'**
+  String get mediaSectionDisplay;
+
+  /// No description provided for @mediaSectionControls.
+  ///
+  /// In en, this message translates to:
+  /// **'Controls'**
+  String get mediaSectionControls;
+
+  /// No description provided for @mediaLoop.
+  ///
+  /// In en, this message translates to:
+  /// **'Loop'**
+  String get mediaLoop;
+
+  /// No description provided for @mediaSleepTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep timer'**
+  String get mediaSleepTimer;
+
+  /// No description provided for @mediaSettingOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get mediaSettingOff;
+
+  /// No description provided for @mediaSleepMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String mediaSleepMinutes(int minutes);
+
+  /// No description provided for @mediaSleepDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep timer paused the video'**
+  String get mediaSleepDone;
+
+  /// No description provided for @mediaSkipSilence.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip silence'**
+  String get mediaSkipSilence;
+
+  /// No description provided for @mediaVolumeBoost.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume boost'**
+  String get mediaVolumeBoost;
+
+  /// No description provided for @mediaBoostDb.
+  ///
+  /// In en, this message translates to:
+  /// **'+{db} dB'**
+  String mediaBoostDb(int db);
+
+  /// No description provided for @mediaEqualizer.
+  ///
+  /// In en, this message translates to:
+  /// **'Equalizer'**
+  String get mediaEqualizer;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

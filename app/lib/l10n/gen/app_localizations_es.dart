@@ -3996,5 +3996,51 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get changes063 => 'Nuevo aspecto del reproductor de vídeo: un botón redondo de reproducción en el centro de la imagen, el tiempo y botones redondos pequeños justo encima de una barra de avance más gruesa, y un anillo para el volumen y el brillo.';
+  String get changes063 => 'Nuevo aspecto del reproductor de vídeo: un botón redondo de reproducción en el centro de la imagen, el tiempo y botones redondos pequeños justo encima de una barra de avance más gruesa, y un anillo para el volumen y el brillo. Los ajustes del reproductor ahora tienen una página de velocidad con deslizador, repetición, temporizador de apagado, salto de silencios, aumento de volumen y ecualizador.';
+
+  @override
+  String get mediaPlayerSettings => 'Ajustes del reproductor';
+
+  @override
+  String get mediaSectionPlayback => 'Reproducción';
+
+  @override
+  String get mediaSectionSound => 'Sonido y subtítulos';
+
+  @override
+  String get mediaSectionDisplay => 'Pantalla';
+
+  @override
+  String get mediaSectionControls => 'Controles';
+
+  @override
+  String get mediaLoop => 'Repetir';
+
+  @override
+  String get mediaSleepTimer => 'Temporizador de apagado';
+
+  @override
+  String get mediaSettingOff => 'Desactivado';
+
+  @override
+  String mediaSleepMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get mediaSleepDone => 'El temporizador pausó el vídeo';
+
+  @override
+  String get mediaSkipSilence => 'Saltar silencios';
+
+  @override
+  String get mediaVolumeBoost => 'Aumento de volumen';
+
+  @override
+  String mediaBoostDb(int db) {
+    return '+$db dB';
+  }
+
+  @override
+  String get mediaEqualizer => 'Ecualizador';
 }

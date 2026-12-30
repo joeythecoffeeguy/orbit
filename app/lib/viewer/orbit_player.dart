@@ -356,6 +356,27 @@ class OrbitMedia3Player extends ChangeNotifier {
     await _invoke<bool>('setAutoPip', {'on': on});
   }
 
+  /// Jumps over silent stretches of the sound.
+  Future<void> setSkipSilence(bool on) async {
+    await _invoke<bool>('setSkipSilence', {'on': on});
+  }
+
+  /// Makes the sound louder by [db] decibels; 0 turns the boost off.
+  Future<void> setBoost(int db) async {
+    await _invoke<bool>('setBoost', {'db': db});
+  }
+
+  /// The sound presets this phone offers, by name.
+  Future<List<String>> equalizerPresets() async {
+    final found = await _invoke<List<Object?>>('eqPresets');
+    return [for (final name in found ?? const <Object?>[]) '$name'];
+  }
+
+  /// Uses one of [equalizerPresets]; -1 turns the equalizer off.
+  Future<void> setEqualizer(int preset) async {
+    await _invoke<bool>('setEq', {'preset': preset});
+  }
+
   Future<bool> isInPip() async {
     final result = await _invoke<bool>('isInPip');
     return result ?? _state.pip;
