@@ -16,6 +16,7 @@ import 'package:orbit/viewer/external_subtitles.dart';
 import 'package:orbit/viewer/media_tracks.dart';
 import 'package:orbit/viewer/media_view.dart';
 import 'package:orbit/viewer/orbit_player.dart';
+import 'package:orbit/viewer/player_options.dart';
 import 'package:orbit/viewer/screen_brightness_service.dart';
 import 'package:orbit/viewer/viewer_screen.dart';
 
@@ -312,6 +313,11 @@ class _FakeMedia3Player extends OrbitMedia3Player {
     notifyListeners();
     return true;
   }
+
+  bool? autoPip;
+
+  @override
+  Future<void> setAutoPip(bool on) async => autoPip = on;
 
   @override
   Future<bool> enterPip() async {
@@ -1935,6 +1941,77 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });
+
+  testWidgets('subtitles are found by themselves when a language is chosen',
+      (tester) async {
+    PlayerOptions.current = const PlayerOptions(subtitleLanguage: 'en');
+    addTearDown(() => PlayerOptions.current = const PlayerOptions());
+    final service = _service();
+    final player = _FakeMedia3Player();
+    final subtitles = _SpanishSubtitles();
+    await tester.pumpWidget(
+      _videoApp(service, player, externalSubtitles: subtitles),
+    );
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(subtitles.lists, 1);
+    expect(find.text('English subtitles added'), findsOneWidget);
+    player.emit(
+      _copyState(player.state, position: const Duration(seconds: 11)),
+    );
+    await tester.pump();
+    expect(find.text('Film.en'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
+  testWidgets('no subtitles are looked up when none are wanted',
+      (tester) async {
+    final service = _service();
+    final player = _FakeMedia3Player();
+    final subtitles = _SpanishSubtitles();
+    await tester.pumpWidget(
+      _videoApp(service, player, externalSubtitles: subtitles),
+    );
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    // No subtitle language is set and the sound's language is not known.
+    expect(subtitles.lists, 0);
+    expect(player.autoPip, isTrue);
+
+    PlayerOptions.current = const PlayerOptions(autoSubtitles: false);
+    addTearDown(() => PlayerOptions.current = const PlayerOptions());
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+}
+
+class _SpanishSubtitles implements ExternalSubtitleProvider {
+  int lists = 0;
+
+  @override
+  Future<List<ExternalSubtitle>> list() async {
+    lists++;
+    return [
+      (
+        language: 'Spanish',
+        release: 'Film.es',
+        url: Uri.parse('https://subs.example/es'),
+      ),
+      (
+        language: 'English',
+        release: 'Film.en',
+        url: Uri.parse('https://subs.example/en'),
+      ),
+    ];
+  }
+
+  @override
+  Future<String> load(ExternalSubtitle subtitle) async =>
+      '1\n00:00:10,000 --> 00:00:12,000\n${subtitle.release}\n';
 }
 
 class _FakeSubtitles implements ExternalSubtitleProvider {

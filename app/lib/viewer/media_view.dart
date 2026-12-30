@@ -254,6 +254,7 @@ class _MediaViewState extends ConsumerState<MediaView>
   List<SubtitleCue>? _externalCues;
   ExternalSubtitle? _externalSubtitle;
   Timer? _externalCueTimer;
+  Timer? _autoSubtitleTimer;
   final Stopwatch _sinceState = Stopwatch()..start();
   final ValueNotifier<Size> _videoDimensions = ValueNotifier(Size.zero);
   PlaybackPositionStore? _playbackStore;
@@ -390,7 +391,57 @@ class _MediaViewState extends ConsumerState<MediaView>
     _externalSubtitle = null;
   }
 
-  Future<void> _useExternalSubtitle(ExternalSubtitle subtitle) async {
+  /// Turns subtitles on by themselves when the video needs them: a
+  /// subtitle language is chosen, or the sound is in another language than
+  /// the person's. The file's own are used first, then ones from outside.
+  Future<void> _autoSubtitles(PlayerOptions options) async {
+    final player = _player;
+    final provider = widget.externalSubtitles;
+    if (!mounted || player == null || provider == null) return;
+    if (_stage != _MediaStage.ready || _externalCues != null) return;
+    final state = player.state;
+    if (state.selectedText != null) return;
+    final chosen = options.subtitleLanguage.isNotEmpty;
+    final target =
+        languageName(chosen ? options.subtitleLanguage : options.audioLanguage);
+    if (target == null) return;
+    if (!chosen) {
+      final heard = state.audioTracks
+          .where((track) => track.selected)
+          .map((track) => languageName(track.language))
+          .firstWhere((name) => name != null, orElse: () => null);
+      // Unknown or already the person's language: nothing to translate.
+      if (heard == null || heard == target) return;
+    }
+    for (final track in state.subtitleTracks) {
+      if (languageName(track.language) == target) {
+        await player.selectSubtitleTrack(track);
+        return;
+      }
+    }
+    ExternalSubtitle? found;
+    try {
+      for (final subtitle in await provider.list()) {
+        if (subtitle.language == target) {
+          found = subtitle;
+          break;
+        }
+      }
+    } on Object {
+      return;
+    }
+    if (found == null || !mounted || !identical(_player, player)) return;
+    // The person may have picked something while the search ran.
+    if (_externalCues != null || player.state.selectedText != null) return;
+    final added = context.l10n.mediaSubtitlesAdded(target);
+    await _useExternalSubtitle(found, quiet: true);
+    if (mounted && _externalCues != null) _showSnack(added);
+  }
+
+  Future<void> _useExternalSubtitle(
+    ExternalSubtitle subtitle, {
+    bool quiet = false,
+  }) async {
     final provider = widget.externalSubtitles;
     final failed = context.l10n.mediaSubtitlesFailed;
     if (provider == null) return;
@@ -402,7 +453,7 @@ class _MediaViewState extends ConsumerState<MediaView>
     }
     if (!mounted) return;
     if (cues.isEmpty) {
-      _showSnack(failed);
+      if (!quiet) _showSnack(failed);
       return;
     }
     // The file's own subtitles would draw over these.
@@ -591,6 +642,7 @@ class _MediaViewState extends ConsumerState<MediaView>
     _videoDimensions.dispose();
     _playerState.dispose();
     _transport.dispose();
+    _autoSubtitleTimer?.cancel();
     _externalCueTimer?.cancel();
     widget.controller?._seek = null;
     widget.controller?._setPlaying = null;
@@ -716,6 +768,17 @@ class _MediaViewState extends ConsumerState<MediaView>
       setState(() => _stage = _MediaStage.ready);
       _syncSaveTimer(_wasPlaying && !_completed);
       if (_isVideo) _armAutoHide();
+      if (_isVideo) {
+        unawaited(player.setAutoPip(options.autoPip));
+        if (options.autoSubtitles && widget.externalSubtitles != null) {
+          // The file's own tracks are known a moment after it starts.
+          _autoSubtitleTimer?.cancel();
+          _autoSubtitleTimer = Timer(
+            const Duration(milliseconds: 1500),
+            () => unawaited(_autoSubtitles(options)),
+          );
+        }
+      }
     } on Object catch (error) {
       final stale = !mounted || attempt != _attempt;
       if (player != null) {

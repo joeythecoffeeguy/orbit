@@ -2013,5 +2013,12 @@
   "storageExpired": "The sign-in ran out. Connect the storage again.",
   "changes060": "Storage: connect an SMB share, WebDAV or Alist, a Synology NAS, Dropbox, OneDrive or Google Drive\nAdd folders from a storage as Movies, Series or Music",
   "storageSoon": "Coming soon",
-  "storageNoBrowser": "The sign-in page could not be opened. Check that a web browser is installed."
+  "storageNoBrowser": "The sign-in page could not be opened. Check that a web browser is installed.",
+  "playerWatching": "While watching",
+  "playerAutoPip": "Small window when you leave the app",
+  "playerAutoSubtitles": "Find subtitles automatically",
+  "playerAutoSubtitlesNote": "Subtitles are looked up when you chose a subtitle language, or when the sound is in another language than your audio language, and the video has none of its own.",
+  "mediaSubtitlesAdded": "{language} subtitles added",
+  "@mediaSubtitlesAdded": {"placeholders": {"language": {"type": "String"}}},
+  "changes061": "Picture-in-picture when you leave a playing video, and subtitles found automatically"
 }

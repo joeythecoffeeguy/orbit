@@ -1211,5 +1211,11 @@
   "storageExpired": "El inicio de sesión caducó. Conecta el almacenamiento de nuevo.",
   "changes060": "Almacenamiento: conecta un recurso SMB, WebDAV o Alist, un Synology NAS, Dropbox, OneDrive o Google Drive\nAñade carpetas de un almacenamiento como Películas, Series o Música",
   "storageSoon": "Próximamente",
-  "storageNoBrowser": "No se pudo abrir la página de inicio de sesión. Comprueba que haya un navegador instalado."
+  "storageNoBrowser": "No se pudo abrir la página de inicio de sesión. Comprueba que haya un navegador instalado.",
+  "playerWatching": "Mientras ves",
+  "playerAutoPip": "Ventana pequeña al salir de la app",
+  "playerAutoSubtitles": "Buscar subtítulos automáticamente",
+  "playerAutoSubtitlesNote": "Se buscan subtítulos cuando elegiste un idioma de subtítulos, o cuando el sonido está en otro idioma que tu idioma de audio, y el vídeo no trae los suyos.",
+  "mediaSubtitlesAdded": "Subtítulos añadidos: {language}",
+  "changes061": "Imagen en imagen al salir de un vídeo en reproducción y subtítulos encontrados automáticamente"
 }

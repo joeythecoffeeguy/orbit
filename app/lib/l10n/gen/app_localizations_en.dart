@@ -3969,4 +3969,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get storageNoBrowser => 'The sign-in page could not be opened. Check that a web browser is installed.';
+
+  @override
+  String get playerWatching => 'While watching';
+
+  @override
+  String get playerAutoPip => 'Small window when you leave the app';
+
+  @override
+  String get playerAutoSubtitles => 'Find subtitles automatically';
+
+  @override
+  String get playerAutoSubtitlesNote => 'Subtitles are looked up when you chose a subtitle language, or when the sound is in another language than your audio language, and the video has none of its own.';
+
+  @override
+  String mediaSubtitlesAdded(String language) {
+    return '$language subtitles added';
+  }
+
+  @override
+  String get changes061 => 'Picture-in-picture when you leave a playing video, and subtitles found automatically';
 }

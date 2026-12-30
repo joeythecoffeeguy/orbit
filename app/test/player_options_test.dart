@@ -110,7 +110,11 @@ void main() {
       'player-audio-less',
       'player-subtitles-more',
       'player-buffer-more',
+      'player-auto-pip',
+      'player-auto-subtitles',
     ]) {
+      await tester.ensureVisible(find.byKey(ValueKey(key)));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(ValueKey(key)));
       await tester.pumpAndSettle();
     }
@@ -124,5 +128,7 @@ void main() {
     expect(saved.audioLanguage, '');
     expect(saved.subtitleLanguage, 'en');
     expect(saved.buffer, 2);
+    expect(saved.autoPip, isFalse);
+    expect(saved.autoSubtitles, isFalse);
   });
 }

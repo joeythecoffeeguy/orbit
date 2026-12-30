@@ -104,6 +104,26 @@ class _State extends ConsumerState<MediaPlayerOptionsScreen> {
               ),
             ],
           ),
+          MediaGroupLabel(l10n.playerWatching),
+          MediaGroup(
+            note: l10n.playerAutoSubtitlesNote,
+            children: [
+              MediaSwitchRow(
+                key: const ValueKey('player-auto-pip'),
+                icon: Icons.picture_in_picture_alt_rounded,
+                title: l10n.playerAutoPip,
+                value: options.autoPip,
+                onChanged: (on) => _set(options.copyWith(autoPip: on)),
+              ),
+              MediaSwitchRow(
+                key: const ValueKey('player-auto-subtitles'),
+                icon: Icons.subtitles_rounded,
+                title: l10n.playerAutoSubtitles,
+                value: options.autoSubtitles,
+                onChanged: (on) => _set(options.copyWith(autoSubtitles: on)),
+              ),
+            ],
+          ),
           MediaGroupLabel(l10n.settingsLanguages),
           MediaGroup(
             note: l10n.playerNextVideoNote,

@@ -1,7 +1,12 @@
 package com.sachind6.orbit
 
 import android.app.Activity
+import android.app.PendingIntent
 import android.app.PictureInPictureParams
+import android.app.RemoteAction
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
+import android.graphics.drawable.Icon
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -97,6 +102,17 @@ class OrbitMedia3Bridge(
     private var currentUrl: String? = null
     private var lastError: String? = null
     private var pip = false
+
+    /// Whether leaving the app while a video plays shrinks it to a window.
+    private var autoPip = false
+    private var pipReceiverOn = false
+    private val pipReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != PIP_TOGGLE_ACTION) return
+            val exo = player ?: return
+            if (exo.isPlaying) exo.pause() else exo.play()
+        }
+    }
     private var audioTracks: List<Map<String, Any?>> = emptyList()
     private var subtitleTracks: List<Map<String, Any?>> = emptyList()
     private var selectedAudio: Map<String, Any?>? = null
@@ -130,12 +146,14 @@ class OrbitMedia3Bridge(
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            syncPipParams()
             syncTicker()
             scheduleEmit()
         }
 
         override fun onVideoSizeChanged(videoSize: VideoSize) {
             updateSurfaceSize(videoSize)
+            syncPipParams()
             scheduleEmit()
         }
 
@@ -191,6 +209,115 @@ class OrbitMedia3Bridge(
         releasePlayerInternal()
         mainHandler.removeCallbacksAndMessages(null)
         emitScheduled = false
+    }
+
+    /// The person pressed Home or switched apps. Android 12 and later shrink
+    /// the video by themselves; older ones are asked to here.
+    fun onUserLeaveHint() {
+        if (disposed || !autoPip) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+        ) {
+            return
+        }
+        val activity = host ?: return
+        val exo = player ?: return
+        if (!exo.isPlaying || exo.videoSize.width <= 0) return
+        try {
+            activity.enterPictureInPictureMode(pipParams(false))
+        } catch (_: Exception) {
+            // The device has no small window; the video pauses as before.
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    private fun pipParams(auto: Boolean): PictureInPictureParams {
+        val builder = PictureInPictureParams.Builder()
+            .setAspectRatio(pipAspectRatio())
+        val playing = player?.isPlaying == true
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                PendingIntent.FLAG_IMMUTABLE
+            } else {
+                0
+            }
+        val toggle = PendingIntent.getBroadcast(
+            appContext,
+            0,
+            Intent(PIP_TOGGLE_ACTION).setPackage(appContext.packageName),
+            flags,
+        )
+        val label = if (playing) "Pause" else "Play"
+        builder.setActions(
+            listOf(
+                RemoteAction(
+                    Icon.createWithResource(
+                        appContext,
+                        if (playing) {
+                            android.R.drawable.ic_media_pause
+                        } else {
+                            android.R.drawable.ic_media_play
+                        },
+                    ),
+                    label,
+                    label,
+                    toggle,
+                ),
+            ),
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            builder.setAutoEnterEnabled(auto)
+            builder.setSeamlessResizeEnabled(true)
+        }
+        return builder.build()
+    }
+
+    /// Keeps the small window's shape, button and auto-enter up to date.
+    private fun syncPipParams() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || disposed) return
+        val activity = host ?: return
+        if (activity.isFinishing || activity.isDestroyed) return
+        val exo = player
+        val auto = autoPip && exo != null && exo.isPlaying &&
+            exo.videoSize.width > 0
+        try {
+            if (exo != null && !pipReceiverOn) {
+                ContextCompat.registerReceiver(
+                    appContext,
+                    pipReceiver,
+                    IntentFilter(PIP_TOGGLE_ACTION),
+                    ContextCompat.RECEIVER_NOT_EXPORTED,
+                )
+                pipReceiverOn = true
+            }
+            activity.setPictureInPictureParams(pipParams(auto))
+        } catch (_: Exception) {
+            // No small window on this device.
+        }
+    }
+
+    private fun dropPip() {
+        autoPip = false
+        if (pipReceiverOn) {
+            try {
+                appContext.unregisterReceiver(pipReceiver)
+            } catch (_: Exception) {
+                // Already gone.
+            }
+            pipReceiverOn = false
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val activity = host ?: return
+            try {
+                activity.setPictureInPictureParams(
+                    PictureInPictureParams.Builder()
+                        .setAutoEnterEnabled(false)
+                        .build(),
+                )
+            } catch (_: Exception) {
+                // Nothing to switch off.
+            }
+        }
     }
 
     fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean) {
@@ -254,6 +381,11 @@ class OrbitMedia3Bridge(
                 }
             }
             "enterPip" -> enterPip(result)
+            "setAutoPip" -> {
+                autoPip = call.argument<Boolean>("on") == true
+                syncPipParams()
+                result.success(true)
+            }
             "isInPip" -> result.success(isInPipNow())
             "startBackground" -> startBackground(result)
             "stopBackground" -> {
@@ -629,10 +761,8 @@ class OrbitMedia3Bridge(
             return
         }
         try {
-            val params = PictureInPictureParams.Builder()
-                .setAspectRatio(pipAspectRatio())
-                .build()
-            result.success(activity.enterPictureInPictureMode(params))
+            syncPipParams()
+            result.success(activity.enterPictureInPictureMode(pipParams(false)))
         } catch (_: Exception) {
             result.success(false)
         }
@@ -911,6 +1041,7 @@ class OrbitMedia3Bridge(
     }
 
     private fun releasePlayerInternal() {
+        dropPip()
         stopTicker()
         tickerRunning = false
         applyKeepScreenOn(false)
@@ -1049,6 +1180,7 @@ class OrbitMedia3Bridge(
 
     companion object {
         private const val CHANNEL_NAME = "orbit/media3"
+        private const val PIP_TOGGLE_ACTION = "com.joeythecoffeeguy.orbit.PIP_TOGGLE"
         private const val EVENT_METHOD = "onMediaEvent"
         private const val POSITION_UPDATE_MS = 200L
         private const val MAX_URL_LENGTH = 8192

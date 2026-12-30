@@ -351,6 +351,11 @@ class OrbitMedia3Player extends ChangeNotifier {
 
   Future<bool> enterPip() async => (await _invoke<bool>('enterPip')) ?? false;
 
+  /// Shrinks a playing video to a small window when the app is left.
+  Future<void> setAutoPip(bool on) async {
+    await _invoke<bool>('setAutoPip', {'on': on});
+  }
+
   Future<bool> isInPip() async {
     final result = await _invoke<bool>('isInPip');
     return result ?? _state.pip;

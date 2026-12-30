@@ -7362,6 +7362,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The sign-in page could not be opened. Check that a web browser is installed.'**
   String get storageNoBrowser;
+
+  /// No description provided for @playerWatching.
+  ///
+  /// In en, this message translates to:
+  /// **'While watching'**
+  String get playerWatching;
+
+  /// No description provided for @playerAutoPip.
+  ///
+  /// In en, this message translates to:
+  /// **'Small window when you leave the app'**
+  String get playerAutoPip;
+
+  /// No description provided for @playerAutoSubtitles.
+  ///
+  /// In en, this message translates to:
+  /// **'Find subtitles automatically'**
+  String get playerAutoSubtitles;
+
+  /// No description provided for @playerAutoSubtitlesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitles are looked up when you chose a subtitle language, or when the sound is in another language than your audio language, and the video has none of its own.'**
+  String get playerAutoSubtitlesNote;
+
+  /// No description provided for @mediaSubtitlesAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{language} subtitles added'**
+  String mediaSubtitlesAdded(String language);
+
+  /// No description provided for @changes061.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture-in-picture when you leave a playing video, and subtitles found automatically'**
+  String get changes061;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

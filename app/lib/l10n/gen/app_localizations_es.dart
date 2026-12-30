@@ -3969,4 +3969,24 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get storageNoBrowser => 'No se pudo abrir la página de inicio de sesión. Comprueba que haya un navegador instalado.';
+
+  @override
+  String get playerWatching => 'Mientras ves';
+
+  @override
+  String get playerAutoPip => 'Ventana pequeña al salir de la app';
+
+  @override
+  String get playerAutoSubtitles => 'Buscar subtítulos automáticamente';
+
+  @override
+  String get playerAutoSubtitlesNote => 'Se buscan subtítulos cuando elegiste un idioma de subtítulos, o cuando el sonido está en otro idioma que tu idioma de audio, y el vídeo no trae los suyos.';
+
+  @override
+  String mediaSubtitlesAdded(String language) {
+    return 'Subtítulos añadidos: $language';
+  }
+
+  @override
+  String get changes061 => 'Imagen en imagen al salir de un vídeo en reproducción y subtítulos encontrados automáticamente';
 }

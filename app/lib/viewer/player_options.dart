@@ -12,6 +12,8 @@ class PlayerOptions {
     this.buffer = 1,
     this.audioLanguage = 'en',
     this.subtitleLanguage = '',
+    this.autoSubtitles = true,
+    this.autoPip = true,
   });
 
   static const settingKey = 'viewer.playerOptions';
@@ -41,6 +43,12 @@ class PlayerOptions {
   /// The subtitle language to turn on by itself; empty for none.
   final String subtitleLanguage;
 
+  /// Looks for subtitles outside the file when it has none that fit.
+  final bool autoSubtitles;
+
+  /// Keeps a playing video in a small window when the app is left.
+  final bool autoPip;
+
   PlayerOptions copyWith({
     bool? autoNext,
     int? countdown,
@@ -49,6 +57,8 @@ class PlayerOptions {
     int? buffer,
     String? audioLanguage,
     String? subtitleLanguage,
+    bool? autoSubtitles,
+    bool? autoPip,
   }) =>
       PlayerOptions(
         autoNext: autoNext ?? this.autoNext,
@@ -58,6 +68,8 @@ class PlayerOptions {
         buffer: (buffer ?? this.buffer).clamp(0, 2),
         audioLanguage: audioLanguage ?? this.audioLanguage,
         subtitleLanguage: subtitleLanguage ?? this.subtitleLanguage,
+        autoSubtitles: autoSubtitles ?? this.autoSubtitles,
+        autoPip: autoPip ?? this.autoPip,
       );
 
   String encode() => jsonEncode({
@@ -68,6 +80,8 @@ class PlayerOptions {
         'buffer': buffer,
         'audio': audioLanguage,
         'subtitles': subtitleLanguage,
+        'autoSubtitles': autoSubtitles,
+        'autoPip': autoPip,
       });
 
   static PlayerOptions parse(String? saved) {
@@ -87,6 +101,8 @@ class PlayerOptions {
         buffer: json['buffer'] is int ? json['buffer'] as int : null,
         audioLanguage: language(json['audio'], 'en'),
         subtitleLanguage: language(json['subtitles'], ''),
+        autoSubtitles: json['autoSubtitles'] != false,
+        autoPip: json['autoPip'] != false,
       );
     } on FormatException {
       return const PlayerOptions();

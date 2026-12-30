@@ -3969,4 +3969,24 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get storageNoBrowser => 'साइन-इन पेज नहीं खुल सका। जाँचें कि कोई वेब ब्राउज़र इंस्टॉल है।';
+
+  @override
+  String get playerWatching => 'देखते समय';
+
+  @override
+  String get playerAutoPip => 'ऐप छोड़ने पर छोटी विंडो';
+
+  @override
+  String get playerAutoSubtitles => 'सबटाइटल अपने आप खोजें';
+
+  @override
+  String get playerAutoSubtitlesNote => 'सबटाइटल तब खोजे जाते हैं जब आपने सबटाइटल भाषा चुनी हो, या आवाज़ आपकी ऑडियो भाषा से अलग भाषा में हो, और वीडियो में अपने सबटाइटल न हों।';
+
+  @override
+  String mediaSubtitlesAdded(String language) {
+    return '$language सबटाइटल जोड़े गए';
+  }
+
+  @override
+  String get changes061 => 'चलते वीडियो से बाहर जाने पर पिक्चर-इन-पिक्चर, और सबटाइटल अपने आप मिलते हैं';
 }
