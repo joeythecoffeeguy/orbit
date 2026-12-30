@@ -86,6 +86,10 @@ void main() {
   });
 
   testWidgets('the playback screen saves each choice', (tester) async {
+    // Tall enough to show every row at once.
+    tester.view.physicalSize = const Size(1080, 4800);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
     final db = OrbitDatabase.memory();
     addTearDown(db.close);
     addTearDown(() => PlayerOptions.current = const PlayerOptions());
