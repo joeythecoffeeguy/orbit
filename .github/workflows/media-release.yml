@@ -1,0 +1,124 @@
+name: media-release
+
+# Publishes an Orbit Media release by itself whenever the version in
+# app/pubspec.yaml changes on the working branch. The app checks the latest
+# release on start, so a published release is what phones update from.
+# Needs two repository secrets (Settings > Secrets and variables > Actions):
+# ORBIT_KEYSTORE_BASE64 and ORBIT_STORE_PASSWORD.
+on:
+  push:
+    branches: ['claude/vibrant-ritchie-eft8zk']
+    paths:
+      - 'app/pubspec.yaml'
+      - '.github/workflows/media-release.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: media-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Read the version and stop if it is already released
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION=$(sed -n 's/^version: *\([0-9.]*\).*/\1/p' pubspec.yaml)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "v$VERSION is already released"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Check signing secrets are configured
+        if: steps.version.outputs.skip == 'false'
+        env:
+          KEYSTORE: ${{ secrets.ORBIT_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ORBIT_STORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$STORE_PASSWORD" ]; then
+            echo "::error::Add the ORBIT_KEYSTORE_BASE64 and ORBIT_STORE_PASSWORD secrets, then re-run this job."
+            exit 1
+          fi
+      - if: steps.version.outputs.skip == 'false'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - if: steps.version.outputs.skip == 'false'
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          flutter-version: '3.24.5'
+          channel: stable
+          cache: true
+      - name: Install Android NDK and CMake for pdfrx
+        if: steps.version.outputs.skip == 'false'
+        run: |
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install "ndk;27.1.12297006" "cmake;3.22.1"
+      - name: Write signing keystore and key.properties
+        if: steps.version.outputs.skip == 'false'
+        env:
+          KEYSTORE: ${{ secrets.ORBIT_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ORBIT_STORE_PASSWORD }}
+        run: |
+          umask 077
+          printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/orbit-release.jks"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=orbit\nkeyPassword=%s\n' \
+            "$RUNNER_TEMP/orbit-release.jks" "$STORE_PASSWORD" "$STORE_PASSWORD" > android/key.properties
+      - name: Build signed release APK
+        if: steps.version.outputs.skip == 'false'
+        run: |
+          flutter pub get
+          flutter build apk --release --target-platform android-arm64
+      - name: Remove signing keystore and key.properties
+        if: always()
+        run: rm -f "$RUNNER_TEMP/orbit-release.jks" android/key.properties
+      - name: Verify signer and version
+        if: steps.version.outputs.skip == 'false'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          cp build/app/outputs/flutter-apk/app-release.apk ../Orbit.apk
+          BT=$(ls -d "${ANDROID_HOME}"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs ../Orbit.apk | grep 'SHA-256 digest' \
+            | grep -qi '10ebab30d7177a1c4a2e83c48540de0cb2353d05276e235c9941555b7f20bea0' \
+            || { echo "::error::APK signer is not the Orbit Media key"; exit 1; }
+          "$BT/aapt" dump badging ../Orbit.apk | sed -n '1p' | grep -q "versionName='${VERSION}'" \
+            || { echo "::error::APK version does not match $VERSION"; exit 1; }
+      - name: Publish GitHub release
+        if: steps.version.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          SHA=$(sha256sum ../Orbit.apk | cut -d' ' -f1)
+          python3 - "$VERSION" "$SHA" <<'PY'
+          import json, sys
+          version, sha = sys.argv[1], sys.argv[2]
+          major, minor, _ = version.split('.')
+          # What changed, from the app's own Changes list.
+          text = json.load(open('lib/l10n/app_en.arb')).get(
+              f'changes{int(major)}{int(minor):02d}', f'Orbit Media {version}')
+          open('/tmp/release-notes.md', 'w').write(
+              f"{text}\n\nSHA-256 of `Orbit.apk`: `{sha}`\n")
+          PY
+          gh release create "v$VERSION" ../Orbit.apk \
+            --target "$GITHUB_SHA" \
+            --title "Orbit Media $VERSION" \
+            --notes-file /tmp/release-notes.md \
+            --latest
