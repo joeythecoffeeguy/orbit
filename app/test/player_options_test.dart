@@ -116,6 +116,11 @@ void main() {
       'player-buffer-more',
       'player-auto-pip',
       'player-auto-subtitles',
+      'player-idle-progress',
+      'player-seek-spaced',
+      'player-seek-inset-more',
+      'player-hud-style-more',
+      'player-speed-pill',
     ]) {
       await tester.ensureVisible(find.byKey(ValueKey(key)));
       await tester.pumpAndSettle();
@@ -133,6 +138,11 @@ void main() {
     expect(saved.subtitleLanguage, 'en');
     expect(saved.buffer, 2);
     expect(saved.autoPip, isFalse);
+    expect(saved.idleProgress, isFalse);
+    expect(saved.seekSpaced, isTrue);
+    expect(saved.seekInset, 2);
+    expect(saved.hudStyle, 1);
+    expect(saved.speedPill, isTrue);
     expect(saved.autoSubtitles, isFalse);
   });
 }

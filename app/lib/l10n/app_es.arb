@@ -1242,5 +1242,17 @@
   "mediaStableVolume": "Volumen estable",
   "mediaAmbient": "Brillo ambiental",
   "mediaStats": "Estadísticas",
-  "changes065": "La TV en directo y los streams de complementos usan ahora el nuevo reproductor. Los ajustes ganan Guardar este fotograma, Volumen estable, Brillo ambiental y Estadísticas; toca el tiempo para ver lo que queda."
+  "changes065": "La TV en directo y los streams de complementos usan ahora el nuevo reproductor. Los ajustes ganan Guardar este fotograma, Volumen estable, Brillo ambiental y Estadísticas; toca el tiempo para ver lo que queda.",
+  "playerLook": "Aspecto del reproductor",
+  "playerIdleProgress": "Línea de progreso con los botones ocultos",
+  "playerSeekSpaced": "Espacio en los extremos de la barra",
+  "playerSeekInset": "Margen de la barra en pantalla completa",
+  "playerSeekInsetNone": "Ninguno",
+  "playerSeekInsetWide": "Ancho",
+  "playerHudStyle": "Indicador de volumen y brillo",
+  "playerHudRing": "Anillo",
+  "playerHudBar": "Barra",
+  "playerHudNumber": "Solo número",
+  "playerSpeedPill": "Mostrar velocidad sobre la imagen",
+  "changes066": "Opciones de aspecto del reproductor en Ajustes de Media, Reproducción: línea de progreso con los botones ocultos, márgenes de la barra, estilo del indicador de volumen y brillo, y la velocidad sobre la imagen."
 }

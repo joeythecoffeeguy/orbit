@@ -4070,4 +4070,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get changes065 => 'Live TV and add-on streams now use the new player. Player settings gain Save this frame, Stable volume, Ambient glow and Stats; tap the time to see what is left.';
+
+  @override
+  String get playerLook => 'Player look';
+
+  @override
+  String get playerIdleProgress => 'Progress line while buttons are hidden';
+
+  @override
+  String get playerSeekSpaced => 'Gap at the ends of the seek bar';
+
+  @override
+  String get playerSeekInset => 'Fullscreen seek bar margin';
+
+  @override
+  String get playerSeekInsetNone => 'None';
+
+  @override
+  String get playerSeekInsetWide => 'Wide';
+
+  @override
+  String get playerHudStyle => 'Volume and brightness read-out';
+
+  @override
+  String get playerHudRing => 'Ring';
+
+  @override
+  String get playerHudBar => 'Bar';
+
+  @override
+  String get playerHudNumber => 'Number only';
+
+  @override
+  String get playerSpeedPill => 'Show speed on the picture';
+
+  @override
+  String get changes066 => 'Player look options in Media settings, Playback: a progress line while the buttons are hidden, seek bar margins, the style of the volume and brightness read-out, and the speed on the picture.';
 }

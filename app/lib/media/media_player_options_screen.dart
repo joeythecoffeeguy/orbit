@@ -124,6 +124,58 @@ class _State extends ConsumerState<MediaPlayerOptionsScreen> {
               ),
             ],
           ),
+          MediaGroupLabel(l10n.playerLook),
+          MediaGroup(
+            children: [
+              MediaSwitchRow(
+                key: const ValueKey('player-idle-progress'),
+                icon: Icons.linear_scale_rounded,
+                title: l10n.playerIdleProgress,
+                value: options.idleProgress,
+                onChanged: (on) => _set(options.copyWith(idleProgress: on)),
+              ),
+              MediaSwitchRow(
+                key: const ValueKey('player-seek-spaced'),
+                icon: Icons.space_bar_rounded,
+                title: l10n.playerSeekSpaced,
+                value: options.seekSpaced,
+                onChanged: (on) => _set(options.copyWith(seekSpaced: on)),
+              ),
+              MediaStepRow(
+                id: 'player-seek-inset',
+                icon: Icons.width_normal_rounded,
+                title: l10n.playerSeekInset,
+                value: [
+                  l10n.playerSeekInsetNone,
+                  l10n.playerBufferNormal,
+                  l10n.playerSeekInsetWide,
+                ][options.seekInset],
+                onStep: (by) => _set(
+                  options.copyWith(seekInset: options.seekInset + by),
+                ),
+              ),
+              MediaStepRow(
+                id: 'player-hud-style',
+                icon: Icons.data_usage_rounded,
+                title: l10n.playerHudStyle,
+                value: [
+                  l10n.playerHudRing,
+                  l10n.playerHudBar,
+                  l10n.playerHudNumber,
+                ][options.hudStyle],
+                onStep: (by) => _set(
+                  options.copyWith(hudStyle: options.hudStyle + by),
+                ),
+              ),
+              MediaSwitchRow(
+                key: const ValueKey('player-speed-pill'),
+                icon: Icons.speed_rounded,
+                title: l10n.playerSpeedPill,
+                value: options.speedPill,
+                onChanged: (on) => _set(options.copyWith(speedPill: on)),
+              ),
+            ],
+          ),
           MediaGroupLabel(l10n.settingsLanguages),
           MediaGroup(
             note: l10n.playerNextVideoNote,

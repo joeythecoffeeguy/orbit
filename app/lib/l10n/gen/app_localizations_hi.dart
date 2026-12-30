@@ -4070,4 +4070,40 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get changes065 => 'लाइव टीवी और ऐड-ऑन स्ट्रीम अब नया प्लेयर इस्तेमाल करते हैं। सेटिंग्स में फ़्रेम सहेजना, स्थिर आवाज़, एम्बिएंट चमक और आँकड़े जुड़े; बचा समय देखने के लिए समय पर टैप करें।';
+
+  @override
+  String get playerLook => 'प्लेयर का रूप';
+
+  @override
+  String get playerIdleProgress => 'बटन छिपे होने पर प्रगति रेखा';
+
+  @override
+  String get playerSeekSpaced => 'सीक बार के सिरों पर जगह';
+
+  @override
+  String get playerSeekInset => 'फ़ुलस्क्रीन सीक बार का हाशिया';
+
+  @override
+  String get playerSeekInsetNone => 'नहीं';
+
+  @override
+  String get playerSeekInsetWide => 'चौड़ा';
+
+  @override
+  String get playerHudStyle => 'आवाज़ और चमक का सूचक';
+
+  @override
+  String get playerHudRing => 'छल्ला';
+
+  @override
+  String get playerHudBar => 'पट्टी';
+
+  @override
+  String get playerHudNumber => 'केवल संख्या';
+
+  @override
+  String get playerSpeedPill => 'तस्वीर पर गति दिखाएँ';
+
+  @override
+  String get changes066 => 'मीडिया सेटिंग्स, प्लेबैक में प्लेयर के रूप के विकल्प: बटन छिपे होने पर प्रगति रेखा, सीक बार के हाशिये, आवाज़ और चमक के सूचक की शैली, और तस्वीर पर गति।';
 }

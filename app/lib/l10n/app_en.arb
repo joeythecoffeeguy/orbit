@@ -2048,5 +2048,17 @@
   "mediaStableVolume": "Stable volume",
   "mediaAmbient": "Ambient glow",
   "mediaStats": "Stats",
-  "changes065": "Live TV and add-on streams now use the new player. Player settings gain Save this frame, Stable volume, Ambient glow and Stats; tap the time to see what is left."
+  "changes065": "Live TV and add-on streams now use the new player. Player settings gain Save this frame, Stable volume, Ambient glow and Stats; tap the time to see what is left.",
+  "playerLook": "Player look",
+  "playerIdleProgress": "Progress line while buttons are hidden",
+  "playerSeekSpaced": "Gap at the ends of the seek bar",
+  "playerSeekInset": "Fullscreen seek bar margin",
+  "playerSeekInsetNone": "None",
+  "playerSeekInsetWide": "Wide",
+  "playerHudStyle": "Volume and brightness read-out",
+  "playerHudRing": "Ring",
+  "playerHudBar": "Bar",
+  "playerHudNumber": "Number only",
+  "playerSpeedPill": "Show speed on the picture",
+  "changes066": "Player look options in Media settings, Playback: a progress line while the buttons are hidden, seek bar margins, the style of the volume and brightness read-out, and the speed on the picture."
 }

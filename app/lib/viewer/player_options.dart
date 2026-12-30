@@ -14,6 +14,11 @@ class PlayerOptions {
     this.subtitleLanguage = '',
     this.autoSubtitles = true,
     this.autoPip = true,
+    this.seekSpaced = false,
+    this.seekInset = 1,
+    this.idleProgress = true,
+    this.hudStyle = 0,
+    this.speedPill = false,
   });
 
   static const settingKey = 'viewer.playerOptions';
@@ -49,6 +54,22 @@ class PlayerOptions {
   /// Keeps a playing video in a small window when the app is left.
   final bool autoPip;
 
+  /// Leaves a gap at both ends of the seek bar under a docked video.
+  final bool seekSpaced;
+
+  /// How far the fullscreen seek bar stops from the edges: 0 none, 1 some,
+  /// 2 a lot.
+  final int seekInset;
+
+  /// Keeps a thin line of progress on the picture while the buttons hide.
+  final bool idleProgress;
+
+  /// How volume and brightness show: 0 a ring, 1 a bar, 2 only the number.
+  final int hudStyle;
+
+  /// Shows the speed beside the quality on the picture.
+  final bool speedPill;
+
   PlayerOptions copyWith({
     bool? autoNext,
     int? countdown,
@@ -59,6 +80,11 @@ class PlayerOptions {
     String? subtitleLanguage,
     bool? autoSubtitles,
     bool? autoPip,
+    bool? seekSpaced,
+    int? seekInset,
+    bool? idleProgress,
+    int? hudStyle,
+    bool? speedPill,
   }) =>
       PlayerOptions(
         autoNext: autoNext ?? this.autoNext,
@@ -70,6 +96,11 @@ class PlayerOptions {
         subtitleLanguage: subtitleLanguage ?? this.subtitleLanguage,
         autoSubtitles: autoSubtitles ?? this.autoSubtitles,
         autoPip: autoPip ?? this.autoPip,
+        seekSpaced: seekSpaced ?? this.seekSpaced,
+        seekInset: (seekInset ?? this.seekInset).clamp(0, 2),
+        idleProgress: idleProgress ?? this.idleProgress,
+        hudStyle: (hudStyle ?? this.hudStyle).clamp(0, 2),
+        speedPill: speedPill ?? this.speedPill,
       );
 
   String encode() => jsonEncode({
@@ -82,6 +113,11 @@ class PlayerOptions {
         'subtitles': subtitleLanguage,
         'autoSubtitles': autoSubtitles,
         'autoPip': autoPip,
+        'seekSpaced': seekSpaced,
+        'seekInset': seekInset,
+        'idleProgress': idleProgress,
+        'hudStyle': hudStyle,
+        'speedPill': speedPill,
       });
 
   static PlayerOptions parse(String? saved) {
@@ -103,6 +139,11 @@ class PlayerOptions {
         subtitleLanguage: language(json['subtitles'], ''),
         autoSubtitles: json['autoSubtitles'] != false,
         autoPip: json['autoPip'] != false,
+        seekSpaced: json['seekSpaced'] == true,
+        seekInset: json['seekInset'] is int ? json['seekInset'] as int : null,
+        idleProgress: json['idleProgress'] != false,
+        hudStyle: json['hudStyle'] is int ? json['hudStyle'] as int : null,
+        speedPill: json['speedPill'] == true,
       );
     } on FormatException {
       return const PlayerOptions();

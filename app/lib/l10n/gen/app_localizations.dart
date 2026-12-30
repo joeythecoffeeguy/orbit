@@ -7548,6 +7548,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Live TV and add-on streams now use the new player. Player settings gain Save this frame, Stable volume, Ambient glow and Stats; tap the time to see what is left.'**
   String get changes065;
+
+  /// No description provided for @playerLook.
+  ///
+  /// In en, this message translates to:
+  /// **'Player look'**
+  String get playerLook;
+
+  /// No description provided for @playerIdleProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress line while buttons are hidden'**
+  String get playerIdleProgress;
+
+  /// No description provided for @playerSeekSpaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Gap at the ends of the seek bar'**
+  String get playerSeekSpaced;
+
+  /// No description provided for @playerSeekInset.
+  ///
+  /// In en, this message translates to:
+  /// **'Fullscreen seek bar margin'**
+  String get playerSeekInset;
+
+  /// No description provided for @playerSeekInsetNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get playerSeekInsetNone;
+
+  /// No description provided for @playerSeekInsetWide.
+  ///
+  /// In en, this message translates to:
+  /// **'Wide'**
+  String get playerSeekInsetWide;
+
+  /// No description provided for @playerHudStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume and brightness read-out'**
+  String get playerHudStyle;
+
+  /// No description provided for @playerHudRing.
+  ///
+  /// In en, this message translates to:
+  /// **'Ring'**
+  String get playerHudRing;
+
+  /// No description provided for @playerHudBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Bar'**
+  String get playerHudBar;
+
+  /// No description provided for @playerHudNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Number only'**
+  String get playerHudNumber;
+
+  /// No description provided for @playerSpeedPill.
+  ///
+  /// In en, this message translates to:
+  /// **'Show speed on the picture'**
+  String get playerSpeedPill;
+
+  /// No description provided for @changes066.
+  ///
+  /// In en, this message translates to:
+  /// **'Player look options in Media settings, Playback: a progress line while the buttons are hidden, seek bar margins, the style of the volume and brightness read-out, and the speed on the picture.'**
+  String get changes066;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

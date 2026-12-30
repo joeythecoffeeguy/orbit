@@ -1743,6 +1743,33 @@ class _MediaViewState extends ConsumerState<MediaView>
     );
   }
 
+  /// A thin line of progress along the bottom while the buttons are away.
+  Widget _idleProgress() {
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      child: IgnorePointer(
+        child: ValueListenableBuilder<OrbitPlayerState>(
+          valueListenable: _playerState,
+          builder: (context, state, _) {
+            final total = state.duration.inMilliseconds;
+            if (total <= 0) return const SizedBox.shrink();
+            return LinearProgressIndicator(
+              key: const ValueKey('media-idle-progress'),
+              value: (state.position.inMilliseconds / total).clamp(0.0, 1.0),
+              minHeight: 3,
+              backgroundColor: OrbitViewerColors.textMuted.withOpacity(0.32),
+              valueColor: const AlwaysStoppedAnimation<Color>(
+                OrbitViewerColors.accent,
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   /// Facts about what is playing, in the corner of the picture.
   Widget _statsOverlay() {
     return Positioned(
@@ -3075,6 +3102,10 @@ class _MediaViewState extends ConsumerState<MediaView>
               _gestureLayer(size),
               _bufferingOverlay(),
               _cueOverlay(),
+              if (!_controlsVisible &&
+                  !_locked &&
+                  PlayerOptions.current.idleProgress)
+                _idleProgress(),
               if (_stats && _isVideo) _statsOverlay(),
               if (_locked) _unlockButton(context),
               if (!_locked && _controlsVisible) _controlsScrim(),
@@ -3383,7 +3414,52 @@ class _MediaViewState extends ConsumerState<MediaView>
       ),
     );
     final Widget body;
-    if (level != null) {
+    final style = PlayerOptions.current.hudStyle;
+    if (level != null && style != 0) {
+      // A bar under the number, or the number alone.
+      body = Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: _onVideoPanel,
+          borderRadius: BorderRadius.circular(OrbitRadii.medium),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                OrbitIcon(
+                  _hudIcon(hud),
+                  color: OrbitViewerColors.text,
+                  size: 22,
+                ),
+                const SizedBox(width: OrbitSpacing.two),
+                Flexible(child: label),
+              ],
+            ),
+            if (style == 1) ...[
+              const SizedBox(height: OrbitSpacing.one),
+              SizedBox(
+                width: 120,
+                height: 4,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(2),
+                  child: LinearProgressIndicator(
+                    key: const ValueKey('media-hud-bar'),
+                    value: level,
+                    backgroundColor: OrbitViewerColors.divider,
+                    valueColor: const AlwaysStoppedAnimation<Color>(
+                      OrbitViewerColors.accent,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      );
+    } else if (level != null) {
       // Brightness and volume: a ring that fills, with the icon inside.
       body = Column(
         mainAxisSize: MainAxisSize.min,
@@ -3717,6 +3793,8 @@ class _MediaViewState extends ConsumerState<MediaView>
             child: _timePill(context),
           ),
         ),
+        if (PlayerOptions.current.speedPill)
+          _speedMenu(context, onDark: true, clustered: true),
         ValueListenableBuilder<Size>(
           valueListenable: _videoDimensions,
           builder: (context, size, _) {
@@ -3763,10 +3841,11 @@ class _MediaViewState extends ConsumerState<MediaView>
     final landscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
     final docked = _flow && widget.docked;
+    final look = PlayerOptions.current;
     final side = docked
-        ? 0.0
+        ? (look.seekSpaced ? 16.0 : 0.0)
         : landscape
-            ? 28.0
+            ? const [4.0, 28.0, 64.0][look.seekInset]
             : 4.0;
     return GestureDetector(
       key: const ValueKey('media-controls'),

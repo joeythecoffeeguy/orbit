@@ -4070,4 +4070,40 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get changes065 => 'La TV en directo y los streams de complementos usan ahora el nuevo reproductor. Los ajustes ganan Guardar este fotograma, Volumen estable, Brillo ambiental y Estadísticas; toca el tiempo para ver lo que queda.';
+
+  @override
+  String get playerLook => 'Aspecto del reproductor';
+
+  @override
+  String get playerIdleProgress => 'Línea de progreso con los botones ocultos';
+
+  @override
+  String get playerSeekSpaced => 'Espacio en los extremos de la barra';
+
+  @override
+  String get playerSeekInset => 'Margen de la barra en pantalla completa';
+
+  @override
+  String get playerSeekInsetNone => 'Ninguno';
+
+  @override
+  String get playerSeekInsetWide => 'Ancho';
+
+  @override
+  String get playerHudStyle => 'Indicador de volumen y brillo';
+
+  @override
+  String get playerHudRing => 'Anillo';
+
+  @override
+  String get playerHudBar => 'Barra';
+
+  @override
+  String get playerHudNumber => 'Solo número';
+
+  @override
+  String get playerSpeedPill => 'Mostrar velocidad sobre la imagen';
+
+  @override
+  String get changes066 => 'Opciones de aspecto del reproductor en Ajustes de Media, Reproducción: línea de progreso con los botones ocultos, márgenes de la barra, estilo del indicador de volumen y brillo, y la velocidad sobre la imagen.';
 }
